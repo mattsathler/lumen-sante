@@ -4,6 +4,7 @@ using System.IO;
 using LumenSante;
 using LumenSante.Persistence;
 using LumenSante.Startup;
+using LumenSante.Runtime;
 
 internal static partial class Program
 {
@@ -37,6 +38,7 @@ internal static partial class Program
             HudRendering();
             HudBadgesAndIcons();
             HudControls();
+            RuntimeEnvironmentChecks();
             Console.WriteLine(count + " checks passed. Fixtures: " + root);
             return 0;
         }

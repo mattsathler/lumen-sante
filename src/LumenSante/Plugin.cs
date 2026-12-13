@@ -27,6 +27,14 @@ namespace LumenSante
         {
             Interval = 0;
             string dataDirectory = Path.Combine(BaseDirectory, "LumenSante");
+            var runtime = RuntimeEnvironmentInfo.CaptureCurrent(typeof(Script).Assembly.GetName().Version,
+                typeof(Plugin).Assembly.GetName().Version);
+            LogRuntime(dataDirectory, "Runtime " + runtime.Describe());
+            if (!runtime.CanInitialize)
+            {
+                LogRuntime(dataDirectory, "Plugin disabled: requires SHVDNE 1.1.0.6 or newer (ASI file version 3.9.0.6+) and API v3.9+. No game natives were called.");
+                return;
+            }
             characters = new CharacterProvider(dataDirectory);
             CharacterServices.Provider = characters;
             pluginStart = new PluginStart(dataDirectory);
@@ -38,8 +46,24 @@ namespace LumenSante
                     message => GTA.UI.Notification.PostTicker("Lumen Santé: " + message, false, false));
                 vehicles.ProfileExists = characters.ContainsProfile;
                 characters.CanRecoverVehicle = id => GuardVehicle(() => vehicles.CanRecover(id));
+                characters.CanRequestVehicleDelivery = id => GuardVehicle(() => vehicles.CanRequestDelivery(id));
                 characters.VehicleActionLabel = vehicles.GetActionLabel;
-                characters.RecoverVehicle = (id, name) => GuardVehicle(() => vehicles.TryRecover(id, name));
+                characters.RecoverVehicle = (id, name) => GuardVehicle(() =>
+                {
+                    var ped = Game.Player.Character;
+                    if (ped == null || !ped.Exists()) return false;
+                    var position = ped.Position;
+                    return vehicles.TryRecover(id, name, new CharacterLocation
+                    { X = position.X, Y = position.Y, Z = position.Z, Heading = ped.Heading });
+                });
+                characters.RequestVehicleDelivery = (id, name) => GuardVehicle(() =>
+                {
+                    var ped = Game.Player.Character;
+                    if (ped == null || !ped.Exists()) return false;
+                    var position = ped.Position;
+                    return vehicles.RequestDelivery(id, name, new CharacterLocation
+                    { X = position.X, Y = position.Y, Z = position.Z, Heading = ped.Heading });
+                });
                 characters.ForgetVehicle = id => GuardVehicle(() => vehicles.RetireOwner(id));
                 characters.RestoreVehicle = id => GuardVehicle(() => vehicles.RestoreOwner(id));
                 LogVehicle("Player-vehicle runtime enabled with corrected ground output pointer and managed exception guards.");
@@ -50,6 +74,17 @@ namespace LumenSante
             Aborted += OnAborted;
             KeyDown += OnKeyDown;
             KeyUp += OnKeyUp;
+        }
+
+        private static void LogRuntime(string directory, string message)
+        {
+            try
+            {
+                Directory.CreateDirectory(directory);
+                File.AppendAllText(Path.Combine(directory, "startup.log"),
+                    DateTime.UtcNow.ToString("O") + " " + message + Environment.NewLine);
+            }
+            catch { }
         }
 
         private void OnTick(object sender, EventArgs args)

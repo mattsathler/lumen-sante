@@ -7,10 +7,11 @@
     <RootNamespace>LumenSante</RootNamespace>
     <OutputType>Library</OutputType>
     <Deterministic>true</Deterministic>
+    <ScriptHookVDotNetApiPath Condition="'$(ScriptHookVDotNetApiPath)' == ''">..\..\Dependencies\ScriptHookVDotNet3.dll</ScriptHookVDotNetApiPath>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="ScriptHookVDotNet3">
-      <HintPath>..\..\Dependencies\ScriptHookVDotNet3.dll</HintPath>
+      <HintPath>$(ScriptHookVDotNetApiPath)</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="System.Web.Extensions" />

@@ -28,7 +28,7 @@ Plano técnico: [integração de veículo, celular e serviços](../../arquitetur
 
 ### Persistência e presença
 
-- Identidade do veículo própria e estável, dono por ID de médico, modelo, placa, posição/orientação, estado de disponibilidade e dados de aparência/funcionamento. Uma coleção por dono permite novos carros no futuro, embora apenas o Blista seja concedido agora.
+- Identidade do veículo própria e estável, dono por ID de médico, modelo, placa, posição/orientação, estado de disponibilidade e dados de aparência/funcionamento. A persistência foi ampliada na milestone Legacy para uma coleção por médico com exatamente um `ActiveVehicleId` não aposentado; o Blista inicial é ativo por padrão.
 - Persistir, no mínimo, cores, placa, modificações suportadas e saúde de motor/carroceria. Catalogar os campos efetivamente restauráveis na API alvo; reprodução exata de deformações de malha, sujeira e todos os efeitos transitórios não é requisito desta etapa.
 - Salvar ao estacionar/sair, periodicamente, ao trocar médico, antes da recuperação e no unload quando possível. Definir/documentar a cadência; fechamento abrupto pode perder alterações posteriores ao último checkpoint, sem perder a propriedade já confirmada em disco.
 - Manter o carro onde foi deixado entre sessões e grandes deslocamentos. A entidade pode ser desmaterializada pelo streaming, mas o registro e o blip de posição permanecem; restaurar sem duplicar quando necessário.
@@ -38,7 +38,7 @@ Plano técnico: [integração de veículo, celular e serviços](../../arquitetur
 
 ### Recuperação
 
-- Oferecer uma ação contextual no F6 para recuperar o carro inicial perdido ou destruído, com informação de gratuidade e destino. Usar um ponto seguro fixo, selecionado e registrado tecnicamente durante a implementação, sem depender de garagem/residência.
+- Oferecer uma ação contextual no F6 para recuperar o carro inicial perdido ou destruído gratuitamente. Decisão posterior registrada na milestone Legacy: materializar o mesmo Blista reparado em uma via livre a algumas quadras e entregá-lo com motorista; não usar ponto fixo.
 - O comando é idempotente: repetição não cria múltiplas entidades ou registros. Preservar o ID do veículo e seus dados de personalização; restaurá-lo em condição utilizável.
 - Antes de substituir uma entidade anterior, conferir propriedade e ocupação. Veículo ocupado ou ponto de recuperação bloqueado gera recusa/adiamento informado, sem remover terceiros nem fazer spawn sobre eles.
 - Falha de modelo, streaming, arquivo ou spawn mantém um estado recuperável. O registro não indica veículo ativo antes de existir uma materialização válida; o blip deve refletir essa indisponibilidade.
@@ -59,7 +59,7 @@ Compra/venda/troca de carros, concessionária, garagem e residência, seguro, co
 - [x] Implementar estados disponível, materialização pendente, perdido e destruído, com transições persistentes coerentes.
 - [x] Implementar blip de entidade/posição que continue representando o veículo quando distante ou desmaterializado.
 - [x] Integrar registro/desregistro de blips próprios antes da ocultação de marcadores externos.
-- [x] Integrar ação de recuperação gratuita no F6, com ponto fixo, verificação de ocupação/espaço e proteção contra repetição.
+- [x] Integrar ação de recuperação gratuita no F6, com verificação de ocupação/espaço e proteção contra repetição. O ponto fixo da implementação inicial foi substituído pela entrega em via próxima com motorista.
 - [x] Isolar veículos na troca de médico e remover registros do perfil excluído sem atingir veículos de terceiros/ocupados.
 - [x] Implementar gravação durável com backup, validação, recuperação de corrupção, proteção de versões futuras e preservação do último estado válido após falha.
 - [x] Liberar recursos próprios, modelos e blips no unload; preservar registro e reconciliar entidades sem duplicação no retorno.
@@ -91,8 +91,8 @@ O usuário confirmou funcionamento e autorizou o encerramento global. Os cenári
 - [ ] Deixar o carro em local identificável, executar Reload e reiniciar o GTA: confirmar um único veículo, mesma propriedade/posição e estado restaurado.
 - [ ] Alternar entre dois médicos: conferir bens e marcadores isolados e ausência de exclusão de veículo ocupado.
 - [ ] Danificar/personalizar pelos meios disponíveis, salvar/recarregar e conferir os campos que o escopo declara persistidos.
-- [ ] Destruir e simular perda pelos diagnósticos preparados: recuperar pelo F6, gratuitamente, no ponto fixo; repetir a ação e conferir ausência de duplicatas.
-- [ ] Ocupar a área de recuperação e tentar recuperar: receber recusa/adiamento sem sumiço de veículos de terceiros ou spawn sobre eles.
+- [ ] Destruir e simular perda pelos diagnósticos preparados: recuperar pelo F6, gratuitamente, com motorista vindo de algumas quadras; repetir a ação e conferir ausência de duplicatas.
+- [ ] Verificar ausência de via próxima livre e tentar recuperar: receber recusa/adiamento sem sumiço de veículos de terceiros ou spawn sobre eles.
 - [ ] Executar Reload durante materialização/recuperação e excluir um médico: conferir limpeza dos recursos próprios e preservação dos demais perfis/veículos.
 
 ## Critérios de aceite e conclusão
@@ -112,6 +112,6 @@ Cada comportamento acima é coberto pelos checklists de implementação/local/in
 - Incidente subsequente: o processo GTA fechou sem exceção gerenciada no log. `startup.log` mostra `Startup: Finished` imediatamente antes do fim dos registros; a hipótese de trabalho é falha nativa no caminho de enumeração de entidades do SHVDN Enhanced, ainda não provada por crash dump. Para segurança, o construtor do plugin não instancia mais o runtime/coordenador de veículos, nem chama natives do veículo. Dados de `doctor-vehicles.json` foram preservados. A DLL de segurança foi instalada em `scripts/LumenSante.dll`; o SHA-256 corresponde ao build local. Reinicie e confirme estabilidade antes de qualquer reativação.
 - A suíte local passou 153 verificações, incluindo contenção de exceção simulada na coordenação. Isso não valida segurança nativa no Enhanced. A criação, blip e recuperação do Blista estão suspensos na DLL de segurança.
 - Revisão posterior encontrou erro concreto na chamada de `GET_GROUND_Z_FOR_3D_COORD`: `false` estava no quarto argumento, reservado a `float* groundZ`, e o `OutputArgument` vinha depois. Corrigida a ordem para `x, y, z, ground, false, false`. O erro pode provocar escrita nativa em endereço nulo; sem dump não é possível atribuir definitivamente o fechamento à enumeração de entidades ou a essa chamada. A hipótese anterior sobre enumeração deixa de ser tratada como causa confirmada. A DLL instalada continua com veículos desativados, enquanto as chamadas nativas são revisadas.
-- A recuperação usa busca por vaga viária segura no entorno do ponto de referência de Pillbox Hill (381.5923, -547.0934, 27.73928); a coordenada é apenas âncora da busca, não local final de spawn validado. Referência: [Pillbox Hill Medical Center](https://gta.fandom.com/wiki/Pillbox_Hill_Medical_Center). Confirmar em GTA V Enhanced a vaga/heading, streaming, marcador no mapa/radar e experiência de recuperação.
+- Histórico supersedido pela implementação da milestone Legacy: a recuperação deixou de usar a âncora de Pillbox Hill e agora compartilha a entrega por motorista em via próxima. Validar no jogo o spawn, trajeto, parada próxima, marcador e ausência de duplicatas.
 - Checkpoints periódicos ocorrem a cada 5 segundos, além de saída do veículo, troca, recuperação e unload. A prova local cobre a lógica simulada; natives, streaming e aparência continuam sem validação no jogo.
 - Diagnóstico: `Ctrl+F9` inclui `LumenDoctorVehicle` em `scripts/LumenSante/diagnostics/`. Teste ingame controlado: com UI fechada e médico ativo, `Ctrl+Shift+F10` simula perda apenas do veículo próprio desocupado; a recuperação é oferecida pelo F6.

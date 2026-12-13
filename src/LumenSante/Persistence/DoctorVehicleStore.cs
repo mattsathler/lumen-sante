@@ -108,9 +108,22 @@ namespace LumenSante.Persistence
 
     internal sealed class DoctorVehicleStore
     {
+        private sealed class OwnerVehicles
+        {
+            public string OwnerId { get; set; }
+            public string ActiveVehicleId { get; set; }
+            public List<DoctorVehicleRecord> Vehicles { get; set; } = new List<DoctorVehicleRecord>();
+        }
+
         private sealed class Document
         {
-            public int Version { get; set; } = 1;
+            public int Version { get; set; } = 2;
+            public List<OwnerVehicles> Doctors { get; set; } = new List<OwnerVehicles>();
+        }
+
+        private sealed class LegacyDocument
+        {
+            public int Version { get; set; }
             public List<DoctorVehicleRecord> Vehicles { get; set; } = new List<DoctorVehicleRecord>();
         }
 
@@ -126,11 +139,17 @@ namespace LumenSante.Persistence
             path = Path.Combine(directory, "doctor-vehicles.json");
             this.log = log;
             if (!File.Exists(path) && !File.Exists(path + ".bak")) return;
-            bool future;
-            var loaded = Read(path, out future);
+            bool future, migrated;
+            var loaded = Read(path, out future, out migrated);
             if (future) { Block("Unsupported vehicle schema."); return; }
-            if (loaded != null) { data = loaded; return; }
-            loaded = Read(path + ".bak", out future);
+            if (loaded != null)
+            {
+                data = loaded;
+                if (migrated && !Commit(Copy()))
+                { Writable = false; log("Vehicle collection migration could not be persisted; the original file is preserved and the store is read-only."); }
+                return;
+            }
+            loaded = Read(path + ".bak", out future, out migrated);
             if (loaded == null || future) { Block("No valid vehicle file or backup. Originals preserved."); return; }
             data = loaded;
             try
@@ -138,40 +157,85 @@ namespace LumenSante.Persistence
                 if (File.Exists(path)) File.Move(path, path + ".invalid-" + Guid.NewGuid().ToString("N"));
                 File.Copy(path + ".bak", path);
                 log("Vehicle store recovered from backup.");
+                if (migrated && !Commit(Copy()))
+                { Writable = false; log("Recovered vehicle collection migration could not be persisted; the store is read-only."); }
             }
             catch (Exception error) { Block("Vehicle backup recovery failed: " + error.Message); }
         }
 
-        internal DoctorVehicleRecord FindByOwner(string ownerId) => data.Vehicles
-            .Where(x => x.OwnerId == (ownerId ?? string.Empty) && x.State != DoctorVehicleStates.Retired)
-            .OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => x.Copy()).FirstOrDefault();
+        internal DoctorVehicleRecord FindByOwner(string ownerId)
+        {
+            var owner = FindOwner(data, ownerId);
+            return owner == null ? null : owner.Vehicles.FirstOrDefault(x =>
+                x.Id == owner.ActiveVehicleId && x.State != DoctorVehicleStates.Retired)?.Copy();
+        }
 
-        internal DoctorVehicleRecord FindById(string id) => data.Vehicles.FirstOrDefault(x => x.Id == id)?.Copy();
-        internal DoctorVehicleRecord FindByToken(int token) => data.Vehicles.FirstOrDefault(x => x.OwnershipToken == token)?.Copy();
-        internal DoctorVehicleRecord[] All() => data.Vehicles.Select(x => x.Copy()).ToArray();
+        internal string ActiveVehicleId(string ownerId) => FindOwner(data, ownerId)?.ActiveVehicleId;
+
+        internal DoctorVehicleRecord[] FindAllByOwner(string ownerId) => FindOwner(data, ownerId)?.Vehicles
+            .Select(x => x.Copy()).ToArray() ?? new DoctorVehicleRecord[0];
+
+        internal DoctorVehicleRecord FindById(string id) => data.Doctors.SelectMany(x => x.Vehicles).FirstOrDefault(x => x.Id == id)?.Copy();
+        internal DoctorVehicleRecord FindByToken(int token) => data.Doctors.SelectMany(x => x.Vehicles).FirstOrDefault(x => x.OwnershipToken == token)?.Copy();
+        internal DoctorVehicleRecord[] All() => data.Doctors.SelectMany(x => x.Vehicles).Select(x => x.Copy()).ToArray();
 
         internal bool TryReserveInitial(string ownerId, int ownershipToken, out DoctorVehicleRecord vehicle)
         {
             vehicle = FindByOwner(ownerId);
             if (vehicle != null) return true;
-            if (!ValidId(ownerId) || ownershipToken <= 0 || data.Vehicles.Any(x => x.OwnershipToken == ownershipToken))
+            if (!ValidId(ownerId) || ownershipToken <= 0 || data.Doctors.SelectMany(x => x.Vehicles).Any(x => x.OwnershipToken == ownershipToken))
             { Error = "Invalid doctor ID or vehicle ownership token."; return false; }
             var next = Copy();
             vehicle = DoctorVehicleRecord.ReservedBlista(ownerId, ownershipToken);
-            next.Vehicles.Add(vehicle.Copy());
+            var owner = FindOwner(next, ownerId);
+            if (owner == null)
+            {
+                owner = new OwnerVehicles { OwnerId = ownerId };
+                next.Doctors.Add(owner);
+            }
+            owner.Vehicles.Add(vehicle.Copy());
+            owner.ActiveVehicleId = vehicle.Id;
             if (!Commit(next)) { vehicle = null; return false; }
             return true;
+        }
+
+        internal bool AddVehicle(DoctorVehicleRecord vehicle, bool makeActive)
+        {
+            if (vehicle == null || !vehicle.Valid() || !ValidId(vehicle.OwnerId))
+            { Error = "Vehicle record is invalid."; return false; }
+            var next = Copy();
+            if (next.Doctors.SelectMany(x => x.Vehicles).Any(x => x.Id == vehicle.Id || x.OwnershipToken == vehicle.OwnershipToken))
+            { Error = "Vehicle identity or ownership token already exists."; return false; }
+            var owner = FindOwner(next, vehicle.OwnerId);
+            if (owner == null)
+            {
+                owner = new OwnerVehicles { OwnerId = vehicle.OwnerId };
+                next.Doctors.Add(owner);
+            }
+            owner.Vehicles.Add(vehicle.Copy());
+            if (makeActive || string.IsNullOrEmpty(owner.ActiveVehicleId)) owner.ActiveVehicleId = vehicle.Id;
+            return Commit(next);
+        }
+
+        internal bool SetActiveVehicle(string ownerId, string vehicleId)
+        {
+            var next = Copy();
+            var owner = FindOwner(next, ownerId);
+            if (owner == null || !owner.Vehicles.Any(x => x.Id == vehicleId && x.State != DoctorVehicleStates.Retired))
+            { Error = "Active vehicle must belong to the doctor and cannot be retired."; return false; }
+            owner.ActiveVehicleId = vehicleId;
+            return Commit(next);
         }
 
         internal bool Save(DoctorVehicleRecord vehicle)
         {
             if (vehicle == null || !vehicle.Valid()) { Error = "Vehicle record is invalid."; return false; }
             var next = Copy();
-            int index = next.Vehicles.FindIndex(x => x.Id == vehicle.Id);
-            if (index < 0 || next.Vehicles[index].OwnerId != vehicle.OwnerId ||
-                next.Vehicles[index].OwnershipToken != vehicle.OwnershipToken)
+            var owner = FindOwner(next, vehicle.OwnerId);
+            int index = owner?.Vehicles.FindIndex(x => x.Id == vehicle.Id) ?? -1;
+            if (index < 0 || owner.Vehicles[index].OwnershipToken != vehicle.OwnershipToken)
             { Error = "Vehicle identity cannot be changed or added through Save."; return false; }
-            next.Vehicles[index] = vehicle.Copy();
+            owner.Vehicles[index] = vehicle.Copy();
             return Commit(next);
         }
 
@@ -179,16 +243,23 @@ namespace LumenSante.Persistence
         internal bool RetireOwner(string ownerId)
         {
             var next = Copy();
-            foreach (var item in next.Vehicles.Where(x => x.OwnerId == ownerId && x.State != DoctorVehicleStates.Retired))
+            var owner = FindOwner(next, ownerId);
+            if (owner == null) return true;
+            foreach (var item in owner.Vehicles.Where(x => x.State != DoctorVehicleStates.Retired))
             { item.PreviousState = item.State; item.State = DoctorVehicleStates.Retired; }
+            owner.ActiveVehicleId = null;
             return Commit(next);
         }
 
         internal bool RestoreRetiredOwner(string ownerId)
         {
             var next = Copy();
-            foreach (var item in next.Vehicles.Where(x => x.OwnerId == ownerId && x.State == DoctorVehicleStates.Retired))
+            var owner = FindOwner(next, ownerId);
+            if (owner == null) return true;
+            foreach (var item in owner.Vehicles.Where(x => x.State == DoctorVehicleStates.Retired))
             { item.State = item.PreviousState; item.PreviousState = null; }
+            if (string.IsNullOrEmpty(owner.ActiveVehicleId))
+                owner.ActiveVehicleId = owner.Vehicles.FirstOrDefault(x => x.State != DoctorVehicleStates.Retired)?.Id;
             return Commit(next);
         }
 
@@ -197,38 +268,98 @@ namespace LumenSante.Persistence
             var current = FindById(id);
             if (current == null) return true;
             if (current.State != DoctorVehicleStates.Retired) return false;
-            var next = Copy(); next.Vehicles.RemoveAll(x => x.Id == id);
+            var next = Copy();
+            var owner = FindOwner(next, current.OwnerId);
+            owner.Vehicles.RemoveAll(x => x.Id == id);
+            if (owner.ActiveVehicleId == id || string.IsNullOrEmpty(owner.ActiveVehicleId))
+                owner.ActiveVehicleId = owner.Vehicles.FirstOrDefault(x => x.State != DoctorVehicleStates.Retired)?.Id;
+            if (owner.Vehicles.Count == 0) next.Doctors.Remove(owner);
             return Commit(next);
         }
 
-        private Document Copy() => new Document { Version = 1, Vehicles = data.Vehicles.Select(x => x.Copy()).ToList() };
-
-        private Document Read(string source, out bool future)
+        private Document Copy() => new Document
         {
-            future = false;
+            Version = 2,
+            Doctors = data.Doctors.Select(x => new OwnerVehicles
+            {
+                OwnerId = x.OwnerId, ActiveVehicleId = x.ActiveVehicleId,
+                Vehicles = x.Vehicles.Select(vehicle => vehicle.Copy()).ToList()
+            }).ToList()
+        };
+
+        private Document Read(string source, out bool future, out bool migrated)
+        {
+            future = false; migrated = false;
             try
             {
                 if (!File.Exists(source)) return null;
                 string text = File.ReadAllText(source, Encoding.UTF8);
                 var fields = json.DeserializeObject(text) as Dictionary<string, object>;
                 if (fields == null || !fields.TryGetValue("Version", out var version) || !(version is int)) return null;
-                future = (int)version > 1;
-                if (future || (int)version != 1 || !fields.TryGetValue("Vehicles", out var vehicles) ||
-                    !(vehicles is System.Collections.IEnumerable)) return null;
+                future = (int)version > 2;
+                if (future) return null;
+                if ((int)version == 1)
+                {
+                    if (!fields.TryGetValue("Vehicles", out var vehicles) || !(vehicles is System.Collections.IEnumerable)) return null;
+                    var legacy = json.Deserialize<LegacyDocument>(text);
+                    if (legacy?.Vehicles == null || legacy.Vehicles.Any(x => x == null || !x.Valid()) ||
+                        legacy.Vehicles.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != legacy.Vehicles.Count ||
+                        legacy.Vehicles.Select(x => x.OwnershipToken).Distinct().Count() != legacy.Vehicles.Count ||
+                        legacy.Vehicles.Where(x => x.State != DoctorVehicleStates.Retired).GroupBy(x => x.OwnerId)
+                            .Any(group => group.Count() > 1)) return null;
+                    migrated = true;
+                    return new Document
+                    {
+                        Version = 2,
+                        Doctors = legacy.Vehicles.GroupBy(x => x.OwnerId).Select(group => new OwnerVehicles
+                        {
+                            OwnerId = group.Key,
+                            ActiveVehicleId = group.FirstOrDefault(x => x.State != DoctorVehicleStates.Retired)?.Id,
+                            Vehicles = group.Select(x => x.Copy()).ToList()
+                        }).ToList()
+                    };
+                }
+
+                if ((int)version != 2 || !fields.TryGetValue("Doctors", out var doctors) ||
+                    !(doctors is System.Collections.IEnumerable)) return null;
                 var value = json.Deserialize<Document>(text);
-                if (value == null || value.Vehicles == null || value.Vehicles.Any(x => x == null || !x.Valid()) ||
-                    value.Vehicles.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != value.Vehicles.Count ||
-                value.Vehicles.Select(x => x.OwnershipToken).Distinct().Count() != value.Vehicles.Count ||
-                value.Vehicles.Where(x => x.State != DoctorVehicleStates.Retired).Select(x => x.OwnerId)
-                    .Distinct(StringComparer.Ordinal).Count() != value.Vehicles.Count(x => x.State != DoctorVehicleStates.Retired)) return null;
+                if (!ValidDocument(value)) return null;
                 return value;
             }
             catch (Exception error) { log("Vehicle read failed: " + error.Message); return null; }
         }
 
+        private static bool ValidDocument(Document value)
+        {
+            if (value == null || value.Version != 2 || value.Doctors == null) return false;
+            if (value.Doctors.Any(x => x == null || !ValidId(x.OwnerId) || x.Vehicles == null)) return false;
+            if (value.Doctors.Select(x => x.OwnerId).Distinct(StringComparer.Ordinal).Count() != value.Doctors.Count) return false;
+            var all = value.Doctors.SelectMany(x => x.Vehicles).ToArray();
+            if (all.Any(x => x == null || !x.Valid()) ||
+                all.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != all.Length ||
+                all.Select(x => x.OwnershipToken).Distinct().Count() != all.Length) return false;
+            foreach (var owner in value.Doctors)
+            {
+                if (owner.Vehicles.Any(x => x.OwnerId != owner.OwnerId)) return false;
+                var active = owner.Vehicles.Where(x => x.State != DoctorVehicleStates.Retired).ToArray();
+                if (active.Length == 0)
+                {
+                    if (!string.IsNullOrEmpty(owner.ActiveVehicleId)) return false;
+                }
+                else if (string.IsNullOrEmpty(owner.ActiveVehicleId) ||
+                    active.Count(x => x.Id == owner.ActiveVehicleId) != 1) return false;
+            }
+            return true;
+        }
+
+        private static OwnerVehicles FindOwner(Document document, string ownerId) => document?.Doctors?
+            .FirstOrDefault(x => x.OwnerId == (ownerId ?? string.Empty));
+
         private bool Commit(Document next)
         {
             if (!Writable) { Error = "Vehicle store is read-only."; return false; }
+            next.Version = 2;
+            if (!ValidDocument(next)) { Error = "Vehicle collection invariant failed."; return false; }
             string temporary = path + ".tmp";
             try
             {

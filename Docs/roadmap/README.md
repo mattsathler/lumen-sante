@@ -1,13 +1,13 @@
 # Roadmap
 
-Este espaço organiza a ordem de execução. Plugin Start, Character Selection e player-vehicle foram concluídas por aceite do usuário. Em 13/12/2026, Legacy Version foi inserida antes de player-cellphone; ambas permanecem planejadas, sem implementação iniciada.
+Este espaço organiza a ordem de execução. Plugin Start, Character Selection, player-vehicle e Legacy Version foram concluídas por aceite do usuário.
 
 ## Ordem definida
 
 1. [Plugin Start](../milestones/concluidas/plugin-start.md)
 2. [Character Selection](../milestones/concluidas/character-selection.md)
 3. [player-vehicle](../milestones/concluidas/player-vehicle.md): Blista permanente por médico, blip e recuperação gratuita (concluída por aceite do usuário em 13/12/2026).
-4. [Legacy Version](../milestones/planejadas/legacy-version.md): portar as entregas atuais para GTA V Legacy e preservar Enhanced; [viabilidade e diferenças](../arquitetura/legacy-version-viabilidade.md).
+4. [Legacy Version](../milestones/concluidas/legacy-version.md): port com paridade funcional validada nas instalações locais Legacy e Enhanced; [viabilidade e diferenças](../arquitetura/legacy-version-viabilidade.md).
 5. [player-cellphone](../milestones/planejadas/player-cellphone.md): telefone 2D com mouse/tempo real, apps modulares e Banco da carteira atual. Seu identificador histórico “Milestone 4” é preservado; esta lista define a ordem de execução.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).

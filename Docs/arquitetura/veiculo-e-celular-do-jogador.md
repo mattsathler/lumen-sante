@@ -35,7 +35,9 @@ flowchart LR
 
 Uma prévia mugshot não ativa propriedade. Concessão/materialização do carro exige ID válido, personagem efetivamente ativo e chegada ao mundo concluída. Troca/exclusão deve sinalizar os módulos antes de descartar seu contexto. Cancelar uma seleção não cria veículo nem muda a conta do usuário.
 
-O veículo possui ID estável independente de placa e handle. Registro do Blista inicial e marca de concessão são duráveis/idempotentes; modelo indisponível não volta o perfil ao estado “nunca recebeu carro”. O adaptador GTA reconcilia o registro com a entidade viva, verificando propriedade, antes de criar/substituir qualquer entidade.
+Cada médico possui uma coleção de registros de veículo e um `ActiveVehicleId` persistido que seleciona um único veículo não aposentado. O Blista inicial migra para essa coleção e fica ativo por padrão. O F6, o blip e os nomes apresentados usam somente esse ativo. A transferência do esquema plano v1 para a coleção v2 preserva IDs, tokens, estado, customizações e posição.
+
+O veículo possui ID estável independente de placa e handle. Registro do Blista inicial e marca de concessão são duráveis/idempotentes; modelo indisponível não volta o perfil ao estado “nunca recebeu carro”. O adaptador GTA reconcilia o registro com a entidade viva, verificando propriedade, antes de criar/substituir qualquer entidade. O nome mostrado vem do label localizado do modelo ativo, com fallback legível ao nome técnico.
 
 O blip pertence ao veículo do médico ativo, com uma representação de entidade quando disponível e de posição quando necessário. Registrar sua propriedade antes da varredura que oculta blips externos; desregistrar/remover apenas os recursos desse módulo. A atual instância de `StoryBlipVisibility` pertence ao plugin: expor sua capacidade por serviço/integração, sem criar um segundo registro desconectado.
 

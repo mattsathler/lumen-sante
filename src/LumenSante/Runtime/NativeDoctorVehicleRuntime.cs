@@ -15,21 +15,28 @@ namespace LumenSante.Runtime
     internal sealed class NativeDoctorVehicleRuntime : IDoctorVehicleRuntime
     {
         private const string OwnershipDecorator = "lumen_sante_vehicle_token";
-        // Pillbox Hill Medical Center south lot anchor; the road node around it remains game-validated.
-        private static readonly Vector3 RecoveryAnchor = new Vector3(381.5923f, -547.0934f, 27.73928f);
-        private const float RecoverySearchRadius = 32f;
         private readonly StoryBlipVisibility blips;
         private readonly Action<string> log;
         private readonly Dictionary<int, Vehicle> entityHandles = new Dictionary<int, Vehicle>();
+        private readonly Dictionary<string, string> vehicleDisplayNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> tracedStages = new HashSet<string>();
         private Blip currentBlip;
         private int currentBlipToken;
         private bool decoratorReady;
         private bool decoratorFailed;
         private DateTime nextEntityScan;
-        private bool recoveryFocus;
-        private DateTime recoveryFocusStarted;
         private CharacterLocation playerPosition;
+        private Ped deliveryDriver;
+        private Vehicle deliveryVehicle;
+        private DateTime deliveryStarted;
+        private DateTime nextDeliveryTask;
+        private CharacterLocation deliveryTarget;
+        private bool deliveryDropoffStarted;
+        private bool deliveryDriverWanderStarted;
+        private bool deliveryDropoffArrived;
+        private string deliveryDropoffError;
+        private DateTime nextDriverExitTask;
+        private DateTime deliveryDriverWanderStartedAt;
 
         internal NativeDoctorVehicleRuntime(StoryBlipVisibility blips, Action<string> log)
         {
@@ -42,22 +49,31 @@ namespace LumenSante.Runtime
         internal bool DecoratorReady => EnsureDecorator();
         public bool OwnershipReady => EnsureDecorator();
 
-        public void UpdateRecoveryStreaming()
+        public string VehicleDisplayName(string modelName)
         {
-            if (!recoveryFocus) return;
-            Function.Call(Hash.REQUEST_COLLISION_AT_COORD, RecoveryAnchor.X, RecoveryAnchor.Y, RecoveryAnchor.Z);
-            if ((DateTime.UtcNow - recoveryFocusStarted).TotalSeconds > 20)
+            if (string.IsNullOrWhiteSpace(modelName)) return null;
+            if (vehicleDisplayNames.TryGetValue(modelName, out string cached)) return cached;
+            string displayName = null;
+            try
             {
-                log("Recovery location streaming timed out; focus released.");
-                CancelRecoveryStreaming();
+                int hash = Function.Call<int>(Hash.GET_HASH_KEY, modelName);
+                string label = Function.Call<string>((Hash)0xB215AAC32D25D019, hash);
+                if (!string.IsNullOrWhiteSpace(label) && label != "NULL")
+                {
+                    string localized = Function.Call<string>((Hash)0x7B5280EBA9840C72, label);
+                    if (!string.IsNullOrWhiteSpace(localized) && localized != "NULL" && localized != label)
+                        displayName = localized;
+                }
             }
-        }
+            catch (Exception error) { log("Could not resolve vehicle display name for " + modelName + ": " + error.Message); }
 
-        public void CancelRecoveryStreaming()
-        {
-            if (!recoveryFocus) return;
-            Function.Call(Hash.CLEAR_FOCUS);
-            recoveryFocus = false;
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                string words = modelName.Replace('_', ' ');
+                displayName = char.ToUpperInvariant(words[0]) + words.Substring(1);
+            }
+            vehicleDisplayNames[modelName] = displayName;
+            return displayName;
         }
 
         public int CurrentPlayerVehicleToken()
@@ -211,32 +227,45 @@ namespace LumenSante.Runtime
             return FindStreetSpot(new Vector3(near.X, near.Y, near.Z), near, 12f, 70f, 40f, out location, out error);
         }
 
-        public bool TryFindRecoverySpot(out CharacterLocation location, out string error)
+        public bool TryFindRestoreSpot(CharacterLocation saved, CharacterLocation player, out CharacterLocation location, out string error)
         {
             location = null;
-            var player = CurrentPlayerLocation();
-            if (player == null) { error = "Personagem indisponível."; return false; }
-            if (Distance(player, new CharacterLocation { X = RecoveryAnchor.X, Y = RecoveryAnchor.Y, Z = RecoveryAnchor.Z }) > 250f)
+            if (saved == null || !saved.IsValid) { error = "Invalid saved vehicle location."; return false; }
+            if (player == null || !player.IsValid) { error = "Player location unavailable."; return false; }
+
+            // Keep the vehicle near where it was parked, but search adjacent road nodes if
+            // traffic or another entity now occupies the exact persisted parking spot.
+            return FindStreetSpot(new Vector3(saved.X, saved.Y, saved.Z), player, 12f, 40f, 35f,
+                out location, out error);
+        }
+
+        public bool TryFindDeliverySpot(CharacterLocation near, out CharacterLocation location, out string error)
+        {
+            location = null;
+            error = "Nenhuma via livre foi encontrada nas quadras próximas.";
+            if (near == null || !near.IsValid) { error = "Posição do médico indisponível."; return false; }
+
+            var anchor = new Vector3(near.X, near.Y, near.Z);
+            // Keep the car far enough away to make the driver visibly collect and deliver it,
+            // while limiting the trip to nearby blocks. Search only road nodes with clear space.
+            foreach (float offset in new[] { 75f, 100f, 125f, 150f, 175f })
             {
-                if (!recoveryFocus)
+                for (int i = 0; i < 8; i++)
                 {
-                    Function.Call(Hash.SET_FOCUS_POS_AND_VEL, RecoveryAnchor.X, RecoveryAnchor.Y, RecoveryAnchor.Z, 0f, 0f, 0f);
-                    recoveryFocus = true;
-                    recoveryFocusStarted = DateTime.UtcNow;
-                    log("Requested streaming for the fixed Pillbox Hill recovery point.");
-                    error = "LOADING: A área do ponto seguro está carregando; a recuperação continuará em alguns segundos.";
-                    return false;
+                    double angle = 2 * Math.PI * i / 8;
+                    var probe = new Vector3(anchor.X + (float)Math.Cos(angle) * offset,
+                        anchor.Y + (float)Math.Sin(angle) * offset, anchor.Z);
+                    float roadHeading = 0;
+                    var road = World.GetNextPositionOnStreetWithHeading(probe, out roadHeading, true);
+                    float distance = Distance(road, near);
+                    if (road == Vector3.Zero || distance < 70f || distance > 190f) continue;
+                    if (!SafePoint(road, near, 65f, out var safe, out roadHeading, out _)) continue;
+                    location = new CharacterLocation { X = safe.X, Y = safe.Y, Z = safe.Z, Heading = roadHeading };
+                    error = null;
+                    return true;
                 }
-                if ((DateTime.UtcNow - recoveryFocusStarted).TotalSeconds < 4)
-                { error = "LOADING: A área do ponto seguro está carregando; a recuperação continuará em alguns segundos."; return false; }
             }
-            if (!FindStreetSpot(RecoveryAnchor, player, 7f, RecoverySearchRadius, 16f, out location, out error))
-            {
-                if (recoveryFocus) CancelRecoveryStreaming();
-                error = "Ponto seguro ocupado ou indisponível. " + error;
-                return false;
-            }
-            return true;
+            return false;
         }
 
         public bool IsNear(CharacterLocation point, CharacterLocation reference, float distance) => point != null && reference != null && Distance(point, reference) <= distance;
@@ -250,7 +279,7 @@ namespace LumenSante.Runtime
             if (!SafePoint(candidate, CurrentPlayerLocation(), 6f, out candidate, out float heading, out error)) return false;
             var model = new Model(Function.Call<int>(Hash.GET_HASH_KEY, record.Model));
             if (!model.IsInCdImage || !model.IsValid || !model.IsVehicle) { error = "Modelo " + record.Model + " indisponível."; return false; }
-            if (!model.Request(0) || !model.IsLoaded) { error = "Modelo do Blista aguardando carregamento."; return false; }
+            if (!model.Request(0) || !model.IsLoaded) { error = "Modelo do veículo aguardando carregamento."; return false; }
             Function.Call(Hash.REQUEST_COLLISION_AT_COORD, candidate.X, candidate.Y, candidate.Z);
             TraceStage("vehicle creation begin");
             var vehicle = World.CreateVehicle(model, candidate, heading);
@@ -284,6 +313,230 @@ namespace LumenSante.Runtime
                 return false;
             }
             finally { model.MarkAsNoLongerNeeded(); }
+        }
+
+        public bool TryStartDelivery(DoctorVehicleRecord record, CharacterLocation target, out string error)
+        {
+            error = null;
+            if (deliveryDriver != null && deliveryDriver.Exists())
+            { error = "Já existe um motorista atendendo a uma chamada."; return false; }
+            if (target == null || !target.IsValid || !TryGetHandle(record.OwnershipToken, out var vehicle) || !vehicle.Exists())
+            { error = "Veículo ou destino indisponível."; return false; }
+            if (vehicle.IsDead || vehicle.IsConsideredDestroyed)
+            { error = "O veículo está destruído."; return false; }
+            if (IsOccupied(vehicle))
+            { error = "O veículo está ocupado."; return false; }
+
+            var model = new Model("a_m_y_business_01");
+            if (!model.IsInCdImage || !model.IsValid || !model.IsPed || !model.Request(1000) || !model.IsLoaded)
+            { model.MarkAsNoLongerNeeded(); error = "O modelo do motorista não está disponível."; return false; }
+
+            Ped driver = null;
+            try
+            {
+                TraceStage("delivery ped creation begin");
+                driver = World.CreatePed(model, vehicle.Position);
+                TraceStage("delivery ped creation returned");
+                if (driver == null || !driver.Exists())
+                    throw new InvalidOperationException("O jogo não criou o motorista.");
+                Function.Call(Hash.SET_ENTITY_AS_MISSION_ENTITY, driver.Handle, true, true);
+                driver.IsPersistent = true;
+                driver.KeepTaskWhenMarkedAsNoLongerNeeded = true;
+                TraceStage("delivery driver warp begin");
+                Function.Call(Hash.SET_PED_INTO_VEHICLE, driver.Handle, vehicle.Handle, (int)VehicleSeat.Driver);
+                TraceStage("delivery driver warp returned");
+                if (!driver.Exists() || !driver.IsInVehicle() || driver.CurrentVehicle == null ||
+                    driver.CurrentVehicle.Handle != vehicle.Handle)
+                    throw new InvalidOperationException("O motorista não conseguiu assumir o volante.");
+
+                deliveryDriver = driver;
+                deliveryVehicle = vehicle;
+                deliveryStarted = DateTime.UtcNow;
+                nextDeliveryTask = DateTime.MinValue;
+                deliveryDropoffStarted = false;
+                deliveryDriverWanderStarted = false;
+                deliveryDropoffArrived = false;
+                deliveryDropoffError = null;
+                nextDriverExitTask = DateTime.MinValue;
+                deliveryDriverWanderStartedAt = DateTime.MinValue;
+                deliveryTarget = target.Copy();
+                vehicle.IsPersistent = true;
+                AssignDeliveryRoute(target);
+                error = null;
+                log("Driver entered owned vehicle " + record.Id + " and received a delivery route.");
+                return true;
+            }
+            catch (Exception failure)
+            {
+                if (ReferenceEquals(deliveryDriver, driver)) ClearDeliveryDriver();
+                else if (driver != null) { try { if (driver.Exists()) driver.Delete(); } catch { } }
+                error = failure.Message;
+                log("Starting vehicle delivery failed: " + failure);
+                return false;
+            }
+            finally { model.MarkAsNoLongerNeeded(); }
+        }
+
+        public bool UpdateDelivery(CharacterLocation target, out bool arrived, out string error)
+        {
+            arrived = false;
+            error = null;
+            if (deliveryDriver == null) return false;
+            try
+            {
+                if (deliveryDropoffStarted)
+                    return UpdateDriverDropoff(out arrived, out error);
+
+                if (!deliveryDriver.Exists() || deliveryVehicle == null || !deliveryVehicle.Exists())
+                { error = "O motorista ou o veículo deixou de existir."; ClearDeliveryDriver(); return false; }
+                if (deliveryDriver.IsDead || deliveryVehicle.IsDead || deliveryVehicle.IsConsideredDestroyed)
+                { error = "O motorista ou o veículo foi incapacitado."; ClearDeliveryDriver(); return false; }
+                if (deliveryDriver.IsInVehicle() && deliveryDriver.CurrentVehicle != null &&
+                    deliveryDriver.CurrentVehicle.Handle != deliveryVehicle.Handle)
+                    return BeginDriverDropoff(false, "O motorista deixou o veículo.", out arrived, out error);
+
+                var player = Game.Player.Character;
+                if (player != null && player.Exists() && player.IsInVehicle() && player.CurrentVehicle != null &&
+                    player.CurrentVehicle.Handle == deliveryVehicle.Handle)
+                    return BeginDriverDropoff(true, null, out arrived, out error);
+
+                if (target == null || !target.IsValid)
+                { error = "A posição do médico ficou indisponível."; ClearDeliveryDriver(); return false; }
+                if (Distance(deliveryVehicle.Position, target) <= 14f)
+                    return BeginDriverDropoff(true, null, out arrived, out error);
+                if ((DateTime.UtcNow - deliveryStarted).TotalSeconds > 120)
+                    return BeginDriverDropoff(false, "O trajeto excedeu o tempo limite; o veículo foi deixado onde parou.", out arrived, out error);
+                if (!deliveryDriver.IsInVehicle())
+                    return BeginDriverDropoff(false, "O motorista saiu do veículo.", out arrived, out error);
+
+                if ((DateTime.UtcNow >= nextDeliveryTask && Distance(deliveryTarget, target) >= 12f))
+                {
+                    deliveryTarget = target.Copy();
+                    AssignDeliveryRoute(target);
+                }
+                return true;
+            }
+            catch (Exception failure)
+            {
+                error = failure.Message;
+                log("Vehicle delivery update failed: " + failure);
+                ClearDeliveryDriver();
+                return false;
+            }
+        }
+
+        private bool BeginDriverDropoff(bool arrived, string error, out bool arrivedResult, out string errorResult)
+        {
+            deliveryDropoffStarted = true;
+            deliveryDropoffArrived = arrived;
+            deliveryDropoffError = error;
+            nextDriverExitTask = DateTime.MinValue;
+            deliveryDriverWanderStarted = false;
+            deliveryDriverWanderStartedAt = DateTime.MinValue;
+            log("Vehicle reached its handoff point; keeping the driver managed until he is clear of the vehicle.");
+            return UpdateDriverDropoff(out arrivedResult, out errorResult);
+        }
+
+        private bool UpdateDriverDropoff(out bool arrived, out string error)
+        {
+            arrived = false;
+            error = null;
+            if (deliveryDriver == null || !deliveryDriver.Exists() || deliveryVehicle == null || !deliveryVehicle.Exists())
+            {
+                error = deliveryDropoffError ?? "O motorista ou o veículo deixou de existir durante a saída.";
+                ClearDeliveryDriver();
+                return false;
+            }
+
+            if (deliveryDriver.IsInVehicle())
+            {
+                if (DateTime.UtcNow >= nextDriverExitTask)
+                {
+                    var occupiedVehicle = deliveryDriver.CurrentVehicle;
+                    if (occupiedVehicle != null && occupiedVehicle.Exists())
+                        Function.Call(Hash.TASK_LEAVE_VEHICLE, deliveryDriver.Handle, occupiedVehicle.Handle, 0);
+                    nextDriverExitTask = DateTime.UtcNow.AddSeconds(3);
+                }
+                return true;
+            }
+
+            if (!deliveryDriverWanderStarted)
+            {
+                deliveryDriver.KeepTaskWhenMarkedAsNoLongerNeeded = true;
+                Function.Call(Hash.TASK_WANDER_STANDARD, deliveryDriver.Handle, deliveryDriver.Heading, 10);
+                deliveryDriverWanderStarted = true;
+                deliveryDriverWanderStartedAt = DateTime.UtcNow;
+                log("Delivery driver is walking away before being released as an ambient ped.");
+                return true;
+            }
+
+            // Keep the ped script-owned until he is far enough away that ambient vehicle
+            // behavior cannot immediately put him back into the car he just delivered.
+            if (deliveryDriver.Position.DistanceTo(deliveryVehicle.Position) < 20f &&
+                (DateTime.UtcNow - deliveryDriverWanderStartedAt).TotalSeconds < 45)
+                return true;
+
+            arrived = deliveryDropoffArrived;
+            error = deliveryDropoffError;
+            ReleaseDeliveryDriver();
+            return false;
+        }
+
+        public void CancelDelivery() => ClearDeliveryDriver();
+
+        private void AssignDeliveryRoute(CharacterLocation target)
+        {
+            TraceStage("delivery route begin");
+            deliveryDriver.Task.DriveTo(deliveryVehicle,
+                new Vector3(target.X, target.Y, target.Z), 8f,
+                VehicleDrivingFlags.DrivingModeStopForVehicles, 12f);
+            TraceStage("delivery route returned");
+            nextDeliveryTask = DateTime.UtcNow.AddSeconds(5);
+        }
+
+        private void ClearDeliveryDriver()
+        {
+            var driver = deliveryDriver;
+            deliveryDriver = null;
+            deliveryVehicle = null;
+            deliveryTarget = null;
+            nextDeliveryTask = DateTime.MinValue;
+            deliveryDropoffStarted = false;
+            deliveryDriverWanderStarted = false;
+            deliveryDropoffArrived = false;
+            deliveryDropoffError = null;
+            nextDriverExitTask = DateTime.MinValue;
+            deliveryDriverWanderStartedAt = DateTime.MinValue;
+            if (driver == null) return;
+            try { if (driver.Exists()) driver.Delete(); }
+            catch (Exception error) { log("Delivery driver cleanup failed: " + error.Message); }
+        }
+
+        private void ReleaseDeliveryDriver()
+        {
+            var driver = deliveryDriver;
+            var vehicle = deliveryVehicle;
+            deliveryDriver = null;
+            deliveryVehicle = null;
+            deliveryTarget = null;
+            nextDeliveryTask = DateTime.MinValue;
+            deliveryDropoffStarted = false;
+            deliveryDriverWanderStarted = false;
+            deliveryDropoffArrived = false;
+            deliveryDropoffError = null;
+            nextDriverExitTask = DateTime.MinValue;
+            deliveryDriverWanderStartedAt = DateTime.MinValue;
+            if (driver == null) return;
+            try
+            {
+                if (!driver.Exists()) return;
+                driver.KeepTaskWhenMarkedAsNoLongerNeeded = true;
+                driver.IsPersistent = false;
+                Function.Call(Hash.SET_ENTITY_AS_MISSION_ENTITY, driver.Handle, false, false);
+                driver.MarkAsNoLongerNeeded();
+                log("Delivery driver released as an ambient ped after drop-off.");
+            }
+            catch (Exception error) { log("Could not release delivery driver as an ambient ped: " + error.Message); }
         }
 
         public bool TryDeleteOwned(DoctorVehicleRecord record, out bool occupied, out string error)

@@ -3,9 +3,42 @@ using System.IO;
 using LumenSante;
 using LumenSante.Persistence;
 using LumenSante.Startup;
+using LumenSante.Runtime;
 
 internal static partial class Program
 {
+    private static void RuntimeEnvironmentChecks()
+    {
+        var enhanced = RuntimeEnvironmentInfo.Create("E:\\GTA Enhanced\\GTA5.exe", "1.0.1158.16",
+            new Version(3, 9, 0, 0), new Version(3, 9, 0, 6), new Version(1, 0, 0, 0));
+        Assert(enhanced.Edition == "Enhanced" && enhanced.CanInitialize,
+            "Enhanced build line and minimum SHVDNE runtime/API are recognized");
+
+        var legacy = RuntimeEnvironmentInfo.Create("E:\\GTA Legacy\\GTA5.exe", "1.0.3889.0",
+            new Version(3, 9, 0, 0), new Version(3, 9, 0, 6), new Version(1, 0, 0, 0));
+        Assert(legacy.Edition == "Legacy" && legacy.CanInitialize,
+            "Legacy build line is recognized with the shared minimum runtime/API");
+
+        var oldHost = RuntimeEnvironmentInfo.Create("E:\\GTA Legacy\\GTA5.exe", "1.0.3889.0",
+            new Version(3, 7, 0, 189), new Version(3, 6, 0, 0), new Version(1, 0, 0, 0));
+        Assert(!oldHost.CanInitialize && oldHost.Describe().Contains("RuntimeMinimumMet=False"),
+            "original SHVDN host is explicitly rejected before native startup");
+
+        var vulnerableRuntime = RuntimeEnvironmentInfo.Create("E:\\GTA Legacy\\GTA5.exe", "1.0.3889.0",
+            new Version(3, 9, 0, 0), new Version(3, 9, 0, 3), new Version(1, 0, 0, 0));
+        Assert(!vulnerableRuntime.CanInitialize,
+            "SHVDNE runtime before the Legacy blip-crash fix is rejected");
+
+        var missingRuntime = RuntimeEnvironmentInfo.Create("E:\\GTA Legacy\\GTA5.exe", "1.0.3889.0",
+            new Version(3, 9, 0, 0), new Version(0, 0), new Version(1, 0, 0, 0));
+        Assert(!missingRuntime.CanInitialize,
+            "missing or unreadable SHVDNE ASI version is rejected before native startup");
+
+        var unknown = RuntimeEnvironmentInfo.Create("E:\\Custom\\GTA5.exe", "1.0.9999.0",
+            new Version(3, 9, 0, 0), new Version(3, 9, 0, 6), new Version(1, 0, 0, 0));
+        Assert(unknown.Edition == "Unknown", "unknown game build is never mislabeled as a supported edition");
+    }
+
     private static void AuditRegressions()
     {
         string future = Path.Combine(root, "future-backup"); Directory.CreateDirectory(future);

@@ -1,6 +1,6 @@
 # Milestone 4 — player-cellphone
 
-**Status:** planejada; implementação não iniciada. **Definida pelo usuário:** 13/12/2026. **Ordem:** depois de [Legacy Version](legacy-version.md), inserida após [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8; preservar as edições qualificadas em Legacy Version.
+**Status:** planejada; implementação não iniciada. **Definida pelo usuário:** 13/12/2026. **Ordem:** depois de [Legacy Version](../concluidas/legacy-version.md), inserida após [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8; preservar as edições qualificadas em [Legacy Version](../concluidas/legacy-version.md).
 
 ## Objetivo
 

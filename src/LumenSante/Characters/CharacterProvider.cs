@@ -35,8 +35,10 @@ namespace LumenSante.Characters
         internal int? ActiveBalance => activeId != null && wallets.TryGet(activeId, out int balance) ? balance : (int?)null;
         internal Func<string, bool> ForgetSession { get; set; }
         internal Func<string, bool> CanRecoverVehicle { get; set; }
+        internal Func<string, bool> CanRequestVehicleDelivery { get; set; }
         internal Func<string, string> VehicleActionLabel { get; set; }
         internal Func<string, string, bool> RecoverVehicle { get; set; }
+        internal Func<string, string, bool> RequestVehicleDelivery { get; set; }
         internal Func<string, bool> ForgetVehicle { get; set; }
         internal Func<string, bool> RestoreVehicle { get; set; }
 
@@ -227,15 +229,21 @@ namespace LumenSante.Characters
                     if (startupCreation) { createdId = picked.Id; result = CharacterCreationStatus.Confirmed; }
                     else { SelectionReturnsFromEditor = false; pendingSelection = picked.Id; Close(); }
                 });
-                if (picked.Id == activeId && CanRecoverVehicle != null && CanRecoverVehicle(picked.Id))
+                bool canRecoverVehicle = picked.Id == activeId && CanRecoverVehicle != null && CanRecoverVehicle(picked.Id);
+                bool canRequestVehicle = picked.Id == activeId && CanRequestVehicleDelivery != null && CanRequestVehicleDelivery(picked.Id);
+                if (canRecoverVehicle || canRequestVehicle)
                 {
-                    var vehicleAction = new CharacterMenu.Row
+                    rows.Add(new CharacterMenu.Row
                     {
-                        Label = VehicleActionLabel?.Invoke(picked.Id) ?? "Recuperar Blista · Grátis",
-                        Icon = "directions_walk",
-                        Select = () => RecoverVehicle?.Invoke(picked.Id, picked.Name)
-                    };
-                    rows.Add(vehicleAction);
+                        Label = VehicleActionLabel?.Invoke(picked.Id) ??
+                            (canRecoverVehicle ? "Recuperar veículo · Grátis" : "Trazer meu veículo"),
+                        Icon = "directions_car",
+                        Select = () =>
+                        {
+                            if (canRecoverVehicle) RecoverVehicle?.Invoke(picked.Id, picked.Name);
+                            else RequestVehicleDelivery?.Invoke(picked.Id, picked.Name);
+                        }
+                    });
                 }
                 Action("Editar personagem", () => Edit(picked, false));
                 Action("Excluir médico", () => Navigate(Page.Delete));

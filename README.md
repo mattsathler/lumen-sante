@@ -4,7 +4,7 @@ Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atu
 
 A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) e [Character Selection](Docs/milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026.
 
-[player-vehicle](Docs/milestones/concluidas/player-vehicle.md) foi encerrada por aceite do usuário em 13/12/2026, com Blista e posição persistidos por médico. A próxima entrega é [Legacy Version](Docs/milestones/planejadas/legacy-version.md), com [estudo de compatibilidade](Docs/arquitetura/legacy-version-viabilidade.md) para portar as funcionalidades atuais ao GTA V Legacy. Depois vem [player-cellphone](Docs/milestones/planejadas/player-cellphone.md), com celular próprio 2D, mouse, apps modulares e Banco para consultar a carteira atual.
+[player-vehicle](Docs/milestones/concluidas/player-vehicle.md) e [Legacy Version](Docs/milestones/concluidas/legacy-version.md) foram encerradas por aceite do usuário em 13/12/2026; o [estudo de compatibilidade](Docs/arquitetura/legacy-version-viabilidade.md) registra a matriz Legacy/Enhanced validada. A próxima milestone é [player-cellphone](Docs/milestones/planejadas/player-cellphone.md), com celular próprio 2D, mouse, apps modulares e Banco para consultar a carteira atual.
 
 ## Estrutura e build
 
@@ -31,9 +31,9 @@ Dependencies/           API externa de compilação
 **F6** abre o gerenciamento de médicos após a abertura do plugin. Sem perfis, o criador abre automaticamente depois da subida e do fade. Use setas para navegar/alterar, Enter para confirmar e Esc para voltar. É possível criar, selecionar, editar e excluir médicos; exclusão e descarte exigem confirmação. A prévia usa a sala mugshot, com câmera aproximada nas opções faciais. O antigo teste Ctrl+F8 foi retirado.
 
 1. Instale o SDK do .NET com suporte a projetos `net48` e o .NET Framework 4.8 Developer Pack.
-2. Coloque `ScriptHookVDotNet3.dll` da versão instalada do ScriptHookVDotNet Enhanced em `Dependencies/`.
-3. Execute `dotnet build src/LumenSante/LumenSante.csproj -c Release`.
-4. Copie `src/LumenSante/bin/Release/net48/LumenSante.dll` para a pasta `scripts` do GTA V Enhanced. Copie também a pasta `LumenSante/assets` dessa mesma saída para `scripts/LumenSante/assets`, preservando os dados e logs existentes. Ela contém somente `logo.png` e os ícones/licença do Material Icons necessários à HUD.
+2. Coloque `ScriptHookVDotNet3.dll` da versão SHVDNE escolhida em `Dependencies/`.
+3. Execute `./scripts/Build-Plugin.ps1 -Edition Enhanced` ou `./scripts/Build-Plugin.ps1 -Edition Legacy`. Os pacotes ficam em `artifacts/<Edition>` e incluem a DLL, assets, instruções e manifest/hash.
+4. Copie `LumenSante.dll` e a pasta `LumenSante/assets` do pacote para a pasta `scripts` da instalação correspondente, preservando os dados/logs existentes. O pacote não inclui a API externa. Instale ASI e DLLs SHVDNE somente a partir do mesmo arquivo oficial e faça backup do runtime atual antes de qualquer troca.
 
 No jogo, instale versões compatíveis do Script Hook V e ScriptHookVDotNet Enhanced. Use a DLL de API e o runtime da mesma distribuição.
 

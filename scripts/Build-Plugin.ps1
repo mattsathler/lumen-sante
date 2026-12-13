@@ -1,11 +1,60 @@
-param([string]$DotNet = 'dotnet')
+param(
+    [string]$DotNet = 'dotnet',
+    [ValidateSet('Enhanced', 'Legacy')][string]$Edition = 'Enhanced',
+    [string]$ApiReferencePath
+)
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path $PSScriptRoot -Parent
-if (-not (Test-Path -LiteralPath (Join-Path $workspace 'Dependencies\ScriptHookVDotNet3.dll'))) {
-    throw 'Adicione Dependencies/ScriptHookVDotNet3.dll da distribuicao Enhanced instalada no jogo.'
+if ([string]::IsNullOrWhiteSpace($ApiReferencePath)) {
+    $ApiReferencePath = Join-Path $workspace 'Dependencies\ScriptHookVDotNet3.dll'
+}
+if (-not (Test-Path -LiteralPath $ApiReferencePath -PathType Leaf)) {
+    throw "Referência ScriptHookVDotNet3.dll não encontrada: $ApiReferencePath"
+}
+$apiVersion = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path -LiteralPath $ApiReferencePath).Path).Version
+if ($apiVersion.Major -ne 3 -or $apiVersion.Minor -lt 9) {
+    throw "API não qualificada: $apiVersion. Use ScriptHookVDotNet Enhanced API 3.9 ou superior na linha 3, distribuída com o ASI da mesma versão."
 }
 $env:DOTNET_CLI_HOME = Join-Path $workspace '.dotnet-cli'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-& $DotNet build (Join-Path $workspace 'src\LumenSante\LumenSante.csproj') -c Release
+$project = Join-Path $workspace 'src\LumenSante\LumenSante.csproj'
+& $DotNet build $project -c Release "-p:ScriptHookVDotNetApiPath=$((Resolve-Path -LiteralPath $ApiReferencePath).Path)"
 if ($LASTEXITCODE -ne 0) { throw "Build falhou: $LASTEXITCODE" }
-Write-Output (Join-Path $workspace 'src\LumenSante\bin\Release\net48\LumenSante.dll')
+$output = Join-Path $workspace 'src\LumenSante\bin\Release\net48'
+$package = Join-Path $workspace "artifacts\$Edition"
+$assetSource = Join-Path $output 'LumenSante\assets'
+if (-not (Test-Path -LiteralPath (Join-Path $assetSource 'logo.png') -PathType Leaf)) {
+    throw "Assets do pacote não foram produzidos pelo build: $assetSource"
+}
+New-Item -ItemType Directory -Path $package -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $output 'LumenSante.dll') -Destination $package -Force
+$packageAssets = Join-Path $package 'LumenSante\assets'
+New-Item -ItemType Directory -Path $packageAssets -Force | Out-Null
+Copy-Item -Path (Join-Path $assetSource '*') -Destination $packageAssets -Recurse -Force
+$pluginHash = (Get-FileHash -LiteralPath (Join-Path $package 'LumenSante.dll') -Algorithm SHA256).Hash
+$manifest = @(
+    "Edition=$Edition"
+    "PluginAssemblyVersion=$((Get-Item -LiteralPath (Join-Path $package 'LumenSante.dll')).VersionInfo.FileVersion)"
+    "ScriptHookVDotNetApiAssemblyVersion=$apiVersion"
+    "ScriptHookVDotNetApiFile=$([IO.Path]::GetFileName($ApiReferencePath))"
+    "ScriptHookVDotNetApiSha256=$((Get-FileHash -LiteralPath $ApiReferencePath -Algorithm SHA256).Hash)"
+    "PluginSha256=$pluginHash"
+    'ExternalApiIncluded=False'
+    'RuntimeRequirement=SHVDNE 1.1.0.6+ (ASI 3.9.0.6+, API v3.9+, MinHook.x64.dll 1.3.4.0+); install all host files from the same archive.'
+    'GameRuntimeNotValidated=True'
+)
+Set-Content -LiteralPath (Join-Path $package 'BUILD-MANIFEST.txt') -Value $manifest -Encoding UTF8
+$install = @(
+    "Lumen Sante package for GTA V $Edition (single-player)."
+    'Copy LumenSante.dll and the LumenSante/assets folder into the game scripts folder.'
+    'Preserve scripts/LumenSante data and logs. Back them up before copying between game installations.'
+    'For a manual profile transfer, close the plugin/game and copy the data folder between installations; keep separate working copies afterward.'
+    'Requires SHVDNE 1.1.0.6+ (ASI 3.9.0.6+, API v3.9+, MinHook.x64.dll 1.3.4.0+); ASI, API2, API3, INI, MinHook, and support files must come from one matching archive.'
+    'Official SHVDNE project and installation notes: https://github.com/Chiheb-Bacha/ScriptHookVDotNetEnhanced'
+    'This package does not contain ScriptHook, SHVDN/SHVDNE, or player data.'
+    'Close the game before changing runtime files. Back up existing host files and follow the SHVDNE maintainer installation guide.'
+    'Rollback: close the game, remove this plugin DLL/assets if newly added, and restore the exact host-file backup. Do not delete unrelated mods.'
+    'The BUILD-MANIFEST records build inputs and hashes; it does not claim in-game validation.'
+)
+Set-Content -LiteralPath (Join-Path $package 'INSTALL.txt') -Value $install -Encoding UTF8
+Write-Output (Join-Path $package 'LumenSante.dll')

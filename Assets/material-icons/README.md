@@ -20,6 +20,7 @@ Complementos importados do repositório oficial `master/png`, em preto, usados c
 - `content/content_cut/materialicons/48dp/2x/baseline_content_cut_black_48dp.png`: tesoura para cabelo, cor e luzes.
 - `places/checkroom/materialicons/24dp/2x/baseline_checkroom_black_24dp.png`: cabide para camisas/coletes/jaquetas e suas texturas.
 - `maps/directions_walk/materialicons/24dp/2x/baseline_directions_walk_black_24dp.png`: caminhada para calçado e suas texturas.
+- `maps/directions_car/materialicons/24dp/2x/baseline_directions_car_black_24dp.png`: carro para a ação de chamar o veículo ativo.
 
 Esses complementos também são recodificados em RGBA8. Os badges são gerados em cache pelo plugin com cantos suavizados e fundo semitransparente; arquivos originais não são alterados para variar a cor de ações destrutivas.
 

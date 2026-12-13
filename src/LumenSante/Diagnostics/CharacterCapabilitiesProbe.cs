@@ -5,6 +5,7 @@ using System.IO;
 using System.Web.Script.Serialization;
 using GTA;
 using GTA.Native;
+using LumenSante.Runtime;
 
 namespace LumenSante.Diagnostics
 {
@@ -20,6 +21,8 @@ namespace LumenSante.Diagnostics
             {
                 ["CapturedAtUtc"] = DateTime.UtcNow.ToString("O"),
                 ["ApiVersion"] = typeof(Script).Assembly.GetName().Version.ToString(),
+                ["Runtime"] = RuntimeEnvironmentInfo.CaptureCurrent(typeof(Script).Assembly.GetName().Version,
+                    typeof(CharacterCapabilitiesProbe).Assembly.GetName().Version).Describe(),
                 ["LumenProfileId"] = profileId,
                 ["LumenDoctorBalance"] = doctorBalance,
                 ["LumenDoctorVehicle"] = vehicleDiagnostics,
