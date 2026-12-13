@@ -14,13 +14,14 @@ namespace LumenSante.Diagnostics
         private readonly string directory;
         internal CharacterCapabilitiesProbe(string dataDirectory) => directory = Path.Combine(dataDirectory, "diagnostics");
 
-        internal string Capture(string profileId = null)
+        internal string Capture(string profileId = null, int? doctorBalance = null)
         {
             var report = new Dictionary<string, object>
             {
                 ["CapturedAtUtc"] = DateTime.UtcNow.ToString("O"),
                 ["ApiVersion"] = typeof(Script).Assembly.GetName().Version.ToString(),
                 ["LumenProfileId"] = profileId,
+                ["LumenDoctorBalance"] = doctorBalance,
                 ["Scope"] = "Read-only snapshot. Does not prove creator support or native purchase compatibility."
             };
             Read(report, "GameVersion", () => Game.FileVersion.ToString());
@@ -40,6 +41,7 @@ namespace LumenSante.Diagnostics
             Read(report, "PauseMenuActive", () => Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE));
             foreach (string stat in new[] { "SP0_TOTAL_CASH", "SP1_TOTAL_CASH", "SP2_TOTAL_CASH" })
                 Read(report, stat, () => ReadIntStat(stat));
+            Read(report, "VisibleBlips", CaptureBlips);
             Directory.CreateDirectory(directory);
             string path = Path.Combine(directory, "character-probe-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".json");
             File.WriteAllText(path, new JavaScriptSerializer().Serialize(report));
@@ -54,6 +56,36 @@ namespace LumenSante.Diagnostics
                     Function.Call<uint>(Hash.GET_HASH_KEY, name), output, -1);
                 return success ? (object)output.GetResult<int>() : "Not available";
             }
+        }
+
+        private static object CaptureBlips()
+        {
+            var result = new List<object>();
+            foreach (var blip in World.GetAllBlips())
+            {
+                try
+                {
+                    if (!blip.Exists()) continue;
+                    var position = blip.Position;
+                    result.Add(new Dictionary<string, object>
+                    {
+                        ["Handle"] = blip.Handle,
+                        ["Sprite"] = (int)blip.Sprite,
+                        ["Color"] = (int)blip.Color,
+                        ["Alpha"] = blip.Alpha,
+                        ["Display"] = Function.Call<int>(Hash.GET_BLIP_INFO_ID_DISPLAY, blip.Handle),
+                        ["Type"] = Function.Call<int>(Hash.GET_BLIP_INFO_ID_TYPE, blip.Handle),
+                        ["X"] = position.X,
+                        ["Y"] = position.Y,
+                        ["Z"] = position.Z
+                    });
+                }
+                catch (Exception error)
+                {
+                    result.Add(new Dictionary<string, object> { ["Handle"] = blip.Handle, ["Error"] = error.Message });
+                }
+            }
+            return result;
         }
 
         private static void Read(Dictionary<string, object> report, string name, Func<object> query)

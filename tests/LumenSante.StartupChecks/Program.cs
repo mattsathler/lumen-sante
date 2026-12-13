@@ -29,6 +29,7 @@ internal static partial class Program
             Creation();
             AuditRegressions();
             CharacterProfiles();
+            DoctorWalletChecks();
             CharacterPreparation();
             MugshotStreaming();
             Console.WriteLine(count + " checks passed. Fixtures: " + root);

@@ -1,6 +1,6 @@
 # Dinheiro do Michael para os médicos
 
-**Data:** 13/12/2026. **Status:** decisão confirmada pelo usuário. Substitui o requisito anterior de saldo isolado por médico.
+**Data:** 13/12/2026. **Status:** decisão histórica, substituída por [carteira e interfaces próprias](carteira-e-interfaces-proprias.md) após o teste ingame de fundos insuficientes.
 
 Os médicos do Lumen Santé compartilham o dinheiro do Michael, protagonista do modo história. O plugin não mantém carteira por perfil nem redireciona transações nativas. A compra, o crédito, o débito e a persistência do dinheiro continuam sob controle do GTA.
 

@@ -28,18 +28,17 @@ namespace LumenSante.Runtime
                 value.Textures[i] = Function.Call<int>(Hash.GET_PED_TEXTURE_VARIATION, ped, i);
             }
         }
-        internal static void Apply(int ped, CharacterAppearance value)
+        internal static void Apply(int ped, CharacterAppearance value, bool rebuildHeadBlend = true)
         {
-            Function.Call(Hash.SET_PED_HEAD_BLEND_DATA, ped, value.Father, value.Mother, 0,
-                value.Father, value.Mother, 0, value.ShapeMix, value.SkinMix, 0f, false);
+            if (rebuildHeadBlend)
+                Function.Call(Hash.SET_PED_HEAD_BLEND_DATA, ped, value.Father, value.Mother, 0,
+                    value.Father, value.Mother, 0, value.ShapeMix, value.SkinMix, 0f, false);
             for (int i = 0; i < 20; i++) Function.Call(Hash.SET_PED_MICRO_MORPH, ped, i, value.Features[i]);
             for (int i = 0; i < 13; i++)
             {
                 int style = value.Overlays[i];
                 if (style >= Function.Call<int>(Hash.GET_PED_HEAD_OVERLAY_NUM, i)) style = -1;
                 Function.Call(Hash.SET_PED_HEAD_OVERLAY, ped, i, style < 0 ? 255 : style, value.Opacity[i]);
-                Function.Call(Hash.SET_PED_HEAD_OVERLAY_TINT, ped, i, i == 1 || i == 2 || i == 10 ? 1 : 2,
-                    value.OverlayColors[i], value.OverlayColors[i]);
             }
             for (int i = 1; i < 12; i++)
             {
@@ -67,7 +66,12 @@ namespace LumenSante.Runtime
                     Function.Call(Hash.SET_PED_PROP_INDEX, ped, i, drawable, texture, true);
                 }
             }
-            Function.Call(Hash.FINALIZE_HEAD_BLEND, ped);
+            if (rebuildHeadBlend) Function.Call(Hash.FINALIZE_HEAD_BLEND, ped);
+            // Only tintable overlay slots accept a tint; tinting the rest forces palette zero (green).
+            int[] tintTypes = { 0, 1, 1, 0, 1, 2, 0, 0, 2, 0, 1, 0, 0 };
+            for (int i = 0; i < tintTypes.Length; i++)
+                if (tintTypes[i] != 0)
+                    Function.Call(Hash.SET_PED_HEAD_OVERLAY_TINT, ped, i, tintTypes[i], value.OverlayColors[i], value.OverlayColors[i]);
         }
     }
 }

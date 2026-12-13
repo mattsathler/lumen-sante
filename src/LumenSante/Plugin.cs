@@ -6,6 +6,7 @@ using LumenSante.Diagnostics;
 using System.Windows.Forms;
 using LumenSante.Characters;
 using LumenSante.Runtime;
+using LumenSante.Interface;
 
 namespace LumenSante
 {
@@ -15,6 +16,10 @@ namespace LumenSante
         private readonly CharacterCapabilitiesProbe characterProbe;
         private readonly CharacterProvider characters;
         private bool removedOldPreviews;
+        private bool pauseHeaderUnavailable;
+        private readonly StoryBlipVisibility storyBlips = new StoryBlipVisibility();
+        private bool pauseHeaderLogged;
+        private bool pauseHeaderAttemptLogged;
 
         public Plugin()
         {
@@ -27,6 +32,7 @@ namespace LumenSante
             Tick += OnTick;
             Aborted += OnAborted;
             KeyDown += OnKeyDown;
+            KeyUp += OnKeyUp;
         }
 
         private void OnTick(object sender, EventArgs args)
@@ -50,11 +56,21 @@ namespace LumenSante
             string selection = characters.TakeSelectionRequest();
             if (selection != null) pluginStart.Select(selection);
             pluginStart.Update();
-            PauseIdentityHeader.Update(characters.ActiveName);
+            storyBlips.Update(characters.ActiveId != null && characters.IsCurrent(characters.ActiveId));
+            if (characters.ActiveId != null && !characters.IsOpen)
+            {
+                // The native phone will be replaced by a doctor phone in a later step.
+                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 0, 27, true);
+                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 2, 27, true);
+                if (characters.ActiveBalance is int doctorBalance) DoctorWalletHud.Draw(doctorBalance);
+            }
+            if (!Game.IsPaused) { pauseHeaderLogged = false; pauseHeaderAttemptLogged = false; }
+            UpdatePauseHeader("tick");
         }
 
         private void OnAborted(object sender, EventArgs args)
         {
+            storyBlips.Dispose();
             try { pluginStart.Dispose(); }
             finally
             {
@@ -65,6 +81,9 @@ namespace LumenSante
 
         private void OnKeyDown(object sender, KeyEventArgs args)
         {
+            // SHVDN does not dispatch Tick while the vanilla pause freezes the game.
+            // Keyboard events still arrive, so refresh the header while navigating it.
+            UpdatePauseHeader("key down");
             if (args.KeyCode == Keys.F6 && !args.Control && !args.Alt && !args.Shift)
             {
                 if (pluginStart.CanOpenCharacterMenu && !characters.IsOpen && !Game.IsPaused && !Game.IsCutsceneActive && !Game.IsMissionActive &&
@@ -76,12 +95,47 @@ namespace LumenSante
             if (args.KeyCode != Keys.F9 || !args.Control || args.Alt || args.Shift) return;
             try
             {
-                characterProbe.Capture(characters.ActiveId);
+                characterProbe.Capture(characters.ActiveId, characters.ActiveBalance);
                 GTA.UI.Notification.PostTicker("Lumen Santé: diagnóstico salvo em LumenSante/diagnostics.", false, false);
             }
             catch (Exception error)
             {
                 GTA.UI.Notification.PostTicker("Lumen Santé: falha ao salvar diagnóstico: " + error.Message, false, false);
+            }
+        }
+
+        private void OnKeyUp(object sender, KeyEventArgs args)
+        {
+            // Escape release happens after the frontend has opened on many setups.
+            UpdatePauseHeader("key up");
+        }
+
+        private void UpdatePauseHeader(string source)
+        {
+            if (pauseHeaderUnavailable || string.IsNullOrWhiteSpace(characters.ActiveName)) return;
+            try
+            {
+                if (!PauseIdentityHeader.Update(characters.ActiveName, characters.ActiveBalance))
+                {
+                    if (!pauseHeaderAttemptLogged && Game.IsPaused)
+                    {
+                        pauseHeaderAttemptLogged = true;
+                        File.AppendAllText(Path.Combine(BaseDirectory, "LumenSante", "characters.log"),
+                            DateTime.UtcNow.ToString("O") + " Pause header call rejected via " + source + "." + Environment.NewLine);
+                    }
+                    return;
+                }
+                if (pauseHeaderLogged) return;
+                pauseHeaderLogged = true;
+                File.AppendAllText(Path.Combine(BaseDirectory, "LumenSante", "characters.log"),
+                    DateTime.UtcNow.ToString("O") + " Pause header call accepted via " + source +
+                    " for '" + characters.ActiveName + "'." + Environment.NewLine);
+            }
+            catch (Exception error)
+            {
+                pauseHeaderUnavailable = true;
+                try { File.AppendAllText(Path.Combine(BaseDirectory, "LumenSante", "characters.log"),
+                    DateTime.UtcNow.ToString("O") + " Pause header unavailable: " + error + Environment.NewLine); } catch { }
             }
         }
     }

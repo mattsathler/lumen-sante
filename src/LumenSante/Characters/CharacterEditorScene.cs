@@ -106,13 +106,20 @@ namespace LumenSante.Characters
             Function.Call(Hash.POINT_CAM_AT_COORD, camera, X, Y, Z + (value ? 1.6f : 1.0f));
             Function.Call(Hash.SET_CAM_FOV, camera, value ? 30f : 42f);
         }
-        internal void Changed(bool genderChanged = false)
+        internal void Changed(bool genderChanged = false, bool heritageChanged = false)
         {
             if (genderChanged) { defaults = true; clock.Restart(); }
-            else if (Ready) NativeCharacterAppearance.Apply(preview, appearance);
+            else if (Ready) NativeCharacterAppearance.Apply(preview, appearance, heritageChanged);
         }
         internal void Frame()
         {
+            // Native switch cleanup can reset the rendering camera after creation.
+            // Reassert ownership only once the preview and its streaming scene are ready.
+            if (Ready && camera != 0)
+            {
+                Function.Call(Hash.SET_CAM_ACTIVE, camera, true);
+                Function.Call(Hash.RENDER_SCRIPT_CAMS, true, false, 0, true, false);
+            }
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 2);
             Function.Call(Hash.HIDE_HUD_AND_RADAR_THIS_FRAME);

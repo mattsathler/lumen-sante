@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using GTA;
@@ -14,6 +14,7 @@ namespace LumenSante.Characters
     {
         private enum Page { Closed, List, Profile, Editor, Heritage, Features, Appearance, Clothing, Props, Delete, Discard }
         private readonly CharacterProfileStore store;
+        private readonly DoctorWalletStore wallets;
         private readonly CharacterMenu menu = new CharacterMenu();
         private readonly Action<string> log;
         private CharacterEditorScene scene;
@@ -22,16 +23,21 @@ namespace LumenSante.Characters
         private string activeId, pendingSelection, createdId;
         private CharacterCreationStatus result;
         private bool startupCreation, keyboard;
+        private int editTransition;
+        private DateTime editTransitionStarted;
+        private bool editResetClothing;
         internal bool IsOpen => page != Page.Closed;
         internal bool IsEditing => scene != null;
         internal string ActiveId => activeId;
         internal string ActiveName => activeId == null ? null : store.Find(activeId)?.Name;
+        internal int? ActiveBalance => activeId != null && wallets.TryGet(activeId, out int balance) ? balance : (int?)null;
         internal Func<string, bool> ForgetSession { get; set; }
 
         internal CharacterProvider(string root)
         {
             log = message => { try { Directory.CreateDirectory(root); File.AppendAllText(Path.Combine(root, "characters.log"), DateTime.UtcNow.ToString("O") + " " + message + Environment.NewLine); } catch { } };
             store = new CharacterProfileStore(root, log);
+            wallets = new DoctorWalletStore(root, log);
         }
         public bool Contains(string id) => store.Find(id) != null;
         public bool PrepareForRestore(string id)
@@ -49,6 +55,7 @@ namespace LumenSante.Characters
             NativeCharacterAppearance.DefaultClothing(player.Handle, CharacterAppearance.Create(profile.Appearance.Female));
             NativeCharacterAppearance.Apply(player.Handle, profile.Appearance);
             Function.Call(Hash.SET_MODEL_AS_NO_LONGER_NEEDED, NativeCharacterAppearance.Model(profile.Appearance.Female));
+            if (!wallets.Ensure(id)) log("Wallet unavailable for " + id + ": " + wallets.Error);
             activeId = id;
             return true;
         }
@@ -90,15 +97,47 @@ namespace LumenSante.Characters
         {
             if (!store.Writable) throw new InvalidOperationException(store.Error);
             draft = store.Copy(profile);
-            scene = new CharacterEditorScene(log);
-            scene.Open(draft.Appearance, resetClothing);
-            Navigate(Page.Editor);
+            editResetClothing = resetClothing;
+            if (!resetClothing)
+            {
+                Function.Call(Hash.SWITCH_TO_MULTI_FIRSTPART, Game.Player.Character.Handle, 0, 1);
+                editTransition = 1;
+                editTransitionStarted = DateTime.UtcNow;
+            }
+            else
+            {
+                scene = new CharacterEditorScene(log);
+                scene.Open(draft.Appearance, true);
+                Navigate(Page.Editor);
+            }
         }
         internal void Update()
         {
             if (!IsOpen) return;
             try
             {
+                if (editTransition != 0 && (DateTime.UtcNow - editTransitionStarted).TotalSeconds > 25)
+                    throw new TimeoutException("Editor transition timed out.");
+                if (editTransition == 1 && Function.Call<bool>(Hash.IS_SWITCH_TO_MULTI_FIRSTPART_FINISHED))
+                {
+                    Function.Call(Hash.DO_SCREEN_FADE_OUT, 250);
+                    editTransition = 2;
+                }
+                if (editTransition == 2 && Function.Call<bool>(Hash.IS_SCREEN_FADED_OUT))
+                {
+                    Function.Call(Hash.STOP_PLAYER_SWITCH);
+                    editTransition = 3;
+                    return;
+                }
+                if (editTransition == 3 && !Function.Call<bool>(Hash.IS_PLAYER_SWITCH_IN_PROGRESS))
+                {
+                    scene = new CharacterEditorScene(log);
+                    scene.Open(draft.Appearance, editResetClothing);
+                    Navigate(Page.Editor);
+                    editTransition = 0;
+                    return;
+                }
+                if (editTransition != 0) return;
                 if (Game.Player.Character == null || !Game.Player.Character.Exists() || Game.Player.Character.IsDead ||
                     Game.IsCutsceneActive || Game.IsMissionActive)
                 { result = CharacterCreationStatus.Cancelled; Close(); return; }
@@ -145,12 +184,12 @@ namespace LumenSante.Characters
             void Int(string name, int value, int minimum, int maximum, Action<int> set) => rows.Add(new CharacterMenu.Row
             {
                 Label = name, Value = value < 0 ? "Nenhum" : value.ToString(),
-                Adjust = step => { set(Math.Max(minimum, Math.Min(maximum, value + step))); scene?.Changed(); }
+                Adjust = step => { set(Math.Max(minimum, Math.Min(maximum, value + step))); scene?.Changed(heritageChanged: page == Page.Heritage); }
             });
             void Float(string name, float value, float minimum, float maximum, Action<float> set) => rows.Add(new CharacterMenu.Row
             {
                 Label = name, Value = value.ToString("0.00"),
-                Adjust = step => { set((float)Math.Round(Math.Max(minimum, Math.Min(maximum, value + step * .05f)), 2)); scene?.Changed(); }
+                Adjust = step => { set((float)Math.Round(Math.Max(minimum, Math.Min(maximum, value + step * .05f)), 2)); scene?.Changed(heritageChanged: page == Page.Heritage); }
             });
             if (page == Page.List)
             {
@@ -181,6 +220,7 @@ namespace LumenSante.Characters
                     // Clear selection first. If profile deletion fails it remains selectable in the list.
                     if (ForgetSession != null && !ForgetSession(picked.Id)) throw new IOException("Não foi possível limpar a sessão do médico.");
                     if (!store.Delete(picked.Id)) throw new IOException(store.Error ?? "Não foi possível excluir.");
+                    if (!wallets.Delete(picked.Id)) log("Wallet cleanup unavailable for " + picked.Id + ": " + wallets.Error);
                     if (activeId == picked.Id) activeId = null;
                     Navigate(Page.List);
                 });
@@ -236,7 +276,11 @@ namespace LumenSante.Characters
                         int slot = i;
                         Int(labels[i], a.Overlays[i], -1, Function.Call<int>(Hash.GET_PED_HEAD_OVERLAY_NUM, i) - 1, value => a.Overlays[slot] = value);
                         Float("Intensidade · " + labels[i], a.Opacity[i], 0, 1, value => a.Opacity[slot] = value);
-                        Int("Cor · " + labels[i], a.OverlayColors[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUM_PED_MAKEUP_TINTS) - 1), value => a.OverlayColors[slot] = value);
+                        bool hairPalette = i == 1 || i == 2 || i == 4 || i == 10;
+                        if (hairPalette || i == 5 || i == 8)
+                            Int("Cor · " + labels[i], a.OverlayColors[i], 0,
+                                Math.Max(0, Function.Call<int>(hairPalette ? Hash.GET_NUM_PED_HAIR_TINTS : Hash.GET_NUM_PED_MAKEUP_TINTS) - 1),
+                                value => a.OverlayColors[slot] = value);
                     }
                 }
                 else if (page == Page.Clothing)
@@ -273,6 +317,7 @@ namespace LumenSante.Characters
         private void Save()
         {
             if (!store.Save(draft)) { Notification.PostTicker("Lumen Santé: " + store.Error, false, false); return; }
+            if (!wallets.Ensure(draft.Id)) log("Wallet unavailable for " + draft.Id + ": " + wallets.Error);
             createdId = draft.Id;
             result = CharacterCreationStatus.Confirmed;
             if (!startupCreation) { pendingSelection = draft.Id; Close(); }
@@ -282,6 +327,12 @@ namespace LumenSante.Characters
             try
             {
                 if (keyboard) Function.Call(Hash.CANCEL_ONSCREEN_KEYBOARD);
+                if (editTransition != 0)
+                {
+                    Function.Call(Hash.STOP_PLAYER_SWITCH);
+                    Function.Call(Hash.DO_SCREEN_FADE_IN, 0);
+                    editTransition = 0;
+                }
                 scene?.Dispose();
             }
             finally { keyboard = false; scene = null; page = Page.Closed; draft = null; }
@@ -289,3 +340,4 @@ namespace LumenSante.Characters
         public void Dispose() => Close();
     }
 }
+

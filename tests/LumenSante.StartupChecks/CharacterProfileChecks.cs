@@ -53,6 +53,13 @@ internal static partial class Program
         string malformed = Path.Combine(root, "malformed-character"); Directory.CreateDirectory(malformed);
         string malformedPath = Path.Combine(malformed, "characters.json");
         string serialized = new JavaScriptSerializer().Serialize(new { Version = 1, Profiles = new[] { a } });
+        string legacy = Path.Combine(root, "legacy-wallet-profile"); Directory.CreateDirectory(legacy);
+        string legacyPath = Path.Combine(legacy, "characters.json");
+        File.WriteAllText(legacyPath, serialized.Replace("\"Name\":", "\"Cash\":125,\"Name\":"));
+        var legacyStore = new CharacterProfileStore(legacy, _ => { });
+        Assert(legacyStore.Writable && legacyStore.Find(a.Id)?.Name == "Ana Maria" &&
+            legacyStore.Save(legacyStore.Find(a.Id)) && !File.ReadAllText(legacyPath).Contains("\"Cash\""),
+            "profiles from discarded wallet prototype load and shed obsolete cash on save");
         var serializer = new JavaScriptSerializer();
         var raw = serializer.Deserialize<Dictionary<string, object>>(serializer.Serialize(a));
         raw["Spawn"] = new Dictionary<string, object>();
