@@ -12,4 +12,4 @@ Ao definir milestones, leia `Skills/milestone-creator/SKILL.md`. Ao implementá-
 
 Build: `scripts/Build-Plugin.ps1`. Regressões de startup/persistência: `scripts/Validate-Startup.ps1`. Ambos aceitam `-DotNet` para escolher o executável do SDK. Não inferir resultados de natives no Enhanced a partir do simulador.
 
-O repositório antigo é referência histórica; não usá-lo como base de Character Selection. O escopo de Plugin Start termina na infraestrutura/contrato; o provider real de médicos e o criador original em mugshot pertencem a Character Selection.
+O repositório antigo é referência histórica; não usá-lo como base de Character Selection. O escopo de Plugin Start termina na infraestrutura/contrato; o provider real de médicos e o criador próprio em mugshot pertencem a Character Selection. A decisão vigente está em `Docs/decisoes/criador-proprio.md`.

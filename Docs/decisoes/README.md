@@ -1,5 +1,9 @@
 # Decisões
 
+- [Criador próprio de personagens](criador-proprio.md)
+- [Dinheiro do Michael para os médicos](dinheiro-do-michael.md)
+- [Criador original obrigatório — decisão superada](criador-original-obrigatorio.md)
+
 Registre decisões de produto e arquitetura com data, contexto, escolha e consequências. Use uma página por decisão quando houver conteúdo suficiente para consulta futura.
 
 - [Direção de produto V2](direcao-v2.md)

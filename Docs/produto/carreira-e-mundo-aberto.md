@@ -4,7 +4,7 @@
 
 ## Médicos jogáveis
 
-O jogador pode criar, selecionar, editar e excluir vários médicos por meio das interfaces do plugin. Cada perfil deve manter seus próprios dados de carreira quando esses sistemas forem implementados. A aparência deve explorar, se viável no modo história do Enhanced, recursos do criador de personagens do GTA Online. Consulte a [decisão específica](../decisoes/multiplos-medicos.md) para os limites ainda abertos.
+O jogador pode criar, selecionar, editar e excluir vários médicos por meio das interfaces do plugin. Cada perfil deve manter seus próprios dados de carreira quando esses sistemas forem implementados. A aparência usa o [criador próprio](../decisoes/criador-proprio.md), na sala mugshot e com recursos freemode do GTA.
 
 As roupas personalizadas pertencem ao médico correspondente. O jogador poderá gerenciá-las em um menu próprio, conforme a [decisão de personalização](../decisoes/personalizacao-de-roupas.md).
 

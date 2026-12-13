@@ -20,6 +20,7 @@ namespace LumenSante.Startup
         void RequestCollision(CharacterLocation position);
         void Descend();
         void Cleanup(bool reveal);
+        void ReleasePlayerMovement();
         void Notify(string message);
     }
 }

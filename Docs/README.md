@@ -1,6 +1,6 @@
 # Documentação do Lumen Santé
 
-Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. A milestone em andamento é [Plugin Start](milestones/concluidas/plugin-start.md), seguida de [Character Selection](milestones/planejadas/character-selection.md).
+Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. [Plugin Start](milestones/concluidas/plugin-start.md) foi encerrada pelo usuário em 13/12/2026; a milestone em andamento é [Character Selection](milestones/em-andamento/character-selection.md).
 
 | Pasta | Uso |
 |---|---|

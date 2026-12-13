@@ -6,7 +6,7 @@
 
 O plugin deve permitir que o jogador mantenha vários médicos jogáveis. Ele pode criar um novo médico, editar um existente, selecionar com qual deseja jogar e excluir personagens. Criação e gerenciamento acontecem em HUDs e janelas controlados pelo próprio Lumen Santé.
 
-A criação de aparência deve, se tecnicamente viável, aproveitar o sistema de criação de personagem do GTA Online. Essa possibilidade exige validação no modo história de GTA V Enhanced; não é uma dependência obrigatória nem uma implementação já aprovada.
+A criação de aparência usa o [criador próprio autorizado em 13/12/2026](criador-proprio.md), na sala mugshot e com modelos freemode/natives do GTA. Essa decisão substitui a investigação inicial de reutilizar os menus Online.
 
 ## Consequências para o produto
 
@@ -20,4 +20,4 @@ A criação de aparência deve, se tecnicamente viável, aproveitar o sistema de
 - Quais atributos podem ser editados depois da criação e quais exigem recriar o personagem.
 - Como selecionar ou trocar de médico durante uma sessão e o que acontece com um plantão ou missão ativa.
 - Como persistir cada perfil, limitar ou não sua quantidade e proteger exclusões acidentais.
-- Qual mecanismo de criação de aparência funciona de forma estável no GTA V Enhanced e qual alternativa usar caso o criador do GTA Online não seja reutilizável.
+- Validar no Enhanced o visual e os controles do criador próprio implementado.

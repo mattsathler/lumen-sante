@@ -21,7 +21,7 @@ Implementar a infraestrutura de abertura do plugin: espera pelo jogo estar pront
 2. A imagem passa para uma tela escura para transferir a apresentação ao serviço de personagens, quando disponível.
 3. O contrato aceita confirmação, cancelamento ou indisponibilidade e executa a recuperação correspondente.
 4. Na ausência do serviço, registra o diagnóstico e recupera a imagem e os recursos da transição.
-5. A apresentação mugshot, a criação e a restauração real do médico pertencem a [Character Selection](../planejadas/character-selection.md).
+5. A apresentação mugshot, a criação e a restauração real do médico pertencem a [Character Selection](../em-andamento/character-selection.md).
 
 O contrato de entrada permanece preparado para a criação original em mugshot. Sua viabilidade, implementação e aceite pertencem a Character Selection, incluindo a regra que impede substituição automática por um editor próprio.
 

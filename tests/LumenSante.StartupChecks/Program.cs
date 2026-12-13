@@ -28,6 +28,9 @@ internal static partial class Program
             FailureFlows();
             Creation();
             AuditRegressions();
+            CharacterProfiles();
+            CharacterPreparation();
+            MugshotStreaming();
             Console.WriteLine(count + " checks passed. Fixtures: " + root);
             return 0;
         }

@@ -5,7 +5,7 @@ Este espaço organiza a ordem das etapas. As duas primeiras milestones definidas
 ## Ordem definida
 
 1. [Plugin Start](../milestones/concluidas/plugin-start.md)
-2. [Character Selection](../milestones/planejadas/character-selection.md)
+2. [Character Selection](../milestones/em-andamento/character-selection.md)
 
 Ao planejar uma etapa, descreva seu objetivo, dependências, resultado observável no jogo e validação necessária. Depois registre a milestone correspondente em `../milestones/planejadas/`.
 

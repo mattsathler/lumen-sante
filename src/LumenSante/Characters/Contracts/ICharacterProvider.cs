@@ -2,6 +2,12 @@ namespace LumenSante
 {
     public enum CharacterCreationStatus { Pending, Confirmed, Cancelled, Unavailable }
 
+    public interface ICharacterPreparation
+    {
+        // False keeps the startup coordinator waiting for streamed assets, with a timeout.
+        bool PrepareForRestore(string characterId);
+    }
+
     // All calls occur on the SHVDN script thread. Restore may replace the player ped.
     public interface ICharacterProvider
     {

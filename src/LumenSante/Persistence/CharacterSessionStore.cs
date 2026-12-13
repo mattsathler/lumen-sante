@@ -54,6 +54,21 @@ namespace LumenSante.Persistence
             var next = new Data { LastCharacterId = select ? id : data.LastCharacterId,
                 Positions = new Dictionary<string, CharacterLocation>(data.Positions) };
             next.Positions[id] = location.Copy();
+            return Commit(next);
+        }
+
+        internal bool ForgetCharacter(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return false;
+            var next = new Data { LastCharacterId = data.LastCharacterId == id ? null : data.LastCharacterId,
+                Positions = new Dictionary<string, CharacterLocation>(data.Positions) };
+            next.Positions.Remove(id);
+            return Commit(next);
+        }
+
+        private bool Commit(Data next)
+        {
+            if (!writable) return false;
             string temporary = path + ".tmp";
             try
             {

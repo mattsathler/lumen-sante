@@ -29,7 +29,7 @@
 
 - Definir peças, acessórios, roupas de plantão e casuais, prévia e aplicação do editor de roupas; validar os componentes de freemode no Enhanced.
 - Decidir se uniformes da equipe NPC e migração de outfits antigos entram no escopo.
-- Validar se o criador de personagens do GTA Online pode ser usado com estabilidade no modo história do GTA V Enhanced; desenhar alternativa para aparência se necessário.
+- Validar o visual e os controles do [criador próprio autorizado](../decisoes/criador-proprio.md) no GTA V Enhanced; roteiro em [criador próprio](../arquitetura/criador-proprio.md).
 - Distinguir atividades jogáveis, eventos cinematográficos e compromissos de deslocamento.
 - Validar câmera, avanço de tempo e sincronização da agenda no GTA V Enhanced.
 - Definir persistência, interfaces próprias e integração de voz, incluindo alternativa quando indisponível.

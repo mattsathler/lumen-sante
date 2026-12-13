@@ -1,4 +1,4 @@
 # Planejadas
 
 - As milestones devem conter checklists obrigatórios conforme [milestone-creator](../../../Skills/milestone-creator/SKILL.md).
-- [Milestone 2 — Character Selection](character-selection.md)
+Nenhuma milestone planejada aguardando início neste momento. Character Selection está em andamento.

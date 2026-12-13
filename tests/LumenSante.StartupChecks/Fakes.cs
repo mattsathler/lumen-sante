@@ -34,7 +34,7 @@ internal static partial class Program
         public bool CollisionReady { get; set; } = true;
         internal bool ThrowOnMove, FinishDescent = true;
         internal int CleanupFailures;
-        internal int Ascents, Descents, Cleanups, Notices;
+        internal int Ascents, Descents, Cleanups, Notices, MovementReleases;
         internal string LastNotice;
         internal CharacterLocation Position = Location(0);
         public CharacterLocation Capture() => Position.Copy();
@@ -51,5 +51,6 @@ internal static partial class Program
             Switching = false; if (reveal) Dark = false;
         }
         public void Notify(string message) { Notices++; LastNotice = message; }
+        public void ReleasePlayerMovement() { MovementReleases++; }
     }
 }

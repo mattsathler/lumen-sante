@@ -9,7 +9,8 @@ namespace LumenSante.Startup
     internal sealed class PluginStart : IDisposable
     {
         private readonly Stopwatch clock = Stopwatch.StartNew();
-        private readonly StartupFlow flow;
+        private StartupFlow flow;
+        private readonly CharacterSessionStore store;
         private readonly Action<string> log;
 
         internal PluginStart(string root)
@@ -26,11 +27,20 @@ namespace LumenSante.Startup
             };
             log("Loaded " + typeof(PluginStart).Assembly.GetName().Version + "; API=" +
                 typeof(GTA.Script).Assembly.GetName().Version + "; data=" + root);
-            flow = new StartupFlow(new NativeStartupWorld(), new CharacterSessionStore(root, log),
+            store = new CharacterSessionStore(root, log);
+            flow = new StartupFlow(new NativeStartupWorld(), store,
                 () => CharacterServices.Provider, log);
         }
 
         internal void Update() => flow.Update(clock.ElapsedMilliseconds);
+        internal bool CanOpenCharacterMenu => flow.State == StartupFlow.Phase.Finished;
+        internal bool ForgetCharacter(string id) => store.ForgetCharacter(id);
+        internal void Select(string id)
+        {
+            if (!CanOpenCharacterMenu) return;
+            flow.Dispose();
+            flow = new StartupFlow(new NativeStartupWorld(), store, () => CharacterServices.Provider, log, id);
+        }
         public void Dispose()
         {
             log("Unload requested (reload or abort). This event alone does not indicate a failure.");

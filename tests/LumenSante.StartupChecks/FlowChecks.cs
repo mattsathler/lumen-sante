@@ -15,7 +15,7 @@ internal static partial class Program
         {
             Start(flow); flow.Update(1600); flow.Update(1700); flow.Update(1800);
             Assert(flow.State == StartupFlow.Phase.Finished && world.Position.X == 80, "successful arrival uses saved destination");
-            Assert(world.Ascents == 1 && world.Descents == 1 && world.Cleanups == 1, "one ascent and descent per load with cleanup");
+            Assert(world.Ascents == 1 && world.Descents == 1 && world.Cleanups == 1 && world.MovementReleases == 1, "one ascent and descent per load with movement released");
             flow.Update(2000); Assert(world.Ascents == 1, "ticks do not repeat startup");
             world.Position = Location(90); flow.Update(7000);
             Assert(Store("success").GetLastPosition("A").X == 90, "periodic save after validated arrival");

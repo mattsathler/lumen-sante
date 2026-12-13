@@ -1,0 +1,291 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using GTA;
+using GTA.Native;
+using GTA.UI;
+using LumenSante.Interface;
+using LumenSante.Persistence;
+using LumenSante.Runtime;
+
+namespace LumenSante.Characters
+{
+    internal sealed class CharacterProvider : ICharacterProvider, ICharacterPreparation, IDisposable
+    {
+        private enum Page { Closed, List, Profile, Editor, Heritage, Features, Appearance, Clothing, Props, Delete, Discard }
+        private readonly CharacterProfileStore store;
+        private readonly CharacterMenu menu = new CharacterMenu();
+        private readonly Action<string> log;
+        private CharacterEditorScene scene;
+        private CharacterProfile draft, picked;
+        private Page page;
+        private string activeId, pendingSelection, createdId;
+        private CharacterCreationStatus result;
+        private bool startupCreation, keyboard;
+        internal bool IsOpen => page != Page.Closed;
+        internal bool IsEditing => scene != null;
+        internal string ActiveId => activeId;
+        internal string ActiveName => activeId == null ? null : store.Find(activeId)?.Name;
+        internal Func<string, bool> ForgetSession { get; set; }
+
+        internal CharacterProvider(string root)
+        {
+            log = message => { try { Directory.CreateDirectory(root); File.AppendAllText(Path.Combine(root, "characters.log"), DateTime.UtcNow.ToString("O") + " " + message + Environment.NewLine); } catch { } };
+            store = new CharacterProfileStore(root, log);
+        }
+        public bool Contains(string id) => store.Find(id) != null;
+        public bool PrepareForRestore(string id)
+        {
+            var profile = store.Find(id);
+            return profile != null && NativeCharacterAppearance.Prepare(profile.Appearance.Female);
+        }
+        public bool Restore(string id)
+        {
+            var profile = store.Find(id);
+            if (profile == null || !NativeCharacterAppearance.Prepare(profile.Appearance.Female)) return false;
+            Function.Call(Hash.SET_PLAYER_MODEL, Game.Player.Handle, NativeCharacterAppearance.Model(profile.Appearance.Female));
+            var player = Game.Player.Character;
+            if (player == null || !player.Exists()) return false;
+            NativeCharacterAppearance.DefaultClothing(player.Handle, CharacterAppearance.Create(profile.Appearance.Female));
+            NativeCharacterAppearance.Apply(player.Handle, profile.Appearance);
+            Function.Call(Hash.SET_MODEL_AS_NO_LONGER_NEEDED, NativeCharacterAppearance.Model(profile.Appearance.Female));
+            activeId = id;
+            return true;
+        }
+        public bool IsCurrent(string id)
+        {
+            var profile = store.Find(id);
+            var player = Game.Player.Character;
+            return id == activeId && profile != null && player != null && player.Exists() &&
+                unchecked((uint)player.Model.Hash) == NativeCharacterAppearance.Model(profile.Appearance.Female);
+        }
+        public CharacterLocation GetSafeLocation(string id) => store.Find(id)?.Spawn?.Copy();
+        public void BeginCreation()
+        {
+            startupCreation = true;
+            result = CharacterCreationStatus.Pending;
+            createdId = null;
+            if (store.All().Length == 0) Edit(CharacterProfile.Create(NativeCharacterAppearance.Capture()), true);
+            else
+            {
+                Navigate(Page.List);
+                Function.Call(Hash.DO_SCREEN_FADE_IN, 500);
+            }
+        }
+        public CharacterCreationStatus PollCreation(out string id) { id = createdId; return result; }
+        public void CloseCreation() => Close();
+        internal string TakeSelectionRequest() { var id = pendingSelection; pendingSelection = null; return id; }
+        internal void OpenManager()
+        {
+            if (IsOpen) return;
+            startupCreation = false;
+            Navigate(Page.List);
+        }
+        private void Navigate(Page next)
+        {
+            page = next; menu.Reset();
+            scene?.FocusFace(next == Page.Heritage || next == Page.Features || next == Page.Appearance);
+        }
+        private void Edit(CharacterProfile profile, bool resetClothing)
+        {
+            if (!store.Writable) throw new InvalidOperationException(store.Error);
+            draft = store.Copy(profile);
+            scene = new CharacterEditorScene(log);
+            scene.Open(draft.Appearance, resetClothing);
+            Navigate(Page.Editor);
+        }
+        internal void Update()
+        {
+            if (!IsOpen) return;
+            try
+            {
+                if (Game.Player.Character == null || !Game.Player.Character.Exists() || Game.Player.Character.IsDead ||
+                    Game.IsCutsceneActive || Game.IsMissionActive)
+                { result = CharacterCreationStatus.Cancelled; Close(); return; }
+                if (scene != null)
+                {
+                    scene.Update(); scene.Frame();
+                    if (!scene.Ready)
+                    {
+                        if (CharacterMenu.Back) { result = CharacterCreationStatus.Cancelled; Close(); }
+                        return;
+                    }
+                }
+                if (keyboard)
+                {
+                    int status = Function.Call<int>(Hash.UPDATE_ONSCREEN_KEYBOARD);
+                    if (status == 0) return;
+                    keyboard = false;
+                    if (status == 1)
+                    {
+                        string name = Function.Call<string>(Hash.GET_ONSCREEN_KEYBOARD_RESULT);
+                        if (!string.IsNullOrWhiteSpace(name)) draft.Name = name.Trim().Replace("~", "");
+                    }
+                    return;
+                }
+                menu.Show(Title(), Rows(), "Esc / Voltar: retornar ou cancelar");
+                if (CharacterMenu.Back) Back();
+            }
+            catch (Exception error)
+            {
+                log(error.ToString());
+                result = CharacterCreationStatus.Unavailable;
+                try { Close(); } catch (Exception cleanup) { log(cleanup.ToString()); }
+                Notification.PostTicker("Lumen Santé: editor interrompido. Consulte characters.log.", false, false);
+            }
+        }
+
+        private string Title() => page == Page.List ? "Seus médicos" : page == Page.Delete ? "Confirmar exclusão" :
+            page == Page.Discard ? "Descartar alterações?" : draft?.Name ?? picked?.Name ?? "Médicos";
+
+        private List<CharacterMenu.Row> Rows()
+        {
+            var rows = new List<CharacterMenu.Row>();
+            void Action(string name, System.Action action) => rows.Add(new CharacterMenu.Row { Label = name, Select = action });
+            void Int(string name, int value, int minimum, int maximum, Action<int> set) => rows.Add(new CharacterMenu.Row
+            {
+                Label = name, Value = value < 0 ? "Nenhum" : value.ToString(),
+                Adjust = step => { set(Math.Max(minimum, Math.Min(maximum, value + step))); scene?.Changed(); }
+            });
+            void Float(string name, float value, float minimum, float maximum, Action<float> set) => rows.Add(new CharacterMenu.Row
+            {
+                Label = name, Value = value.ToString("0.00"),
+                Adjust = step => { set((float)Math.Round(Math.Max(minimum, Math.Min(maximum, value + step * .05f)), 2)); scene?.Changed(); }
+            });
+            if (page == Page.List)
+            {
+                Action("Criar médico", () => Edit(CharacterProfile.Create(NativeCharacterAppearance.Capture()), true));
+                foreach (var profile in store.All())
+                {
+                    var item = profile;
+                    Action(item.Name + (item.Id == activeId ? " · Ativo" : ""), () => { picked = item; Navigate(Page.Profile); });
+                }
+                Action("Fechar", () => { result = CharacterCreationStatus.Cancelled; Close(); });
+            }
+            else if (page == Page.Profile)
+            {
+                Action("Jogar com este médico", () =>
+                {
+                    if (startupCreation) { createdId = picked.Id; result = CharacterCreationStatus.Confirmed; }
+                    else { pendingSelection = picked.Id; Close(); }
+                });
+                Action("Editar personagem", () => Edit(picked, false));
+                Action("Excluir médico", () => Navigate(Page.Delete));
+                Action("Voltar", () => Navigate(Page.List));
+            }
+            else if (page == Page.Delete)
+            {
+                Action("Cancelar", () => Navigate(Page.Profile));
+                Action("Confirmar exclusão", () =>
+                {
+                    // Clear selection first. If profile deletion fails it remains selectable in the list.
+                    if (ForgetSession != null && !ForgetSession(picked.Id)) throw new IOException("Não foi possível limpar a sessão do médico.");
+                    if (!store.Delete(picked.Id)) throw new IOException(store.Error ?? "Não foi possível excluir.");
+                    if (activeId == picked.Id) activeId = null;
+                    Navigate(Page.List);
+                });
+            }
+            else if (page == Page.Discard)
+            {
+                Action("Continuar editando", () => Navigate(Page.Editor));
+                Action("Descartar alterações", () => { result = CharacterCreationStatus.Cancelled; Close(); });
+            }
+            else if (page == Page.Editor)
+            {
+                Action("Nome: " + draft.Name, () =>
+                {
+                    Function.Call(Hash.DISPLAY_ONSCREEN_KEYBOARD, 1, "FMMC_KEY_TIP8", "", draft.Name, "", "", "", 32);
+                    keyboard = true;
+                });
+                rows.Add(new CharacterMenu.Row { Label = "Modelo", Value = draft.Appearance.Female ? "Feminino" : "Masculino",
+                    Adjust = step => { draft.Appearance.Female = !draft.Appearance.Female; scene.Changed(true); } });
+                Action("Ascendência", () => Navigate(Page.Heritage));
+                Action("Traços faciais", () => Navigate(Page.Features));
+                Action("Cabelo, olhos e pele", () => Navigate(Page.Appearance));
+                Action("Roupas", () => Navigate(Page.Clothing));
+                Action("Acessórios", () => Navigate(Page.Props));
+                Action("Salvar personagem", Save);
+                Action("Cancelar", () => Navigate(Page.Discard));
+            }
+            else
+            {
+                var a = draft.Appearance;
+                int ped = scene.PedHandle;
+                if (page == Page.Heritage)
+                {
+                    Int("Pai", a.Father, 0, 45, value => a.Father = value);
+                    Int("Mãe", a.Mother, 0, 45, value => a.Mother = value);
+                    Float("Semelhança", a.ShapeMix, 0, 1, value => a.ShapeMix = value);
+                    Float("Tom de pele", a.SkinMix, 0, 1, value => a.SkinMix = value);
+                }
+                else if (page == Page.Features)
+                {
+                    string[] labels = { "Largura do nariz", "Altura do nariz", "Comprimento do nariz", "Perfil do nariz", "Ponta do nariz", "Desvio do nariz", "Altura das sobrancelhas", "Projeção das sobrancelhas", "Altura das maçãs", "Largura das maçãs", "Bochechas", "Abertura dos olhos", "Lábios", "Largura do maxilar", "Formato do maxilar", "Altura do queixo", "Projeção do queixo", "Largura do queixo", "Formato do queixo", "Pescoço" };
+                    for (int i = 0; i < labels.Length; i++) { int slot = i; Float(labels[i], a.Features[i], -1, 1, value => a.Features[slot] = value); }
+                }
+                else if (page == Page.Appearance)
+                {
+                    Int("Cabelo", a.Hair, 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, 2) - 1), value => a.Hair = value);
+                    int colors = Function.Call<int>(Hash.GET_NUM_PED_HAIR_TINTS) - 1;
+                    Int("Cor do cabelo", a.HairColor, 0, colors, value => a.HairColor = value);
+                    Int("Luzes", a.HairHighlight, 0, colors, value => a.HairHighlight = value);
+                    Int("Cor dos olhos", a.EyeColor, 0, 31, value => a.EyeColor = value);
+                    string[] labels = { "Marcas", "Barba", "Sobrancelhas", "Idade", "Maquiagem", "Blush", "Pele", "Sol", "Batom", "Pintas", "Pelos do peito", "Marcas do corpo", "Marcas extras" };
+                    for (int i = 0; i < 13; i++)
+                    {
+                        int slot = i;
+                        Int(labels[i], a.Overlays[i], -1, Function.Call<int>(Hash.GET_PED_HEAD_OVERLAY_NUM, i) - 1, value => a.Overlays[slot] = value);
+                        Float("Intensidade · " + labels[i], a.Opacity[i], 0, 1, value => a.Opacity[slot] = value);
+                        Int("Cor · " + labels[i], a.OverlayColors[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUM_PED_MAKEUP_TINTS) - 1), value => a.OverlayColors[slot] = value);
+                    }
+                }
+                else if (page == Page.Clothing)
+                {
+                    string[] labels = { "", "Máscara", "", "Braços", "Calça", "Mochila", "Calçado", "Acessório", "Camisa", "Colete", "Estampa", "Jaqueta" };
+                    for (int i = 1; i < 12; i++)
+                    {
+                        if (i == 2) continue; int slot = i;
+                        Int(labels[i], a.Clothing[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, i) - 1), value => { a.Clothing[slot] = value; a.Textures[slot] = 0; });
+                        Int("Textura · " + labels[i], a.Textures[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, i, a.Clothing[i]) - 1), value => a.Textures[slot] = value);
+                    }
+                }
+                else if (page == Page.Props)
+                {
+                    int[] slots = { 0, 1, 2, 6, 7 }; string[] labels = { "Chapéu", "Óculos", "Brincos", "Relógio", "Pulseira" };
+                    for (int i = 0; i < slots.Length; i++)
+                    {
+                        int slot = slots[i];
+                        Int(labels[i], a.Props[slot], -1, Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_DRAWABLE_VARIATIONS, ped, slot) - 1, value => { a.Props[slot] = value; a.PropTextures[slot] = 0; });
+                        if (a.Props[slot] >= 0) Int("Textura · " + labels[i], a.PropTextures[slot], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_TEXTURE_VARIATIONS, ped, slot, a.Props[slot]) - 1), value => a.PropTextures[slot] = value);
+                    }
+                }
+                Action("Voltar", () => Navigate(Page.Editor));
+            }
+            return rows;
+        }
+        private void Back()
+        {
+            if (page == Page.List) { result = CharacterCreationStatus.Cancelled; Close(); }
+            else if (page == Page.Profile || page == Page.Delete) Navigate(Page.List);
+            else if (page == Page.Editor) Navigate(Page.Discard);
+            else Navigate(Page.Editor);
+        }
+        private void Save()
+        {
+            if (!store.Save(draft)) { Notification.PostTicker("Lumen Santé: " + store.Error, false, false); return; }
+            createdId = draft.Id;
+            result = CharacterCreationStatus.Confirmed;
+            if (!startupCreation) { pendingSelection = draft.Id; Close(); }
+        }
+        private void Close()
+        {
+            try
+            {
+                if (keyboard) Function.Call(Hash.CANCEL_ONSCREEN_KEYBOARD);
+                scene?.Dispose();
+            }
+            finally { keyboard = false; scene = null; page = Page.Closed; draft = null; }
+        }
+        public void Dispose() => Close();
+    }
+}

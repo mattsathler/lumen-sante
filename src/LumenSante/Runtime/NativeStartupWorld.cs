@@ -90,6 +90,13 @@ namespace LumenSante.Runtime
             if (errors.Count > 0) throw new AggregateException("Startup resource cleanup failed.", errors);
         }
 
+        public void ReleasePlayerMovement()
+        {
+            if (!PlayerAlive) throw new InvalidOperationException("Cannot release a missing player ped.");
+            Function.Call(Hash.FREEZE_ENTITY_POSITION, PlayerHandle, false);
+            Function.Call(Hash.SET_PLAYER_CONTROL, Game.Player.Handle, true, 0);
+        }
+
         private static void Attempt(List<Exception> errors, Action release)
         {
             try { release(); }

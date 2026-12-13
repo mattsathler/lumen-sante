@@ -2,7 +2,7 @@
 
 Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atual implementa a abertura cinematográfica e o retorno ao personagem.
 
-A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) está em implementação; Character Selection será a próxima milestone.
+A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) foi encerrada pelo usuário em 13/12/2026; [Character Selection](Docs/milestones/em-andamento/character-selection.md) está em implementação, com criador próprio preparado para validação no jogo.
 
 ## Estrutura e build
 
@@ -24,6 +24,10 @@ Assets/                 Identidade visual
 Dependencies/           API externa de compilação
 ```
 
+Durante a investigação de Character Selection, **Ctrl+F9** grava um relatório somente de leitura em `scripts/LumenSante/diagnostics/`. Consulte o [estudo de viabilidade](Docs/arquitetura/character-selection-viabilidade.md) para os limites desse diagnóstico.
+
+**F6** abre o gerenciamento de médicos após a abertura do plugin. Sem perfis, o criador abre automaticamente depois da subida e do fade. Use setas para navegar/alterar, Enter para confirmar e Esc para voltar. É possível criar, selecionar, editar e excluir médicos; exclusão e descarte exigem confirmação. A prévia usa a sala mugshot, com câmera aproximada nas opções faciais. O antigo teste Ctrl+F8 foi retirado.
+
 1. Instale o SDK do .NET com suporte a projetos `net48` e o .NET Framework 4.8 Developer Pack.
 2. Coloque `ScriptHookVDotNet3.dll` da versão instalada do ScriptHookVDotNet Enhanced em `Dependencies/`.
 3. Execute `dotnet build src/LumenSante/LumenSante.csproj -c Release`.
@@ -42,4 +46,6 @@ Build e verificações do coordenador:
 
 Se `dotnet` no PATH apontar para outro SDK, os scripts aceitam `-DotNet 'C:\Program Files\dotnet\dotnet.exe'`.
 
-O build atual ainda não contém Character Selection nem o criador original em mugshot. Ao carregar sem esse serviço, faz a subida, o fade e recupera a tela com um aviso. O diagnóstico vai para `LumenSante/startup.log` ao lado da DLL. A [arquitetura de entrada](Docs/arquitetura/plugin-start.md) explica o contrato e a recuperação dos dados. Esse artefato permite testar o escopo revisado de Plugin Start: subida, recuperação e sequência única. A restauração de médicos, o zoom in integrado e a criação em mugshot serão validados em Character Selection.
+Os perfis ficam em `scripts/LumenSante/characters.json`; seleção e posições ficam em `character-session.json`. Faça backup da pasta `LumenSante` com o plugin descarregado. As gravações preservam a versão anterior em `.bak`; uma recuperação mantém o original inválido como `.invalid-<id>`. Se nenhuma cópia for válida, a escrita é bloqueada para preservar os arquivos. Logs: `characters.log` e `startup.log` na mesma pasta.
+
+O build contém o criador e o provider de aparência integrado ao Plugin Start. Nome no menu de pausa, dinheiro nativo e telefone/contatos continuam pendentes; salvar um nome no perfil não altera esses sistemas. A [validação do criador](Docs/arquitetura/criador-proprio.md) contém os passos ingame e os limites desta entrega.

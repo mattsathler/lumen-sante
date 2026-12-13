@@ -5,7 +5,7 @@ namespace LumenSante.Startup
 {
     internal sealed class StartupFlow : IDisposable
     {
-        internal enum Phase { Waiting, Ascending, Darkening, Creating, Streaming, Descending, Finished }
+        internal enum Phase { Waiting, Ascending, Darkening, Creating, Preparing, Streaming, Descending, Finished }
         private readonly IStartupWorld world;
         private readonly CharacterSessionStore store;
         private readonly Func<ICharacterProvider> resolveProvider;
@@ -19,15 +19,17 @@ namespace LumenSante.Startup
         private long entered, readySince = -1, nextSave;
         private long lastUpdate;
         private bool moved, fallback, creating, ownsTransition, canSave, disposed;
+        private readonly string requestedId;
         internal Phase State { get; private set; }
 
         internal StartupFlow(IStartupWorld world, CharacterSessionStore store,
-            Func<ICharacterProvider> resolveProvider, Action<string> log)
+            Func<ICharacterProvider> resolveProvider, Action<string> log, string requestedId = null)
         {
             this.world = world;
             this.store = store;
             this.resolveProvider = resolveProvider;
             this.log = log;
+            this.requestedId = requestedId;
         }
 
         internal void Update(long now)
@@ -66,7 +68,7 @@ namespace LumenSante.Startup
                     origin = world.Capture();
                     handle = world.PlayerHandle;
                     provider = resolveProvider();
-                    characterId = store.LastCharacterId;
+                    characterId = requestedId ?? store.LastCharacterId;
                     if (string.IsNullOrWhiteSpace(characterId) || provider == null || !provider.Contains(characterId)) characterId = null;
                     ownsTransition = true;
                     world.Ascend();
@@ -122,6 +124,10 @@ namespace LumenSante.Startup
                                 result == CharacterCreationStatus.Cancelled ? "Lumen Santé: criação cancelada." : "Lumen Santé: criação de médico indisponível.");
                         // User-controlled editing has no timeout; the provider must provide cancel.
                         break;
+                    case Phase.Preparing:
+                        if (now - entered > 15000) Fail("Character model preparation timed out.");
+                        else RestoreAndStream(now);
+                        break;
                     case Phase.Streaming:
                         world.RequestCollision(destination);
                         if (world.CollisionReady)
@@ -149,6 +155,7 @@ namespace LumenSante.Startup
                         {
                             if (!provider.IsCurrent(characterId)) { Fail("Active profile changed during arrival."); break; }
                             world.Cleanup(true);
+                            world.ReleasePlayerMovement();
                             if (!store.SelectCharacter(characterId, world.Capture()))
                             { Fail("Could not persist character selection."); break; }
                             ownsTransition = false;
@@ -166,6 +173,11 @@ namespace LumenSante.Startup
 
         private void RestoreAndStream(long now)
         {
+            if (provider is ICharacterPreparation preparation && !preparation.PrepareForRestore(characterId))
+            {
+                if (State != Phase.Preparing) Enter(Phase.Preparing, now);
+                return;
+            }
             if (!provider.Restore(characterId)) throw new InvalidOperationException("Could not restore selected character.");
             handle = world.PlayerHandle;
             if (!world.PlayerAlive || !provider.IsCurrent(characterId)) throw new InvalidOperationException("Restored character not active.");
