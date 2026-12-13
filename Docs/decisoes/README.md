@@ -11,3 +11,5 @@ Registre decisões de produto e arquitetura com data, contexto, escolha e conseq
 - [Múltiplos médicos jogáveis](multiplos-medicos.md)
 - [Personalização de roupas](personalizacao-de-roupas.md)
 - [Residência e carro por médico](residencia-e-carro-por-medico.md)
+- [Carteira e interfaces próprias](carteira-e-interfaces-proprias.md)
+- [Blista inicial, celular modular e Banco](veiculo-e-celular-do-jogador.md)

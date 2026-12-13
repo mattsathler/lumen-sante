@@ -22,7 +22,7 @@ Reaproveitar o modelo de dados, endereços e comportamento onde forem compatíve
 
 ## A definir
 
-- Escolha, aquisição e troca de residência e carro; se vários médicos podem usar o mesmo endereço.
-- Local inicial, garagem, armazenamento, reaparecimento e recuperação de carro destruído ou perdido.
+- Compra/troca de veículos e residências, garagem e compartilhamento de endereços continuam futuros. O primeiro Blista gratuito, ponto inicial próximo do médico e recuperação gratuita no F6 em ponto seguro fixo foram definidos em 13/12/2026; ver [decisão de veículo e celular](veiculo-e-celular-do-jogador.md) e [milestone player-vehicle](../milestones/planejadas/player-vehicle.md).
+- As coordenadas concretas de spawn/recuperação e a estratégia de streaming precisam de validação técnica no Enhanced.
 - Política de troca de médico durante a sessão, especialmente quando o personagem está em casa ou no carro.
-- Formato de persistência, migração dos dados antigos e validação dos quatro imóveis no Enhanced.
+- Validação dos quatro imóveis no Enhanced.

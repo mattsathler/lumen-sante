@@ -9,3 +9,4 @@ A direção V2 sugere um núcleo modular para carreira, especializações, callo
 
 - [Criador próprio: implementação e validação](criador-proprio.md)
 - [Identidade no pause e dinheiro pessoal](identidade-pause-e-dinheiro.md)
+- [Integração de veículo, celular e serviços](veiculo-e-celular-do-jogador.md)

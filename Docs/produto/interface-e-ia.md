@@ -13,3 +13,5 @@ Um menu próprio permitirá personalizar, visualizar e gerenciar as roupas dos m
 Preservar como acertos conceituais o navegador ingame para o hospital e HUDs nativos nas interações com móveis, como cadeiras e computadores. A interface nativa de missões do GTA V não deve sustentar sozinha toda a experiência profissional.
 
 Explorar conversas naturais por voz com pacientes, especialmente Gemini Live, mantendo sintomas na interação. Trata-se de direção desejada: viabilidade, arquitetura, custos, privacidade e fallback ainda não foram definidos. A integração não é dependência obrigatória da primeira implementação.
+
+O telefone próprio está planejado na [milestone player-cellphone](../milestones/planejadas/player-cellphone.md): interface 2D controlada pelo mouse, mundo ativo e apps modulares, começando pelo Banco com saldo e extrato da carteira do médico. É uma entrega futura; não confundir com o bloqueio atual do controle de abertura do telefone vanilla.

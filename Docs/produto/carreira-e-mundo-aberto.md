@@ -10,6 +10,8 @@ As roupas personalizadas pertencem ao médico correspondente. O jogador poderá 
 
 Cada médico também terá residência e carro particular vinculados ao seu perfil. O protótipo de residência do projeto anterior será avaliado para reaproveitamento; o carro exige implementação e persistência próprias. Consulte a [decisão sobre residência e carro](../decisoes/residencia-e-carro-por-medico.md).
 
+A primeira entrega de veículo está definida na [milestone player-vehicle](../milestones/planejadas/player-vehicle.md): cada médico recebe um Blista gratuito, com marcador persistente e recuperação pelo F6 em ponto seguro. Compras e outros veículos permanecem para o futuro; esta milestone ainda não foi iniciada.
+
 ## Médico híbrido
 
 O jogador combina vínculo hospitalar, atividades externas e oportunidades particulares. Pode explorar Los Santos entre compromissos. Convocações inesperadas podem chegar em casa ou fora do expediente. As atividades devem oferecer razões profissionais para visitar diferentes pontos do mapa.

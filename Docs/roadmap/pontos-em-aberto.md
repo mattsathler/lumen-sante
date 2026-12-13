@@ -4,8 +4,8 @@
 
 ## Regras de carreira e mundo aberto
 
-- Definir aquisição, escolha, troca e persistência de residência e carro por médico, além do comportamento ao trocar de personagem durante a sessão.
-- Validar endereços e interiores do protótipo antigo no GTA V Enhanced; definir garagem, reaparecimento e recuperação do veículo particular.
+- Definir compras/trocas de carros e residências, garagens e compartilhamento de endereços por médico, além do comportamento ao trocar de personagem durante a sessão. A concessão do Blista inicial e sua recuperação pelo F6 já estão especificadas em [player-vehicle](../milestones/planejadas/player-vehicle.md), ainda sem implementação.
+- Validar endereços e interiores do protótipo antigo no GTA V Enhanced; coordenadas do Blista e ponto fixo de recuperação serão escolhidos e validados durante player-vehicle.
 - Definir seleção e troca entre médicos, limites de perfis, persistência por personagem e comportamento de plantões ou missões ativos durante a troca.
 - Definir atributos editáveis e regras de exclusão de médicos com carreira, agenda ou histórico existentes.
 - Definir estado inicial e ingresso em especializações: evento agendado, escolha livre ou requisito de nível.
@@ -27,7 +27,7 @@
 
 ## Experiência e técnica
 
-- Limitação conhecida no encerramento de Character Selection em 13/12/2026: o pause vanilla ainda pode apresentar Michael, apesar da identidade própria nos menus do plugin. O aceite global da milestone não registra a substituição desse nome como implementada; investigação em [identidade do pause](../arquitetura/identidade-pause-e-dinheiro.md). Compras e telefone próprios continuam para etapas futuras, conforme decisão já registrada.
+- Limitação conhecida no encerramento de Character Selection em 13/12/2026: o pause vanilla ainda pode apresentar Michael, apesar da identidade própria nos menus do plugin. O aceite global da milestone não registra a substituição desse nome como implementada; investigação em [identidade do pause](../arquitetura/identidade-pause-e-dinheiro.md). Compras continuam futuras; o telefone próprio está planejado em [player-cellphone](../milestones/planejadas/player-cellphone.md), sem implementação iniciada.
 
 - Definir peças, acessórios, roupas de plantão e casuais, prévia e aplicação do editor de roupas; validar os componentes de freemode no Enhanced.
 - Decidir se uniformes da equipe NPC e migração de outfits antigos entram no escopo.

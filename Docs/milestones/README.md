@@ -8,3 +8,5 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 
 - [Milestone 1 — Plugin Start](concluidas/plugin-start.md)
 - [Milestone 2 — Character Selection](concluidas/character-selection.md)
+- [Milestone 3 — player-vehicle](planejadas/player-vehicle.md): Blista próprio, permanente, blip e recuperação gratuita.
+- [Milestone 4 — player-cellphone](planejadas/player-cellphone.md): celular 2D com mouse, apps modulares e Banco com saldo/extrato.

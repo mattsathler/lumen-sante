@@ -2,6 +2,8 @@
 
 Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. [Plugin Start](milestones/concluidas/plugin-start.md) e [Character Selection](milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026. Nenhuma milestone está em andamento.
 
+Próximas milestones, em ordem: [player-vehicle](milestones/planejadas/player-vehicle.md) e [player-cellphone](milestones/planejadas/player-cellphone.md). Consulte as [decisões de veículo/celular/Banco](decisoes/veiculo-e-celular-do-jogador.md) e o [plano de integração](arquitetura/veiculo-e-celular-do-jogador.md). A documentação não representa implementação iniciada.
+
 | Pasta | Uso |
 |---|---|
 | `produto/` | Visão do jogo, princípios e escopo acordado |

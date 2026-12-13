@@ -4,6 +4,8 @@ Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atu
 
 A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) e [Character Selection](Docs/milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026.
 
+Próximas entregas planejadas: [player-vehicle](Docs/milestones/planejadas/player-vehicle.md), com Blista persistente e recuperação gratuita, seguida de [player-cellphone](Docs/milestones/planejadas/player-cellphone.md), com celular próprio 2D, mouse, apps modulares e Banco para consultar a carteira atual. Implementação ainda não iniciada.
+
 ## Estrutura e build
 
 O código fica dividido em arquivos de `src/LumenSante/`. O build produz uma DLL única; o código-fonte não precisa ser monolítico.

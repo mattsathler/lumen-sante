@@ -13,4 +13,8 @@ O protótipo antigo de carteira foi descartado porque armazenar saldo não integ
 ## Revisão do mapa
 O usuário determinou ocultar todos os blips externos durante o uso de um médico, preservando somente marcadores registrados como pertencentes ao Lumen Santé. Isso substitui a filtragem seletiva de Lester e veículo por posição. A regra vale também para outros protagonistas e novos marcadores criados pelo jogo. O descarregamento restaura os modos de exibição capturados.
 
+## Planejamento do celular
+
+Em 13/12/2026, o usuário definiu a milestone [player-cellphone](../milestones/planejadas/player-cellphone.md): substituir o telefone vanilla durante a sessão do médico por uma interface 2D com mouse, mantendo o mundo ativo. O primeiro app consulta saldo e extrato da carteira existente; não haverá saldo bancário separado nem operações financeiras nessa entrega. O telefone próprio ainda não está implementado.
+
 
