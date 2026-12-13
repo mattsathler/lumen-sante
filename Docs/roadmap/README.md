@@ -1,6 +1,11 @@
 # Roadmap
 
-Este espaço organiza a ordem das etapas. A primeira milestone definida é [Plugin Start](../milestones/planejadas/plugin-start.md). As próximas ainda não foram definidas.
+Este espaço organiza a ordem das etapas. As duas primeiras milestones definidas estão listadas abaixo. Etapas posteriores ainda não foram definidas.
+
+## Ordem definida
+
+1. [Plugin Start](../milestones/planejadas/plugin-start.md)
+2. [Character Selection](../milestones/planejadas/character-selection.md)
 
 Ao planejar uma etapa, descreva seu objetivo, dependências, resultado observável no jogo e validação necessária. Depois registre a milestone correspondente em `../milestones/planejadas/`.
 

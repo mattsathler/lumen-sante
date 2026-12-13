@@ -1,6 +1,6 @@
 # Documentação do Lumen Santé
 
-Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. A primeira milestone definida é [Plugin Start](milestones/planejadas/plugin-start.md).
+Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. As primeiras milestones são [Plugin Start](milestones/planejadas/plugin-start.md) e [Character Selection](milestones/planejadas/character-selection.md).
 
 | Pasta | Uso |
 |---|---|
