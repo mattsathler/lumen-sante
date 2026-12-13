@@ -1,0 +1,101 @@
+using System;
+using System.IO;
+using LumenSante;
+using LumenSante.Persistence;
+using LumenSante.Startup;
+
+internal static partial class Program
+{
+    private static void Start(StartupFlow flow) { flow.Update(0); flow.Update(1500); }
+    private static void Success()
+    {
+        var store = Store("success"); store.SelectCharacter("A", Location(80));
+        var world = new FakeWorld(); var provider = new FakeProvider();
+        using (var flow = new StartupFlow(world, store, () => provider, _ => { }))
+        {
+            Start(flow); flow.Update(1600); flow.Update(1700); flow.Update(1800);
+            Assert(flow.State == StartupFlow.Phase.Finished && world.Position.X == 80, "successful arrival uses saved destination");
+            Assert(world.Ascents == 1 && world.Descents == 1 && world.Cleanups == 1, "one ascent and descent per load with cleanup");
+            flow.Update(2000); Assert(world.Ascents == 1, "ticks do not repeat startup");
+            world.Position = Location(90); flow.Update(7000);
+            Assert(Store("success").GetLastPosition("A").X == 90, "periodic save after validated arrival");
+            provider.Current = "B"; world.Position = Location(999); flow.Update(13000);
+            Assert(Store("success").GetLastPosition("A").X == 90, "different active character cannot overwrite position");
+        }
+    }
+    private static void FailureFlows()
+    {
+        var store = Store("failures"); store.SelectCharacter("A", Location(80));
+        var world = new FakeWorld { Ready = false };
+        using (var flow = new StartupFlow(world, store, () => new FakeProvider(), _ => { }))
+        {
+            Start(flow); Assert(world.Ascents == 0, "unsafe game defers startup");
+            world.Ready = true; flow.Update(2000); flow.Update(3500);
+            Assert(world.Ascents == 1, "requires stable ready interval");
+            world.Interrupted = true; flow.Update(3600);
+            Assert(flow.State == StartupFlow.Phase.Finished && world.Cleanups == 1, "external interruption releases transition");
+        }
+        world = new FakeWorld { AtAltitude = false };
+        using (var flow = new StartupFlow(world, store, () => new FakeProvider(), _ => { }))
+        {
+            Start(flow); flow.Update(22000);
+            Assert(flow.State == StartupFlow.Phase.Finished && world.Cleanups == 1, "ascent timeout recovers");
+        }
+        world = new FakeWorld { CollisionReady = false };
+        using (var flow = new StartupFlow(world, store, () => new FakeProvider(), _ => { }))
+        {
+            Start(flow); flow.Update(1600); flow.Update(18000);
+            Assert(world.Position.X == 1, "collision failure tries provider safe destination");
+            flow.Update(35000);
+            Assert(world.Position.X == 0 && flow.State == StartupFlow.Phase.Finished, "failed safe destination rolls back to original position");
+            world.Position = Location(999); flow.Update(50000);
+            Assert(Store("failures").GetLastPosition("A").X == 80, "failed startup cannot autosave protagonist");
+        }
+        world = new FakeWorld { ThrowOnMove = true };
+        using (var flow = new StartupFlow(world, store, () => new FakeProvider(), _ => { }))
+        {
+            Start(flow); flow.Update(1600);
+            Assert(world.Cleanups == 1 && flow.State == StartupFlow.Phase.Finished, "native exception attempts cleanup despite failed rollback");
+        }
+        world = new FakeWorld { FinishDescent = false };
+        using (var flow = new StartupFlow(world, store, () => new FakeProvider(), _ => { }))
+        {
+            Start(flow); flow.Update(1600); flow.Update(1700); flow.Update(28000);
+            Assert(world.Cleanups == 1 && world.Position.X == 0, "descent timeout releases camera and restores origin");
+        }
+        world = new FakeWorld(); var unloaded = new StartupFlow(world, store, () => new FakeProvider(), _ => { });
+        Start(unloaded); unloaded.Dispose(); unloaded.Dispose();
+        Assert(world.Cleanups == 1, "unload cleanup is idempotent");
+    }
+    private static void Creation()
+    {
+        var world = new FakeWorld();
+        var messages = new System.Collections.Generic.List<string>();
+        using (var flow = new StartupFlow(world, Store("missing-provider"), () => null, messages.Add))
+        {
+            Start(flow); flow.Update(1600); flow.Update(1700);
+            Assert(world.Ascents == 1 && world.Notices > 0 && world.Visible, "missing provider recovers after ascent and dark handoff");
+            Assert(Store("missing-provider").LastCharacterId == null, "no fake profile created by startup");
+            Assert(!messages.Exists(message => message.Contains("Startup recovery")) &&
+                world.LastNotice.Contains("abertura concluída"), "missing Character Selection completes normally without a false failure warning");
+        }
+        var provider = new FakeProvider { Result = CharacterCreationStatus.Cancelled };
+        world = new FakeWorld();
+        using (var flow = new StartupFlow(world, Store("cancel"), () => provider, _ => { }))
+        {
+            Start(flow); flow.Update(1600); flow.Update(1700); flow.Update(1800);
+            Assert(provider.Opened == 1 && provider.Closed == 1 && world.Visible, "creation cancellation closes UI and reveals world");
+            Assert(Store("cancel").LastCharacterId == null, "cancel does not commit selection");
+        }
+        provider = new FakeProvider(); world = new FakeWorld();
+        using (var flow = new StartupFlow(world, Store("create"), () => provider, _ => { }))
+        {
+            Start(flow); flow.Update(1600); flow.Update(1700);
+            world.PlayerHandle = 2; flow.Update(1800);
+            Assert(flow.State == StartupFlow.Phase.Creating, "creator can replace player model without false interruption");
+            provider.Result = CharacterCreationStatus.Confirmed;
+            flow.Update(1900); flow.Update(2000); flow.Update(2100);
+            Assert(Store("create").LastCharacterId == "A" && provider.Closed == 1, "confirmed provider profile selected only after arrival");
+        }
+    }
+}

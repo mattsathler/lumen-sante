@@ -5,6 +5,8 @@ description: Define or revise Lumen Santé milestones with complete implementati
 
 # Lumen Santé milestone creator
 
+For implementation, follow `../milestone-implementer/SKILL.md`: finish every implementation and agent-validation item before handing off in-game checks. Never mark an unchecked behavior done without evidence.
+
 Use this skill when creating, refining, or preparing implementation of a Lumen Santé milestone. Read `Docs/README.md`, the relevant product and architecture decisions, and the current milestone before editing. Treat accepted user decisions as authoritative; identify proposals and open questions without silently promoting them to requirements.
 
 ## Required milestone structure

@@ -10,8 +10,9 @@ O requisito financeiro principal é o uso do dinheiro do próprio personagem em 
 
 ## Dependências e relação com Plugin Start
 
-- A [Milestone 1 — Plugin Start](plugin-start.md) fornece o fluxo inicial e transfere para esta milestone o destino de criação/seleção de médico.
+- A [Milestone 1 — Plugin Start](../concluidas/plugin-start.md) fornece o fluxo inicial e transfere para esta milestone o destino de criação/seleção de médico.
 - Esta milestone é dona da implementação completa de perfis, personalização e persistência. Plugin Start deve consumir seus serviços e identificadores, sem manter um cadastro paralelo.
+- Por revisão de escopo do usuário, esta milestone também entrega a restauração efetiva do último médico e a abertura do criador original em mugshot. A ausência dessas funções não bloqueia o encerramento de Plugin Start após seus próprios testes ingame.
 - A integração financeira é uma prova técnica prioritária. Não desenhar toda a arquitetura em torno de um método de dinheiro até confirmar que as compras nativas realmente consultam e debitam o saldo desse personagem no Enhanced.
 
 ## Escopo funcional
@@ -51,7 +52,10 @@ Carreira, especializações, passivas, plantão, pacientes, exames, salário, re
 - [ ] Implementar um modelo de perfil versionado com ID estável e campos de identidade, aparência, saldo, contatos e posição necessários ao escopo.
 - [ ] Implementar persistência com gravação segura, recuperação de interrupção, validação de dados e migração de versões do próprio formato novo.
 - [ ] Implementar interface do plugin para criar, listar, selecionar, editar e excluir médicos, com confirmação de exclusão.
-- [ ] Implementar a experiência de criação de aparência em mugshot, usando o criador original do GTA Online se o acesso no Story Mode Enhanced for comprovado; caso contrário, implementar o fluxo próprio necessário e descrever diferenças.
+- [ ] Comprovar e implementar a abertura do criador original do GTA Online em mugshot no Story Mode Enhanced; se não funcionar de forma estável, registrar o bloqueio desta milestone, sem substituir automaticamente por editor próprio.
+- [ ] Implementar `ICharacterProvider` e registrar `CharacterServices.Provider` antes da entrada, fornecendo validação de IDs, restauração de médico, destino seguro e controle do ciclo de criação.
+- [ ] Restaurar o último médico salvo na posição/orientação individual e integrar sua chegada com o zoom in de Plugin Start, sem misturar perfis.
+- [ ] Integrar a rota sem perfis ao criador mugshot após a subida e tela escura de Plugin Start; confirmação segue para a entrada do novo médico e cancelamento/falha devolve o controle.
 - [ ] Implementar aplicação/restauração de aparência, nome e seleção do personagem ativo sem afetar os protagonistas do modo história.
 - [ ] Integrar o personagem ativo com o telefone vanilla e persistir/recuperar sua lista de contatos sem perder ou sobrescrever contatos de outros personagens.
 - [ ] Integrar o saldo do personagem ativo às compras nativas comprovadas, incluindo máquina de refrigerante; manter saldo isolado por perfil ao trocar de médico.
@@ -65,6 +69,7 @@ Carreira, especializações, passivas, plantão, pacientes, exames, salário, re
 - [ ] Inspecionar o armazenamento para confirmar IDs únicos, isolamento entre perfis e ausência de referências a tipos do projeto antigo.
 - [ ] Verificar leitura/gravação/versionamento e recuperação em arquivos inválidos ou truncados sem apagar perfis válidos.
 - [ ] Verificar exclusão e seleção para que o perfil ativo sempre aponte para um médico existente ou para o fluxo vazio.
+- [ ] Verificar o provider real contra o contrato de Plugin Start, incluindo confirmação com ID persistido, indisponibilidade, cancelamento e limpeza do editor.
 - [ ] Confirmar por inspeção que o caminho executável não carrega RPH/RAGENativeUI nem faz escrita indiscriminada em saves de protagonistas.
 - [ ] Registrar com fonte/API e resultado da prova quais campos nativos dirigem nome de pausa, telefone e saldo.
 - [ ] Comparar os caminhos de compra identificados e listar expressamente quais foram integrados e quais permanecem sem suporte.
@@ -85,6 +90,11 @@ Carreira, especializações, passivas, plantão, pacientes, exames, salário, re
 - [ ] Editar e salvar nome/aparência; reiniciar e confirmar que a edição persiste no médico correto.
 - [ ] Excluir um perfil após confirmação; confirmar que ele deixa de ser selecionável e que a exclusão não altera os outros perfis nem os saves dos protagonistas.
 - [ ] Cancelar a criação e confirmar que nenhum médico incompleto é persistido.
+- [ ] Inicialização: com médico salvo, iniciar o jogo e confirmar subida, restauração do médico na última posição/orientação, zoom in e controle normal.
+- [ ] Carga ingame: carregar/recarregar o plugin e confirmar a mesma sequência com o último médico, uma única vez.
+- [ ] Com dois médicos em posições diferentes, reiniciar após selecionar cada um e confirmar a posição e aparência correspondentes.
+- [ ] Sem perfis, confirmar subida, tela escura e abertura do criador original em mugshot; concluir e reiniciar para validar o novo perfil.
+- [ ] Cancelar a criação ou testar um destino salvo inválido/inacessível pelos meios preparados pelo Codex; confirmar recuperação segura e ausência de perfil parcial ou fade preso.
 - [ ] Testar as compras e o telefone com outros mods relevantes carregados, se fizerem parte da instalação normal, e relatar conflitos observáveis.
 
 ## Critérios de aceite
@@ -94,6 +104,7 @@ Carreira, especializações, passivas, plantão, pacientes, exames, salário, re
 - Contatos pertencem ao perfil correto e persistem entre sessões.
 - O dinheiro efetivo do personagem paga compras nativas validadas, incluindo máquina de refrigerante; o saldo correto persiste e não contamina os protagonistas do modo história ou outros médicos.
 - Criação, cancelamento, exclusão, falhas de persistência e troca de personagem deixam o jogo em estado recuperável.
+- Plugin Start e o provider real completam os dois fluxos integrados: retorno ao último médico na posição salva e criação original em mugshot quando não há médico.
 - O usuário confirma no Enhanced os comportamentos de criação/seleção, telefone, nome e compras listados acima.
 
 ## Evidência técnica inicial e limites

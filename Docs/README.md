@@ -1,6 +1,6 @@
 # Documentação do Lumen Santé
 
-Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. As primeiras milestones são [Plugin Start](milestones/planejadas/plugin-start.md) e [Character Selection](milestones/planejadas/character-selection.md).
+Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. A milestone em andamento é [Plugin Start](milestones/concluidas/plugin-start.md), seguida de [Character Selection](milestones/planejadas/character-selection.md).
 
 | Pasta | Uso |
 |---|---|
@@ -12,6 +12,7 @@ Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A d
 | `milestones/concluidas/` | Milestones encerradas, com resultado e validação |
 | `decisoes/` | Registro de decisões que alterem direção ou escopo |
 | `fontes/` | Documentos recebidos, preservados para rastreabilidade |
+| `auditorias/` | Achados, correções, evidências e limites das revisões |
 
 Comece por [visão](produto/visao.md), [carreira e mundo aberto](produto/carreira-e-mundo-aberto.md), [atendimento](produto/atendimento.md), [interface e IA](produto/interface-e-ia.md) e [decisões de produto](decisoes/direcao-v2.md). O [roadmap](roadmap/README.md) reúne direções de planejamento e [pendências](roadmap/pontos-em-aberto.md).
 

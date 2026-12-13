@@ -6,12 +6,13 @@
     <AssemblyName>LumenSante</AssemblyName>
     <RootNamespace>LumenSante</RootNamespace>
     <OutputType>Library</OutputType>
+    <Deterministic>true</Deterministic>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="ScriptHookVDotNet3">
       <HintPath>..\..\Dependencies\ScriptHookVDotNet3.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Web.Extensions" />
   </ItemGroup>
 </Project>

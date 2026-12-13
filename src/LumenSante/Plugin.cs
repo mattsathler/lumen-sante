@@ -1,22 +1,24 @@
 using System;
-using System.Windows.Forms;
+using System.IO;
 using GTA;
+using LumenSante.Startup;
 
 namespace LumenSante
 {
     public sealed class Plugin : Script
     {
-        private readonly ShiftStart shiftStart = new ShiftStart();
+        private readonly PluginStart pluginStart;
 
         public Plugin()
         {
             Interval = 100;
+            pluginStart = new PluginStart(Path.Combine(BaseDirectory, "LumenSante"));
             Tick += OnTick;
-            KeyDown += OnKeyDown;
+            Aborted += OnAborted;
         }
 
-        private void OnTick(object sender, EventArgs args) => shiftStart.Update();
+        private void OnTick(object sender, EventArgs args) => pluginStart.Update();
 
-        private void OnKeyDown(object sender, KeyEventArgs args) => shiftStart.HandleKey(args.KeyCode);
+        private void OnAborted(object sender, EventArgs args) => pluginStart.Dispose();
     }
 }

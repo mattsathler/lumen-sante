@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using GTA;
+using GTA.Native;
+using GTA.UI;
+using LumenSante.Startup;
+
+namespace LumenSante.Runtime
+{
+    internal sealed class NativeStartupWorld : IStartupWorld
+    {
+        private bool ownsSwitch, ownsFade, ownsFocus;
+        private readonly Dictionary<int, bool> frozen = new Dictionary<int, bool>();
+        private Ped Player => Game.Player.Character;
+        public int PlayerHandle => Player != null && Player.Exists() ? Player.Handle : 0;
+        public bool PlayerAlive => PlayerHandle != 0 && !Player.IsDead;
+        public bool Paused => Game.IsPaused || Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE);
+        public bool Interrupted => Function.Call<bool>(Hash.GET_IS_LOADING_SCREEN_ACTIVE) || Game.IsCutsceneActive || Game.IsMissionActive;
+        public bool Switching => Function.Call<bool>(Hash.IS_PLAYER_SWITCH_IN_PROGRESS);
+        public bool AtAltitude => Function.Call<bool>(Hash.IS_SWITCH_TO_MULTI_FIRSTPART_FINISHED) && Switching;
+        public bool Dark => Function.Call<bool>(Hash.IS_SCREEN_FADED_OUT);
+        public bool Visible => Function.Call<bool>(Hash.IS_SCREEN_FADED_IN);
+        public bool CollisionReady => PlayerAlive && Function.Call<bool>(Hash.HAS_COLLISION_LOADED_AROUND_ENTITY, PlayerHandle);
+        public bool Ready => PlayerAlive && !Interrupted && !Game.IsPaused && !Switching && Visible &&
+            Player.IsOnFoot && !Function.Call<bool>(Hash.GET_IS_LOADING_SCREEN_ACTIVE) &&
+            !Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) &&
+            Function.Call<bool>(Hash.IS_PLAYER_PLAYING, Game.Player.Handle) &&
+            Function.Call<bool>(Hash.IS_PLAYER_CONTROL_ON, Game.Player.Handle) && CollisionReady;
+
+        public CharacterLocation Capture()
+        {
+            var p = Player.Position;
+            return new CharacterLocation { X = p.X, Y = p.Y, Z = p.Z, Heading = Player.Heading };
+        }
+
+        public void Ascend()
+        {
+            if (Switching) throw new InvalidOperationException("Another player switch is active.");
+            Freeze();
+            ownsSwitch = true;
+            Function.Call(Hash.SWITCH_TO_MULTI_FIRSTPART, PlayerHandle, 0, 1);
+        }
+
+        public void FadeOut() { ownsFade = true; Function.Call(Hash.DO_SCREEN_FADE_OUT, 500); }
+        public void FadeIn() { if (ownsFade) Function.Call(Hash.DO_SCREEN_FADE_IN, 700); }
+
+        private void Freeze()
+        {
+            if (!frozen.ContainsKey(PlayerHandle)) frozen.Add(PlayerHandle, Player.IsPositionFrozen);
+            Player.IsPositionFrozen = true;
+        }
+
+        public void Move(CharacterLocation position)
+        {
+            Freeze();
+            Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET, PlayerHandle, position.X, position.Y, position.Z, false, false, false);
+            Function.Call(Hash.SET_ENTITY_HEADING, PlayerHandle, position.Heading);
+        }
+
+        public void RequestCollision(CharacterLocation position)
+        {
+            ownsFocus = true;
+            Function.Call(Hash.SET_FOCUS_POS_AND_VEL, position.X, position.Y, position.Z, 0f, 0f, 0f);
+            Function.Call(Hash.REQUEST_COLLISION_AT_COORD, position.X, position.Y, position.Z);
+        }
+
+        public void Descend()
+        {
+            ownsSwitch = true;
+            if (Switching) Function.Call(Hash.SWITCH_TO_MULTI_SECONDPART, PlayerHandle);
+            else Function.Call(Hash.START_PLAYER_SWITCH, PlayerHandle, PlayerHandle, 64, 1);
+        }
+
+        public void Cleanup(bool reveal)
+        {
+            var errors = new List<Exception>();
+            // Release every resource even when one native fails. Keep failed leases for retry.
+            if (ownsSwitch) Attempt(errors, () => { Function.Call(Hash.STOP_PLAYER_SWITCH); ownsSwitch = false; });
+            if (ownsFocus) Attempt(errors, () => { Function.Call(Hash.CLEAR_FOCUS); ownsFocus = false; });
+            foreach (var item in new Dictionary<int, bool>(frozen))
+            {
+                Attempt(errors, () =>
+                {
+                    if (Function.Call<bool>(Hash.DOES_ENTITY_EXIST, item.Key))
+                        Function.Call(Hash.FREEZE_ENTITY_POSITION, item.Key, item.Value);
+                    frozen.Remove(item.Key);
+                });
+            }
+            if (reveal && ownsFade) Attempt(errors, () => { Function.Call(Hash.DO_SCREEN_FADE_IN, 0); ownsFade = false; });
+            if (errors.Count > 0) throw new AggregateException("Startup resource cleanup failed.", errors);
+        }
+
+        private static void Attempt(List<Exception> errors, Action release)
+        {
+            try { release(); }
+            catch (Exception error) { errors.Add(error); }
+        }
+
+        public void Notify(string message) => Notification.PostTicker(message, false, false);
+    }
+}
