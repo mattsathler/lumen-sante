@@ -14,7 +14,7 @@ namespace LumenSante.Diagnostics
         private readonly string directory;
         internal CharacterCapabilitiesProbe(string dataDirectory) => directory = Path.Combine(dataDirectory, "diagnostics");
 
-        internal string Capture(string profileId = null, int? doctorBalance = null)
+        internal string Capture(string profileId = null, int? doctorBalance = null, object vehicleDiagnostics = null)
         {
             var report = new Dictionary<string, object>
             {
@@ -22,6 +22,7 @@ namespace LumenSante.Diagnostics
                 ["ApiVersion"] = typeof(Script).Assembly.GetName().Version.ToString(),
                 ["LumenProfileId"] = profileId,
                 ["LumenDoctorBalance"] = doctorBalance,
+                ["LumenDoctorVehicle"] = vehicleDiagnostics,
                 ["Scope"] = "Read-only snapshot. Does not prove creator support or native purchase compatibility."
             };
             Read(report, "GameVersion", () => Game.FileVersion.ToString());

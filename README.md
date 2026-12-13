@@ -4,7 +4,7 @@ Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atu
 
 A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) e [Character Selection](Docs/milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026.
 
-Próximas entregas planejadas: [player-vehicle](Docs/milestones/planejadas/player-vehicle.md), com Blista persistente e recuperação gratuita, seguida de [player-cellphone](Docs/milestones/planejadas/player-cellphone.md), com celular próprio 2D, mouse, apps modulares e Banco para consultar a carteira atual. Implementação ainda não iniciada.
+[player-vehicle](Docs/milestones/concluidas/player-vehicle.md) foi encerrada por aceite do usuário em 13/12/2026, com Blista e posição persistidos por médico. Em seguida vem [player-cellphone](Docs/milestones/planejadas/player-cellphone.md), com celular próprio 2D, mouse, apps modulares e Banco para consultar a carteira atual.
 
 ## Estrutura e build
 
@@ -26,7 +26,7 @@ Assets/                 Identidade visual
 Dependencies/           API externa de compilação
 ```
 
-Durante a investigação de Character Selection, **Ctrl+F9** grava um relatório somente de leitura em `scripts/LumenSante/diagnostics/`. Consulte o [estudo de viabilidade](Docs/arquitetura/character-selection-viabilidade.md) para os limites desse diagnóstico.
+**Ctrl+F9** grava um relatório somente de leitura em `scripts/LumenSante/diagnostics/`, incluindo o estado do veículo próprio. Consulte o [estudo de viabilidade](Docs/arquitetura/character-selection-viabilidade.md) para os limites do diagnóstico de personagens e a [milestone player-vehicle](Docs/milestones/concluidas/player-vehicle.md) para os testes controlados do Blista (`Ctrl+Shift+F10` com UI fechada e médico ativo).
 
 **F6** abre o gerenciamento de médicos após a abertura do plugin. Sem perfis, o criador abre automaticamente depois da subida e do fade. Use setas para navegar/alterar, Enter para confirmar e Esc para voltar. É possível criar, selecionar, editar e excluir médicos; exclusão e descarte exigem confirmação. A prévia usa a sala mugshot, com câmera aproximada nas opções faciais. O antigo teste Ctrl+F8 foi retirado.
 
@@ -50,6 +50,6 @@ Se `dotnet` no PATH apontar para outro SDK, os scripts aceitam `-DotNet 'C:\Prog
 
 `./scripts/Preview-CharacterHud.ps1` gera `artifacts/character-hud-preview.png`. Aceita `-View Appearance|Heritage|Profile|Accessories` e `-Output` para revisar as páginas. Os badges, seletores, botões e sliders usam os mesmos geradores de PNG suavizados do jogo. Rótulos e cabeçalhos usam Segoe UI na prévia e a fonte nativa no GTA. Os sliders não exibem valor atual; a ascendência mostra Pai/Mãe nas extremidades. A prévia não substitui a observação no Enhanced.
 
-Os perfis ficam em `scripts/LumenSante/characters.json`; seleção e posições ficam em `character-session.json`; carteiras por médico ficam em `doctor-wallets.json`. Faça backup da pasta `LumenSante` com o plugin descarregado. As gravações preservam a versão anterior em `.bak`; uma recuperação mantém o original inválido como `.invalid-<id>`. Se nenhuma cópia for válida, a escrita é bloqueada para preservar os arquivos. Logs: `characters.log` e `startup.log` na mesma pasta.
+Os perfis ficam em `scripts/LumenSante/characters.json`; seleção e posições ficam em `character-session.json`; carteiras por médico ficam em `doctor-wallets.json`; os veículos ficam em `doctor-vehicles.json`. Faça backup da pasta `LumenSante` com o plugin descarregado. As gravações preservam a versão anterior em `.bak`; uma recuperação mantém o original inválido como `.invalid-<id>`. Se nenhuma cópia for válida, a escrita é bloqueada para preservar os arquivos. Logs: `characters.log` e `startup.log` na mesma pasta.
 
 O build contém o criador e o provider de aparência integrado ao Plugin Start. Cada médico recebe R$ 1.000 numa carteira própria, com saldo mostrado ao lado do minimapa; o telefone vanilla é bloqueado enquanto um médico está ativo. Esses comportamentos precisam de validação ingame. O cabeçalho do pause ainda pode mostrar Michael; a substituição está pendente. Compras e telefone próprios pertencem a etapas posteriores. Consulte a [decisão de carteira e interfaces](Docs/decisoes/carteira-e-interfaces-proprias.md), a [validação do criador](Docs/arquitetura/criador-proprio.md) e a [investigação do pause](Docs/arquitetura/identidade-pause-e-dinheiro.md).

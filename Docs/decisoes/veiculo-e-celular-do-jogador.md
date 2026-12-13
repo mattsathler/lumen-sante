@@ -1,10 +1,10 @@
 # Veículo inicial, celular próprio e aplicativo bancário
 
-**Data:** 13/12/2026. **Status:** direção confirmada pelo usuário; documentação das próximas milestones, sem autorização de início de implementação nesta solicitação.
+**Data:** 13/12/2026. **Status:** direção confirmada pelo usuário; `player-vehicle` concluída por aceite do usuário e `player-cellphone` planejada.
 
 ## Ordem e decisões confirmadas
 
-1. [Milestone 3 — player-vehicle](../milestones/planejadas/player-vehicle.md): carro inicial Blista, livre para uso, persistente e marcado no mapa. Preparar propriedade de vários veículos para compras futuras, sem implementar compras agora.
+1. [Milestone 3 — player-vehicle](../milestones/concluidas/player-vehicle.md): carro inicial Blista, livre para uso, persistente e marcado no mapa. Preparar propriedade de vários veículos para compras futuras, sem implementar compras agora.
 2. [Milestone 4 — player-cellphone](../milestones/planejadas/player-cellphone.md): substituir o celular vanilla durante a sessão do médico por uma interface própria moderna, 2D, controlada pelo mouse e sem pausar o mundo. Apps modulares; primeiro app: Banco.
 
 Os bens e os dados permanecem vinculados ao ID estável de cada médico, conforme [residência e carro por médico](residencia-e-carro-por-medico.md). Não se cria um cadastro paralelo de jogadores nem se alteram veículos, contas ou progresso dos protagonistas.

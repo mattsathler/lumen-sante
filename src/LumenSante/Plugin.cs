@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using LumenSante.Characters;
 using LumenSante.Runtime;
 using LumenSante.Interface;
+using LumenSante.Persistence;
 
 namespace LumenSante
 {
@@ -18,16 +19,32 @@ namespace LumenSante
         private bool removedOldPreviews;
         private bool pauseHeaderUnavailable;
         private readonly StoryBlipVisibility storyBlips = new StoryBlipVisibility();
+        private readonly DoctorVehicleCoordinator vehicles;
         private bool pauseHeaderLogged;
         private bool pauseHeaderAttemptLogged;
 
         public Plugin()
         {
             Interval = 0;
-            characters = new CharacterProvider(Path.Combine(BaseDirectory, "LumenSante"));
+            string dataDirectory = Path.Combine(BaseDirectory, "LumenSante");
+            characters = new CharacterProvider(dataDirectory);
             CharacterServices.Provider = characters;
-            pluginStart = new PluginStart(Path.Combine(BaseDirectory, "LumenSante"));
+            pluginStart = new PluginStart(dataDirectory);
             characters.ForgetSession = pluginStart.ForgetCharacter;
+            try
+            {
+                vehicles = new DoctorVehicleCoordinator(new DoctorVehicleStore(dataDirectory, LogVehicle),
+                    new NativeDoctorVehicleRuntime(storyBlips, LogVehicle), LogVehicle,
+                    message => GTA.UI.Notification.PostTicker("Lumen Santé: " + message, false, false));
+                vehicles.ProfileExists = characters.ContainsProfile;
+                characters.CanRecoverVehicle = id => GuardVehicle(() => vehicles.CanRecover(id));
+                characters.VehicleActionLabel = vehicles.GetActionLabel;
+                characters.RecoverVehicle = (id, name) => GuardVehicle(() => vehicles.TryRecover(id, name));
+                characters.ForgetVehicle = id => GuardVehicle(() => vehicles.RetireOwner(id));
+                characters.RestoreVehicle = id => GuardVehicle(() => vehicles.RestoreOwner(id));
+                LogVehicle("Player-vehicle runtime enabled with corrected ground output pointer and managed exception guards.");
+            }
+            catch (Exception error) { LogVehicle("Vehicle initialization failed: " + error); }
             characterProbe = new CharacterCapabilitiesProbe(Path.Combine(BaseDirectory, "LumenSante"));
             Tick += OnTick;
             Aborted += OnAborted;
@@ -56,7 +73,18 @@ namespace LumenSante
             string selection = characters.TakeSelectionRequest();
             if (selection != null) pluginStart.Select(selection, characters.SelectionReturnsFromEditor);
             pluginStart.Update();
-            storyBlips.Update(characters.ActiveId != null && characters.IsCurrent(characters.ActiveId));
+            string vehicleOwner = characters.ActiveId;
+            bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&
+                pluginStart.CanOpenCharacterMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
+                Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead;
+            CharacterLocation vehiclePlayerPosition = null;
+            if (doctorActive)
+            {
+                var position = Game.Player.Character.Position;
+                vehiclePlayerPosition = new CharacterLocation { X = position.X, Y = position.Y, Z = position.Z, Heading = Game.Player.Character.Heading };
+            }
+            vehicles?.Update(doctorActive ? vehicleOwner : null, doctorActive ? characters.ActiveName : null, vehiclePlayerPosition);
+            storyBlips.Update(doctorActive);
             if (characters.ActiveId != null && !characters.IsOpen)
             {
                 // The native phone will be replaced by a doctor phone in a later step.
@@ -70,6 +98,8 @@ namespace LumenSante
 
         private void OnAborted(object sender, EventArgs args)
         {
+            try { vehicles?.Dispose(); }
+            catch (Exception error) { LogVehicle("Vehicle unload failed: " + error); }
             storyBlips.Dispose();
             try { pluginStart.Dispose(); }
             finally
@@ -91,11 +121,23 @@ namespace LumenSante
                     characters.OpenManager();
                 return;
             }
+            if (args.KeyCode == Keys.F10 && args.Control && args.Shift && !args.Alt)
+            {
+                if (characters.ActiveId != null && characters.IsCurrent(characters.ActiveId) && !characters.IsOpen &&
+                    !Game.IsPaused && !Game.IsCutsceneActive && !Game.IsMissionActive)
+                {
+                    if (vehicles != null) GuardVehicle(() => vehicles.SimulateLoss(characters.ActiveId, characters.ActiveName));
+                    else GTA.UI.Notification.PostTicker("Lumen Santé: o teste de veículo está temporariamente desativado.", false, false);
+                }
+                else GTA.UI.Notification.PostTicker("Lumen Santé: entre no mundo com um médico ativo e a interface fechada para simular a perda.", false, false);
+                return;
+            }
             if (characters.IsOpen) return;
             if (args.KeyCode != Keys.F9 || !args.Control || args.Alt || args.Shift) return;
             try
             {
-                characterProbe.Capture(characters.ActiveId, characters.ActiveBalance);
+                characterProbe.Capture(characters.ActiveId, characters.ActiveBalance,
+                    vehicles?.CaptureDiagnostics(characters.ActiveId, characters.ActiveName));
                 GTA.UI.Notification.PostTicker("Lumen Santé: diagnóstico salvo em LumenSante/diagnostics.", false, false);
             }
             catch (Exception error)
@@ -108,6 +150,27 @@ namespace LumenSante
         {
             // Escape release happens after the frontend has opened on many setups.
             UpdatePauseHeader("key up");
+        }
+
+        private bool GuardVehicle(Func<bool> action)
+        {
+            try { return action(); }
+            catch (Exception error)
+            {
+                LogVehicle("Vehicle action failed: " + error);
+                return false;
+            }
+        }
+
+        private void LogVehicle(string message)
+        {
+            try
+            {
+                string directory = Path.Combine(BaseDirectory, "LumenSante");
+                Directory.CreateDirectory(directory);
+                File.AppendAllText(Path.Combine(directory, "characters.log"), DateTime.UtcNow.ToString("O") + " " + message + Environment.NewLine);
+            }
+            catch { }
         }
 
         private void UpdatePauseHeader(string source)

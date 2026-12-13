@@ -22,7 +22,7 @@ Reaproveitar o modelo de dados, endereços e comportamento onde forem compatíve
 
 ## A definir
 
-- Compra/troca de veículos e residências, garagem e compartilhamento de endereços continuam futuros. O primeiro Blista gratuito, ponto inicial próximo do médico e recuperação gratuita no F6 em ponto seguro fixo foram definidos em 13/12/2026; ver [decisão de veículo e celular](veiculo-e-celular-do-jogador.md) e [milestone player-vehicle](../milestones/planejadas/player-vehicle.md).
+- Compra/troca de veículos e residências, garagem e compartilhamento de endereços continuam futuros. O primeiro Blista gratuito, ponto inicial próximo do médico e recuperação gratuita no F6 em ponto seguro fixo foram definidos em 13/12/2026; ver [decisão de veículo e celular](veiculo-e-celular-do-jogador.md) e [milestone player-vehicle](../milestones/concluidas/player-vehicle.md).
 - As coordenadas concretas de spawn/recuperação e a estratégia de streaming precisam de validação técnica no Enhanced.
 - Política de troca de médico durante a sessão, especialmente quando o personagem está em casa ou no carro.
 - Validação dos quatro imóveis no Enhanced.

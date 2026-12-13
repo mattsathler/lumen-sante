@@ -4,8 +4,8 @@
 
 ## Regras de carreira e mundo aberto
 
-- Definir compras/trocas de carros e residências, garagens e compartilhamento de endereços por médico, além do comportamento ao trocar de personagem durante a sessão. A concessão do Blista inicial e sua recuperação pelo F6 já estão especificadas em [player-vehicle](../milestones/planejadas/player-vehicle.md), ainda sem implementação.
-- Validar endereços e interiores do protótipo antigo no GTA V Enhanced; coordenadas do Blista e ponto fixo de recuperação serão escolhidos e validados durante player-vehicle.
+- Definir compras/trocas de carros e residências, garagens e compartilhamento de endereços por médico, além do comportamento ao trocar de personagem durante a sessão. A implementação local da concessão do Blista inicial e recuperação pelo F6 está na [player-vehicle](../milestones/concluidas/player-vehicle.md); falta validação no Enhanced.
+- Validar endereços e interiores do protótipo antigo no GTA V Enhanced; a milestone player-vehicle documenta sua âncora de busca do ponto fixo e aguarda confirmar vaga/heading no jogo.
 - Definir seleção e troca entre médicos, limites de perfis, persistência por personagem e comportamento de plantões ou missões ativos durante a troca.
 - Definir atributos editáveis e regras de exclusão de médicos com carreira, agenda ou histórico existentes.
 - Definir estado inicial e ingresso em especializações: evento agendado, escolha livre ou requisito de nível.

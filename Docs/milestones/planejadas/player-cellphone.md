@@ -1,6 +1,6 @@
 # Milestone 4 — player-cellphone
 
-**Status:** planejada; implementação não iniciada. **Definida pelo usuário:** 13/12/2026. **Ordem:** depois de [player-vehicle](player-vehicle.md). **Alvo:** GTA V Enhanced, modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8.
+**Status:** planejada; implementação não iniciada. **Definida pelo usuário:** 13/12/2026. **Ordem:** depois de [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** GTA V Enhanced, modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8.
 
 ## Objetivo
 

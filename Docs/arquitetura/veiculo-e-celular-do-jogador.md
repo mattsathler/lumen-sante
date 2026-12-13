@@ -1,6 +1,8 @@
 # Veículo e celular do jogador: plano de integração
 
-**Status:** arquitetura de referência para as milestones [player-vehicle](../milestones/planejadas/player-vehicle.md) e [player-cellphone](../milestones/planejadas/player-cellphone.md), ainda sem implementação. **Decisão de produto:** [veículo e celular do jogador](../decisoes/veiculo-e-celular-do-jogador.md).
+**Status:** integração de veículo entregue e aceita na milestone [player-vehicle](../milestones/concluidas/player-vehicle.md); celular permanece planejado em [player-cellphone](../milestones/planejadas/player-cellphone.md). **Decisão de produto:** [veículo e celular do jogador](../decisoes/veiculo-e-celular-do-jogador.md).
+
+O veículo foi implementado em `Persistence/DoctorVehicleStore`, `Runtime/DoctorVehicleCoordinator` e `Runtime/NativeDoctorVehicleRuntime`; os contratos são internos e a prova sem GTA está em `tests/LumenSante.StartupChecks/DoctorVehicleChecks.cs`. A parte de celular abaixo continua como referência, não como implementação.
 
 ## Limites dos módulos
 

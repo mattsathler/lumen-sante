@@ -30,6 +30,7 @@ internal static partial class Program
             AuditRegressions();
             CharacterProfiles();
             DoctorWalletChecks();
+            DoctorVehicleChecks();
             CharacterPreparation();
             MugshotStreaming();
             HudTextures();

@@ -6,7 +6,7 @@ Este espaço organiza a ordem das etapas. As duas primeiras milestones foram con
 
 1. [Plugin Start](../milestones/concluidas/plugin-start.md)
 2. [Character Selection](../milestones/concluidas/character-selection.md)
-3. [player-vehicle](../milestones/planejadas/player-vehicle.md): Blista permanente por médico, blip e recuperação gratuita.
+3. [player-vehicle](../milestones/concluidas/player-vehicle.md): Blista permanente por médico, blip e recuperação gratuita (concluída por aceite do usuário em 13/12/2026).
 4. [player-cellphone](../milestones/planejadas/player-cellphone.md): telefone 2D com mouse/tempo real, apps modulares e Banco da carteira atual.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).

@@ -31,6 +31,8 @@ namespace LumenSante.Runtime
             if (blip != null) owned.Remove(blip.Handle);
         }
 
+        internal bool IsOwned(Blip blip) => blip != null && owned.Contains(blip.Handle);
+
         internal void Update(bool doctorActive)
         {
             if (!doctorActive) { Restore(); return; }

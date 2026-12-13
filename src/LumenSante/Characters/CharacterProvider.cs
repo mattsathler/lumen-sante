@@ -28,11 +28,17 @@ namespace LumenSante.Characters
         private bool editResetClothing;
         internal bool SelectionReturnsFromEditor { get; private set; }
         internal bool IsOpen => page != Page.Closed;
-        internal bool IsEditing => scene != null;
+        internal bool IsEditing => scene != null || editTransition != 0;
         internal string ActiveId => activeId;
         internal string ActiveName => activeId == null ? null : store.Find(activeId)?.Name;
+        internal bool ContainsProfile(string id) => store.Find(id) != null;
         internal int? ActiveBalance => activeId != null && wallets.TryGet(activeId, out int balance) ? balance : (int?)null;
         internal Func<string, bool> ForgetSession { get; set; }
+        internal Func<string, bool> CanRecoverVehicle { get; set; }
+        internal Func<string, string> VehicleActionLabel { get; set; }
+        internal Func<string, string, bool> RecoverVehicle { get; set; }
+        internal Func<string, bool> ForgetVehicle { get; set; }
+        internal Func<string, bool> RestoreVehicle { get; set; }
 
         internal CharacterProvider(string root)
         {
@@ -221,6 +227,16 @@ namespace LumenSante.Characters
                     if (startupCreation) { createdId = picked.Id; result = CharacterCreationStatus.Confirmed; }
                     else { SelectionReturnsFromEditor = false; pendingSelection = picked.Id; Close(); }
                 });
+                if (picked.Id == activeId && CanRecoverVehicle != null && CanRecoverVehicle(picked.Id))
+                {
+                    var vehicleAction = new CharacterMenu.Row
+                    {
+                        Label = VehicleActionLabel?.Invoke(picked.Id) ?? "Recuperar Blista · Grátis",
+                        Icon = "directions_walk",
+                        Select = () => RecoverVehicle?.Invoke(picked.Id, picked.Name)
+                    };
+                    rows.Add(vehicleAction);
+                }
                 Action("Editar personagem", () => Edit(picked, false));
                 Action("Excluir médico", () => Navigate(Page.Delete));
                 Action("Voltar", () => Navigate(Page.List));
@@ -232,7 +248,13 @@ namespace LumenSante.Characters
                 {
                     // Clear selection first. If profile deletion fails it remains selectable in the list.
                     if (ForgetSession != null && !ForgetSession(picked.Id)) throw new IOException("Não foi possível limpar a sessão do médico.");
-                    if (!store.Delete(picked.Id)) throw new IOException(store.Error ?? "Não foi possível excluir.");
+                    if (ForgetVehicle != null && !ForgetVehicle(picked.Id)) throw new IOException("Não foi possível limpar o veículo do médico.");
+                    if (!store.Delete(picked.Id))
+                    {
+                        if (RestoreVehicle != null && !RestoreVehicle(picked.Id))
+                            log("Vehicle retirement rollback failed after doctor deletion refusal for " + picked.Id + ".");
+                        throw new IOException(store.Error ?? "Não foi possível excluir.");
+                    }
                     if (!wallets.Delete(picked.Id)) log("Wallet cleanup unavailable for " + picked.Id + ": " + wallets.Error);
                     if (activeId == picked.Id) activeId = null;
                     Navigate(Page.List);
