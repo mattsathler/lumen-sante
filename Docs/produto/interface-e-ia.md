@@ -2,7 +2,9 @@
 
 **Origem:** [LUMEN_SANTE_V2.md](../fontes/LUMEN_SANTE_V2.md), seções 3.8–3.9, e [decisão posterior sobre múltiplos médicos](../decisoes/multiplos-medicos.md). **Status:** direção confirmada; implementação em aberto.
 
-A interface deve ser própria, minimalista e reconhecível como Lumen Santé. A nova logo com traçado cardíaco e vermelho de destaque orienta a identidade. Paleta exata, tipografia, renderização e layouts não foram aprovados.
+A interface deve ser própria, minimalista e reconhecível como Lumen Santé. A nova logo com traçado cardíaco e vermelho de destaque orienta a identidade. Para a HUD do criador, o usuário aprovou em 13/12/2026 somente `assets/logo.png`, vermelho da logo (`#ED1C24`), fundos escuros e texto branco. O cabeçalho de edição mostra apenas “Novo Médico” ou “Editar Médico”; a logo fica acima, sem repetição textual da marca. Seletores preservam a navegação atual e o layout de rótulo/valor. Ícones Material Icons são armazenados em assets com sua licença. Tipografia e demais interfaces continuam sem definição específica.
+
+Revisão posterior: logo maior, com margem transparente removida somente na cópia de renderização; ícones semânticos variados em todos os menus de seleção; âmbar para ações destrutivas e verde-água para ações de conclusão (salvar/jogar). Sliders com cursor circular, sem campo de valor atual e com extremos descritivos apenas quando úteis: Pai/Mãe para mistura facial/pele e rótulos de traços com direção conhecida. Salvar ou descartar retorna por câmera animada do céu ao personagem com a aparência salva/restaurada, substituindo o retorno direto apenas com fade in da revisão anterior.
 
 O plugin terá HUDs e janelas próprios para criar, selecionar, editar e excluir médicos. O [criador próprio](../decisoes/criador-proprio.md) usa a sala mugshot, modelos freemode e opções de aparência do GTA, com menus controlados pelo Lumen Santé.
 

@@ -89,6 +89,21 @@ internal static partial class Program
     {
         var store = Store("preparation"); store.SelectCharacter("A", Location(80));
         var world = new FakeWorld(); var provider = new PreparingProvider();
+        using (var flow = new StartupFlow(world, store, () => provider, _ => { }, "A", true))
+        {
+            flow.Update(0); flow.Update(100);
+            Assert(world.SkyReturns == 1 && provider.Restores == 0 && world.Descents == 0,
+                "editor sky view is prepared once while model loading defers descent");
+            provider.Ready = true; flow.Update(200); flow.Update(300); flow.Update(400);
+            Assert(flow.State == StartupFlow.Phase.Finished && provider.Restores == 1 && world.Descents == 1 && world.Cleanups == 1,
+                "prepared editor appearance descends once and releases return resources");
+        }
+        world = new FakeWorld(); provider = new PreparingProvider();
+        var cancelledReturn = new StartupFlow(world, store, () => provider, _ => { }, "A", true);
+        cancelledReturn.Update(0); cancelledReturn.Dispose(); cancelledReturn.Dispose();
+        Assert(world.SkyReturns == 1 && world.Cleanups == 1 && world.Descents == 0,
+            "reload during editor model preparation releases sky resources exactly once");
+        world = new FakeWorld(); provider = new PreparingProvider();
         using (var flow = new StartupFlow(world, store, () => provider, _ => { }))
         {
             Start(flow); flow.Update(1600); flow.Update(5000);

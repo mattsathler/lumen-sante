@@ -1,6 +1,6 @@
 # Criador próprio: implementação e validação
 
-Decisão vigente: [criador próprio](../decisoes/criador-proprio.md). Integra [Character Selection](../milestones/em-andamento/character-selection.md), ainda em andamento.
+Decisão vigente: [criador próprio](../decisoes/criador-proprio.md). Integra [Character Selection](../milestones/concluidas/character-selection.md), encerrada por aceite do usuário em 13/12/2026. O roteiro abaixo é o registro histórico de validação, não uma declaração de execução individual de cada cenário.
 
 `CharacterProfile` define aparência e ponto inicial por ID. `CharacterProfileStore` valida o documento inteiro antes de aceitar dados e só atualiza a coleção em memória após gravação durável. Leitura/edição recebem cópias. Versão 1 não tem predecessora para migrar; versões posteriores são protegidas.
 
@@ -39,3 +39,9 @@ Instale a DLL Release na pasta `scripts` e execute `Reload()` no console do SHVD
 - [ ] Com um médico ativo, Ctrl+F9 gerar diagnóstico para a próxima prova de identidade/finanças. Essa leitura não modifica dinheiro nem contatos.
 
 Não se infere desses testes suporte a nome no pause, compras nativas ou contatos. Esses itens permanecem abertos na milestone.
+
+## Retorno animado após edição/criação
+
+A direção vigente substitui o retorno direto com fade in: salvar ou descartar prepara uma câmera scripted a 650 unidades acima do ponto de retorno. O provider restaura o médico salvo antes de iniciar a descida; descarte usa o médico ativo anterior ou, sem médico ativo, preserva o protagonista sem criar um perfil. A coordenação aguarda modelo/colisão, interpola por 3 segundos até uma câmera atrás do personagem e só então libera câmera, foco e controle. Não inicia uma nova subida cinematográfica nem acrescenta fade out.
+
+`IEditorReturnWorld` mantém a coordenação testável sem GTA. `NativeStartupWorld` possui e libera as duas câmeras de retorno, inclusive em falha/unload; HUD e controles ficam ocultos/inativos apenas durante esse retorno. A animação real, seu enquadramento e o handoff para a câmera do jogador exigem teste no Enhanced. As regressões verificam somente ordem, seleção, cancelamento e limpeza com backend simulado.

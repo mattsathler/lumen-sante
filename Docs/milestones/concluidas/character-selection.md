@@ -1,6 +1,16 @@
 ﻿# Milestone 2 — Character Selection
 
-**Status:** em andamento desde 13/12/2026. **Definida pelo usuário:** 12/12/2026. **Alvo:** GTA V Enhanced, modo história, ScriptHookVDotNet Enhanced, sem RAGE Plugin Hook. **Base proibida:** não usar o repositório antigo `lspdfr-lumensante` como base de implementação ou modelo de dados desta milestone.
+**Status:** concluída por aceite explícito do usuário em 13/12/2026, após a remoção final das setas decorativas à direita das ações. **Definida pelo usuário:** 12/12/2026. **Alvo:** GTA V Enhanced, modo história, ScriptHookVDotNet Enhanced, sem RAGE Plugin Hook. **Base proibida:** não usar o repositório antigo `lspdfr-lumensante` como base de implementação ou modelo de dados desta milestone.
+
+## Encerramento
+
+O usuário encerrou a milestone com “Assim, fechamos essa milestone”, após pedir a retirada dos chevrons decorativos nas linhas de ação. Eles foram removidos de todos os menus que compartilham o layout; as setas funcionais dos seletores e do rodapé continuam indicando controles válidos.
+
+Este é o aceite global da entrega, não um registro de execução individual de cada roteiro histórico abaixo. Checklists e observações anteriores permanecem como evidência cronológica, sem transformar itens não relatados em testes executados. O nome de Michael no pause vanilla continua como limitação conhecida, registrada em [pontos em aberto](../../roadmap/pontos-em-aberto.md); não é apresentado como resolvido pelo encerramento.
+
+- [x] Remover chevrons decorativos à direita das ações em todo o layout compartilhado, conforme captura enviada pelo usuário.
+- [x] Build Release final aprovado e 123 verificações de regressão aprovadas. O build registrou um aviso ambiental do ProjectData/VS Code ao tentar escrever fora do workspace, sem erro de compilação.
+- [x] Arquivar em `Docs/milestones/concluidas` e atualizar os índices e links da documentação após o aceite de 13/12/2026.
 
 ## Objetivo
 
@@ -147,3 +157,103 @@ Para telefone/contatos, [iFruitJailbreak](https://github.com/sruckstar/iFruitJai
 - Ajustes pedidos: símbolos monetários do plugin padronizados para $; câmera recua com animação ao abrir edição de perfil existente; tons de overlays reaplicados depois de finalizar head blend para manter blush e maquiagem ao vivo. Build Release concluído sem erros. Teste visual no Enhanced aguarda confirmação do usuário.
 Correção após captura do usuário: a entrada no editor agora aguarda o término de IS_PLAYER_SWITCH_IN_PROGRESS após STOP_PLAYER_SWITCH, mantém a tela escura até a prévia pronta e reafirma a câmera scripted durante o editor. Transição tem timeout e limpeza no unload. Build Release aprovado; resultado visual aguarda confirmação ingame.
 Usuário confirmou a câmera corrigida. Sobrancelha e blush ainda não atualizam a cor imediatamente. Corrigido o caminho de atualização do editor: alterações comuns preservam o head blend existente; só ascendência e criação de ped reconstroem a mistura facial. O menu usa a paleta de cabelo para sobrancelhas e a de maquiagem para blush/batom, omitindo controles de cor sem suporte. Build Release passou sem erros; atualização visual das cores continua aguardando confirmação no Enhanced.
+
+## Refatoração da HUD do criador — 13/12/2026
+
+Escopo aprovado: manter seletores e navegação existentes no layout rótulo/valor da captura, usar somente `assets/logo.png` acima do cabeçalho, mostrar “Novo Médico”/“Editar Médico” sem repetir a marca, importar Material Icons e adotar vermelho da logo com fundo escuro e texto branco. Não altera câmera, aparência nem persistência.
+
+### Implementação e verificação do Codex
+
+- [x] Substituir o título textual da marca pela logo PNG com proporção preservada, em área própria acima do cabeçalho.
+- [x] Distinguir criação e edição nos títulos, inclusive nas páginas de personalização.
+- [x] Aplicar vermelho `#ED1C24`, fundo `#0F1014` e texto branco; preservar destaque da seleção e colunas de rótulo/valor.
+- [x] Integrar cinco Material Icons PNG oficiais com licença e fonte em `assets/material-icons`; indicar navegação, ajuste, confirmação e retorno.
+- [x] Redimensionar textos para a largura da coluna e manter rodapé ligado à altura da lista.
+- [x] Copiar assets para a saída do build e documentar instalação junto da DLL, sem distribuir a API externa.
+- [x] Usar o diretório fornecido pelo host ao provider para localizar assets, evitando depender de Assembly.Location em carregamento por shadow copy. Arquivos ausentes são registrados uma vez em characters.log, preservando controles textuais.
+- [x] Executar `scripts/Build-Plugin.ps1 -DotNet 'C:\Program Files\dotnet\dotnet.exe'`: Release compilado, zero erros. Um aviso ambiental de ProjectData/VS Code por acesso fora do workspace.
+- [x] Executar `scripts/Validate-Startup.ps1 -DotNet 'C:\Program Files\dotnet\dotnet.exe'`: 85 verificações aprovadas. Não verificam renderização no Enhanced.
+
+### Validação visual no Enhanced (usuário)
+
+Copiar a DLL Release e a pasta `LumenSante/assets` da saída para `scripts`, preservando os dados existentes; executar Reload().
+
+- [ ] Abrir F6 e criar médico: confirmar logo sem distorção, cabeçalho “Novo Médico”, vermelho da logo e ícones visíveis.
+- [ ] Editar perfil existente e entrar nas páginas faciais/roupas: confirmar cabeçalho “Editar Médico”, valores legíveis e setas nos campos ajustáveis.
+- [ ] Percorrer uma lista longa até o final: confirmar seleção, contador, ausência de sobreposição de textos e rodapé legível; verificar também na resolução habitual do usuário.
+- [ ] Alterar valores com setas, confirmar com Enter e voltar/cancelar com Esc; confirmar que os controles anteriores continuam funcionando.
+
+A entrega visual aguarda observação no GTA V Enhanced. Não encerra os demais itens abertos de Character Selection.
+
+### Correção após comparação visual do usuário
+
+A primeira HUD foi reprovada pelo usuário: conservou a estrutura antiga com blocos grandes, ícones pretos em quadrados brancos e rodapé vertical, distante da referência detalhada. Essa captura confirma somente que a logo e o cabeçalho são desenhados; não constitui aceite visual.
+
+- [x] Substituir os blocos anteriores por painel arredondado com borda discreta, gradiente escuro, seleção arredondada em vermelho e badge por linha.
+- [x] Importar 15 ícones oficiais brancos da tag 3.0.1, preservando licença e origem, e remover as teclas brancas dos seletores.
+- [x] Representar floats e cores por sliders com limites reais e valor em campo próprio; preservar seletores por setas em cápsulas para demais opções. Nenhum limite é copiado do exemplo ilustrativo.
+- [x] Reduzir a logo, remover seu retângulo de fundo e reunir paginação, navegação, alteração, confirmação e retorno em uma faixa horizontal.
+- [x] Separar o layout em `CharacterMenuLayout`, compartilhado pelo renderer do jogo e por `scripts/Preview-CharacterHud.ps1`. Prévia gerada e inspecionada em `artifacts/character-hud-preview.png`; usa fonte do Windows e não representa captura do GTA.
+- [x] Build Release sem erros e 85 regressões aprovadas; persiste somente o aviso ambiental de ProjectData do VS Code.
+- [ ] Usuário: reinstalar DLL e assets, executar Reload(), comparar painel de aparência com a referência e conferir legibilidade, cantos/bordas e ícones sem quadrados brancos.
+- [ ] Usuário: verificar sliders nos valores mínimo/máximo, seletores em cápsulas, rodapé de uma linha e estabilidade de FPS com dez opções visíveis.
+
+As formas arredondadas e os gradientes são desenhados por primitivas nativas; os ícones PNG são sprites. Não há alteração de arquivos da imagem de referência nem substituição da logo aprovada. Tipografia e composição finais continuam dependentes do renderizador do Enhanced; as verificações locais não validam desempenho nem aparência no jogo.
+
+### Crash ao abrir F6 — diagnóstico e correção de texturas
+
+Usuário relatou fechamento do jogo ao abrir F6. Leitura dos logs da instalação `E:\SteamLibrary\steamapps\common\Grand Theft Auto V Enhanced`: `ScriptHookV.log`, 11:47:26, registra `FATAL: directx texture ... material-icons\add.png creation failed`. O SHVDN não registrou exceção gerenciada nessa execução. O cabeçalho do PNG original confirma escala de cinza de 1 bit, também presente em `tune.png`. A falha fatal ocorreu ao criar a textura de `add`, não ao executar sua ação no menu.
+
+- [x] Recodificar logo e 15 ícones para PNG RGBA8, sem alterar seu desenho ou transparência; todos os 16 cabeçalhos conferidos como bit depth 8/color type 6.
+- [x] Acrescentar `HudTextureFiles`: decodificar e rasterizar em RGBA antes de chamar CustomSprite. Usar caminho de cache baseado no conteúdo, reconstruir cache parcial e rejeitar imagens inválidas em código gerenciado. Não confiar em catch para recuperar falha fatal do ScriptHookV.
+- [x] Acrescentar seis regressões com o PNG exato que falhou: formato de saída, dimensões/transparência, caminho estável, reparo do cache, troca de conteúdo e rejeição de arquivo inválido. 91 verificações aprovadas em Validate-Startup com o SDK configurado.
+- [ ] Usuário: iniciar o jogo com DLL/assets corrigidos, abrir F6, percorrer a lista e abrir a criação; confirmar ausência de fechamento e ícones visíveis. A correção não é considerada validada ingame antes desse retorno.
+
+Os logs identificam precisamente a falha de criação da textura; os testes locais verificam a conversão, sem simular sucesso do DirectX no Enhanced.
+
+### Sliders ausentes e ícones recortados — retorno visual seguinte
+
+As capturas seguintes mostram o editor aberto e a direção visual aprovada, mas formas desaparecem nas linhas posteriores e no rodapé; ícones aparecem parcialmente. Ausência de crash nessa abertura não valida os demais componentes.
+
+- [x] Substituir a subdivisão livre de formas por uma pré-contagem do layout e tesselação com limite de 320 DRAW_RECT por frame. Todas as formas recebem bandas completas; não se corta o desenho ao alcançar o orçamento. O limite interno também impede ultrapassagem futura sem enviar chamadas excedentes ao jogo.
+- [x] Remover acumulação da borda clara sob preenchimento translúcido: o interior dos controles com borda agora é opaco, evitando círculos/campos esbranquiçados.
+- [x] Preparar texturas RGBA8 em canvas integral com dimensões em potência de dois, preservando a proporção no tamanho de desenho. Cache `rgba-pot-v2` evita reutilizar a representação anterior. Esta alteração elimina dimensões NPOT do caminho; o recorte no Enhanced ainda precisa ser observado após a correção, sem afirmar que sua causa foi provada localmente.
+- [x] Acrescentar regressão de ocupação completa do canvas não quadrado e testes de rasterização de todas as seleções em telas de 5, 9 e 10 sliders, cobrindo valores mínimo, intermediário e máximo, continuidade das bandas e orçamento. Piores contagens nessas três fixtures: 289, 307 e 252 retângulos; todos os controles são percorridos.
+- [x] Validate-Startup: 95 verificações aprovadas. Build-Plugin: Release aprovado. Evidências locais em `artifacts/hud-validation.log` e `artifacts/hud-build.log` (ignorados pelo Git). A validação gerenciada não prova o resultado das natives no Enhanced.
+- [ ] Usuário: atualizar a DLL e executar Reload(); selecionar “Tom de pele”, mover entre mínimo/meio/máximo e confirmar trilho, preenchimento e cursor presentes na linha selecionada.
+- [ ] Usuário: percorrer as 9 opções do editor e uma página de 10 opções; confirmar badges, seleção e rodapé inteiros, sem desaparecimento das linhas finais.
+- [ ] Usuário: verificar ícones completos de pessoa/rosto/setas e logo sem recortes após a criação do cache v2. Não é necessário apagar o cache antigo manualmente.
+
+### Acabamento dos contornos, ações e retorno do editor
+
+Usuário pediu cinco ajustes, sem sexto item: remover pontas nos contornos, diferenciar ícones destrutivos, badges arredondados semitransparentes, retorno de salvar/descartar somente com fade in e ícone compartilhado entre item/cor/textura.
+
+- [x] Eliminar recortes em faixas nas superfícies grandes usando contorno retangular regular; manter o orçamento nativo. Os badges deixam de usar retângulos sobrepostos.
+- [x] Compor cada badge em PNG RGBA8 de 256x256, com cantos suavizados, fundo de alfa 125–145 e borda discreta. Ícone e fundo são um único sprite; a transparência não depende de sobrepor um preenchimento opaco.
+- [x] Usar âmbar `#FFB454` somente no ícone de excluir, confirmar exclusão e descartar, inclusive na seleção; manter fundo e texto consistentes. Cancelar uma confirmação não é marcado como ação destrutiva.
+- [x] Centralizar associação de ícones por assunto, removendo prefixos de cor/textura/intensidade. Cabelo/cor/luzes usam tesoura; vestuário e calçado têm símbolos próprios. Importar três complementos oficiais com origem/licença documentadas e formato RGBA8 validado.
+- [x] Salvar pelo F6 usa chegada direta com restauração, colisão, validação e persistência existentes; não reinicia subida/descida cinematográfica. Criação confirmada também pula a nova descida. Descartar encerra a cena com fade in de 500 ms, sem adicionar fade out.
+- [x] Testes locais: 108 verificações aprovadas, incluindo retorno direto sem fade out, seleção/posição/controle preservados, transparência/cantos dos badges, cor destrutiva e associação dos ícones. Build Release aprovado. Prévia do layout regenerada/inspecionada; não constitui validação visual no Enhanced.
+- [ ] Usuário: atualizar DLL e assets, abrir F6 e conferir contornos sem pontas e badges arredondados semitransparentes.
+- [ ] Usuário: abrir confirmações de exclusão/descarte e conferir ícone âmbar, inclusive selecionado, sem alterar a cor dos botões de cancelar/continuar.
+- [ ] Usuário: comparar cabelo/cor/luzes e peças de roupa/calçado com suas texturas; confirmar mesmo ícone em cada família.
+Roteiro de retorno direto substituído pela revisão seguinte, que solicita descida animada do céu.
+
+### Sliders, identidade visual e descida animada — revisão vigente
+
+O usuário pediu logo maior, correção de seletores/rodapé, cursor circular, ausência de valor atual nos sliders, rótulos contextuais, ícone edit, variedade em todos os menus, cor de conclusão e retorno do céu ao personagem já alterado após salvar/descartar. Esta decisão substitui o retorno direto da revisão anterior.
+
+- [x] Renderizar `logo.png` a 270x120 unidades de layout, recortando sua grande área transparente apenas em cache `logo-crop-v3`. O PNG original permanece preservado.
+- [x] Compor seletor inteiro (borda, setas, valor), botões do rodapé e slider inteiro (trilho, preenchimento e cursor circular) como PNGs RGBA8 suavizados. Não dependem mais de sobrepor faixas de retângulos; valores de sliders são quantizados em 257 posições visuais reutilizáveis em cache.
+- [x] Remover todos os campos de valor atual dos sliders. Intensidade/cor não exibem limites numéricos genéricos; ascendência mostra Pai à esquerda e Mãe à direita, seguindo a ordem real dos IDs passada ao head blend. Largura do nariz/maxilar, abertura dos olhos e espessura do pescoço têm rótulos descritivos; demais traços não recebem extremos sem semântica segura.
+- [x] Conferir índices de traços pela [referência da native](https://github.com/citizenfx/natives/blob/master/PED/SetPedFaceFeature.md), sem tratar a documentação como validação do Enhanced. O índice 18 corresponde à covinha do queixo; corrigido seu rótulo anterior de largura. Abertura dos olhos usa Aberto/Fechado, nessa ordem.
+- [x] Importar 23 ícones adicionais, total de 41, com fonte/licença documentadas e RGBA8 conferido. Editar usa edit; acessórios, aparência, navegação, gerenciamento e roupas recebem símbolos variados. Item/cor/textura/intensidade preservam o mesmo ícone por assunto.
+- [x] Usar destaque verde-água para ações de conclusão (salvar/jogar), mantendo âmbar nos ícones destrutivos.
+- [x] Implementar retorno do céu ao salvar e descartar, incluindo descarte sem perfil ativo: preparar câmera alta, restaurar aparência/posição, aguardar colisão, descer em 3 segundos e liberar recursos/controle. Sem médico, não criar/persistir perfil. Sem nova subida ou fade out.
+- [x] Cobrir preparação assíncrona, restauração antes da descida, descarte com protagonista, limpeza em reload, cursores no início/meio/fim, cantos dos seletores, recorte da logo, textos de sliders e cor de conclusão. `Validate-Startup`: 123 verificações aprovadas. `Build-Plugin`: Release aprovado. Geradas e inspecionadas prévias Appearance, Heritage, Profile e Accessories pelo mesmo gerador dos controles do jogo.
+- [ ] Usuário: atualizar DLL e assets; conferir logo maior, ícones edit/acessórios variados, seletores e botões sem pontas.
+- [ ] Usuário: abrir ascendência e percorrer todos os sliders; confirmar cursor circular também selecionado, ausência do valor atual e rótulos Pai/Mãe nos dois blends. Conferir visualmente o sentido dos traços descritivos no Enhanced.
+- [ ] Usuário: selecionar Salvar/Jogar e conferir destaque verde-água; excluir/descartar continua com ícone âmbar.
+- [ ] Usuário: salvar uma edição e descartar outra; observar início no céu e descida até a aparência salva/restaurada, sem movimento preso nem câmera residual. Repetir descartando criação sem médico ativo e executar Reload durante a preparação/descida para verificar limpeza.
+
+Todas as verificações locais de animação usam backend simulado; não validam natives, streaming ou enquadramento no Enhanced. As prévias verificam os componentes PNG e medidas, não são capturas do jogo.

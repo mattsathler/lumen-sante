@@ -27,6 +27,8 @@
 
 ## Experiência e técnica
 
+- Limitação conhecida no encerramento de Character Selection em 13/12/2026: o pause vanilla ainda pode apresentar Michael, apesar da identidade própria nos menus do plugin. O aceite global da milestone não registra a substituição desse nome como implementada; investigação em [identidade do pause](../arquitetura/identidade-pause-e-dinheiro.md). Compras e telefone próprios continuam para etapas futuras, conforme decisão já registrada.
+
 - Definir peças, acessórios, roupas de plantão e casuais, prévia e aplicação do editor de roupas; validar os componentes de freemode no Enhanced.
 - Decidir se uniformes da equipe NPC e migração de outfits antigos entram no escopo.
 - Validar o visual e os controles do [criador próprio autorizado](../decisoes/criador-proprio.md) no GTA V Enhanced; roteiro em [criador próprio](../arquitetura/criador-proprio.md).

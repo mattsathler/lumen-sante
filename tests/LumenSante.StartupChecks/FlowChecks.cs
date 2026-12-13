@@ -83,8 +83,9 @@ internal static partial class Program
         world = new FakeWorld();
         using (var flow = new StartupFlow(world, Store("cancel"), () => provider, _ => { }))
         {
-            Start(flow); flow.Update(1600); flow.Update(1700); flow.Update(1800);
+            Start(flow); flow.Update(1600); flow.Update(1700); flow.Update(1800); flow.Update(1900); flow.Update(2000);
             Assert(provider.Opened == 1 && provider.Closed == 1 && world.Visible, "creation cancellation closes UI and reveals world");
+            Assert(world.SkyReturns == 1 && world.Descents == 1, "discarding initial creation descends from sky to unchanged protagonist");
             Assert(Store("cancel").LastCharacterId == null, "cancel does not commit selection");
         }
         provider = new FakeProvider(); world = new FakeWorld();
@@ -96,6 +97,28 @@ internal static partial class Program
             provider.Result = CharacterCreationStatus.Confirmed;
             flow.Update(1900); flow.Update(2000); flow.Update(2100);
             Assert(Store("create").LastCharacterId == "A" && provider.Closed == 1, "confirmed provider profile selected only after arrival");
+            Assert(world.SkyReturns == 1 && world.Descents == 1 && world.FadeIns == 1 && world.FadeOuts == 1, "created doctor receives one animated sky arrival without second fade out");
+        }
+        world = new FakeWorld(); provider = new FakeProvider();
+        var editedStore = Store("edited-return"); editedStore.SelectCharacter("A", Location(88));
+        bool restoredBeforeDescent = false;
+        provider.Current = "B";
+        world.OnDescend = () => restoredBeforeDescent = provider.Current == "A";
+        using (var flow = new StartupFlow(world, editedStore, () => provider, _ => { }, "A", true))
+        {
+            Start(flow); flow.Update(1600); flow.Update(1700);
+            Assert(flow.State == StartupFlow.Phase.Finished && world.Ascents == 0 && world.Descents == 1 && world.SkyReturns == 1 && world.FadeOuts == 0 && world.FadeIns == 1,
+                "saved or restored doctor descends from prepared sky view without another ascent or fade out");
+            Assert(restoredBeforeDescent, "doctor appearance is restored before sky descent starts");
+            Assert(world.Position.X == 88 && world.MovementReleases == 1 && editedStore.LastCharacterId == "A", "direct editor return preserves validated selection, position and movement");
+        }
+        world = new FakeWorld();
+        var originalStore = Store("discard-original");
+        using (var flow = new StartupFlow(world, originalStore, () => new FakeProvider(), _ => { }, string.Empty, true))
+        {
+            flow.Update(0); flow.Update(100); flow.Update(200);
+            Assert(flow.State == StartupFlow.Phase.Finished && world.SkyReturns == 1 && world.Descents == 1 && originalStore.LastCharacterId == null,
+                "discard without active doctor animates original character without creating a profile");
         }
     }
 }

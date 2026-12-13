@@ -32,6 +32,10 @@ internal static partial class Program
             DoctorWalletChecks();
             CharacterPreparation();
             MugshotStreaming();
+            HudTextures();
+            HudRendering();
+            HudBadgesAndIcons();
+            HudControls();
             Console.WriteLine(count + " checks passed. Fixtures: " + root);
             return 0;
         }

@@ -2,7 +2,7 @@
 
 Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atual implementa a abertura cinematográfica e o retorno ao personagem.
 
-A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) foi encerrada pelo usuário em 13/12/2026; [Character Selection](Docs/milestones/em-andamento/character-selection.md) está em implementação, com criador próprio preparado para validação no jogo.
+A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) e [Character Selection](Docs/milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026.
 
 ## Estrutura e build
 
@@ -31,7 +31,7 @@ Durante a investigação de Character Selection, **Ctrl+F9** grava um relatório
 1. Instale o SDK do .NET com suporte a projetos `net48` e o .NET Framework 4.8 Developer Pack.
 2. Coloque `ScriptHookVDotNet3.dll` da versão instalada do ScriptHookVDotNet Enhanced em `Dependencies/`.
 3. Execute `dotnet build src/LumenSante/LumenSante.csproj -c Release`.
-4. Copie `src/LumenSante/bin/Release/net48/LumenSante.dll` para a pasta `scripts` do GTA V Enhanced.
+4. Copie `src/LumenSante/bin/Release/net48/LumenSante.dll` para a pasta `scripts` do GTA V Enhanced. Copie também a pasta `LumenSante/assets` dessa mesma saída para `scripts/LumenSante/assets`, preservando os dados e logs existentes. Ela contém somente `logo.png` e os ícones/licença do Material Icons necessários à HUD.
 
 No jogo, instale versões compatíveis do Script Hook V e ScriptHookVDotNet Enhanced. Use a DLL de API e o runtime da mesma distribuição.
 
@@ -45,6 +45,8 @@ Build e verificações do coordenador:
 ```
 
 Se `dotnet` no PATH apontar para outro SDK, os scripts aceitam `-DotNet 'C:\Program Files\dotnet\dotnet.exe'`.
+
+`./scripts/Preview-CharacterHud.ps1` gera `artifacts/character-hud-preview.png`. Aceita `-View Appearance|Heritage|Profile|Accessories` e `-Output` para revisar as páginas. Os badges, seletores, botões e sliders usam os mesmos geradores de PNG suavizados do jogo. Rótulos e cabeçalhos usam Segoe UI na prévia e a fonte nativa no GTA. Os sliders não exibem valor atual; a ascendência mostra Pai/Mãe nas extremidades. A prévia não substitui a observação no Enhanced.
 
 Os perfis ficam em `scripts/LumenSante/characters.json`; seleção e posições ficam em `character-session.json`; carteiras por médico ficam em `doctor-wallets.json`. Faça backup da pasta `LumenSante` com o plugin descarregado. As gravações preservam a versão anterior em `.bak`; uma recuperação mantém o original inválido como `.invalid-<id>`. Se nenhuma cópia for válida, a escrita é bloqueada para preservar os arquivos. Logs: `characters.log` e `startup.log` na mesma pasta.
 

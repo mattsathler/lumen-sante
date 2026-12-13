@@ -1,5 +1,10 @@
 namespace LumenSante.Startup
 {
+    internal interface IEditorReturnWorld
+    {
+        void BeginReturnFromSky();
+        void FrameReturnFromSky();
+    }
     internal interface IStartupWorld
     {
         bool Ready { get; }

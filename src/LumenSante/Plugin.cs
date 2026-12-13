@@ -54,7 +54,7 @@ namespace LumenSante
             }
             characters.Update();
             string selection = characters.TakeSelectionRequest();
-            if (selection != null) pluginStart.Select(selection);
+            if (selection != null) pluginStart.Select(selection, characters.SelectionReturnsFromEditor);
             pluginStart.Update();
             storyBlips.Update(characters.ActiveId != null && characters.IsCurrent(characters.ActiveId));
             if (characters.ActiveId != null && !characters.IsOpen)

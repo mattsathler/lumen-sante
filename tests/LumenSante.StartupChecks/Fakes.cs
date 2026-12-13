@@ -20,7 +20,7 @@ internal static partial class Program
         public CharacterCreationStatus PollCreation(out string id) { id = "A"; return Result; }
         public void CloseCreation() { Closed++; if (CloseFailures-- > 0) throw new Exception("editor close failed"); }
     }
-    private sealed class FakeWorld : IStartupWorld
+    private sealed class FakeWorld : IStartupWorld, IEditorReturnWorld
     {
         public bool Ready { get; set; } = true;
         public bool Paused { get; set; }
@@ -35,15 +35,20 @@ internal static partial class Program
         internal bool ThrowOnMove, FinishDescent = true;
         internal int CleanupFailures;
         internal int Ascents, Descents, Cleanups, Notices, MovementReleases;
+        internal int FadeOuts, FadeIns;
+        internal int SkyReturns;
+        internal Action OnDescend;
+        public void BeginReturnFromSky() { SkyReturns++; }
+        public void FrameReturnFromSky() { }
         internal string LastNotice;
         internal CharacterLocation Position = Location(0);
         public CharacterLocation Capture() => Position.Copy();
         public void Ascend() { Ascents++; Switching = true; }
-        public void FadeOut() { Dark = true; }
-        public void FadeIn() { Dark = false; }
+        public void FadeOut() { FadeOuts++; Dark = true; }
+        public void FadeIn() { FadeIns++; Dark = false; }
         public void Move(CharacterLocation position) { if (ThrowOnMove) throw new Exception("move failed"); Position = position.Copy(); }
         public void RequestCollision(CharacterLocation position) { }
-        public void Descend() { Descents++; Switching = !FinishDescent; }
+        public void Descend() { OnDescend?.Invoke(); Descents++; Switching = !FinishDescent; }
         public void Cleanup(bool reveal)
         {
             Cleanups++;

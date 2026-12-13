@@ -35,11 +35,11 @@ namespace LumenSante.Startup
         internal void Update() => flow.Update(clock.ElapsedMilliseconds);
         internal bool CanOpenCharacterMenu => flow.State == StartupFlow.Phase.Finished;
         internal bool ForgetCharacter(string id) => store.ForgetCharacter(id);
-        internal void Select(string id)
+        internal void Select(string id, bool returnFromEditor = false)
         {
             if (!CanOpenCharacterMenu) return;
             flow.Dispose();
-            flow = new StartupFlow(new NativeStartupWorld(), store, () => CharacterServices.Provider, log, id);
+            flow = new StartupFlow(new NativeStartupWorld(returnFromEditor), store, () => CharacterServices.Provider, log, id, returnFromEditor);
         }
         public void Dispose()
         {

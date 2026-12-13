@@ -20,16 +20,19 @@ namespace LumenSante.Startup
         private long lastUpdate;
         private bool moved, fallback, creating, ownsTransition, canSave, disposed;
         private readonly string requestedId;
+        private bool directArrival;
+        private bool returnViewPrepared;
         internal Phase State { get; private set; }
 
         internal StartupFlow(IStartupWorld world, CharacterSessionStore store,
-            Func<ICharacterProvider> resolveProvider, Action<string> log, string requestedId = null)
+            Func<ICharacterProvider> resolveProvider, Action<string> log, string requestedId = null, bool returnFromEditor = false)
         {
             this.world = world;
             this.store = store;
             this.resolveProvider = resolveProvider;
             this.log = log;
             this.requestedId = requestedId;
+            directArrival = returnFromEditor;
         }
 
         internal void Update(long now)
@@ -45,6 +48,8 @@ namespace LumenSante.Startup
                     return;
                 }
                 lastUpdate = now;
+                if (returnViewPrepared && State != Phase.Finished && world is IEditorReturnWorld returnFrame)
+                    returnFrame.FrameReturnFromSky();
                 if (State == Phase.Finished)
                 {
                     if ((ownsTransition || creating) && cleanupAttempts < 4 && now >= nextCleanup)
@@ -64,13 +69,19 @@ namespace LumenSante.Startup
                 {
                     if (!world.Ready) { readySince = -1; return; }
                     if (readySince < 0) readySince = now;
-                    if (now - readySince < 1500) return;
+                    if (!directArrival && now - readySince < 1500) return;
                     origin = world.Capture();
                     handle = world.PlayerHandle;
                     provider = resolveProvider();
-                    characterId = requestedId ?? store.LastCharacterId;
+                    characterId = directArrival ? requestedId : requestedId ?? store.LastCharacterId;
                     if (string.IsNullOrWhiteSpace(characterId) || provider == null || !provider.Contains(characterId)) characterId = null;
                     ownsTransition = true;
+                    if (directArrival)
+                    {
+                        if (characterId != null) RestoreAndStream(now);
+                        else ReturnWithoutProfile(now);
+                        return;
+                    }
                     world.Ascend();
                     Enter(Phase.Ascending, now);
                     return;
@@ -116,12 +127,18 @@ namespace LumenSante.Startup
                         {
                             if (!provider.Contains(selected)) { Fail("Creator returned an invalid profile."); break; }
                             characterId = selected;
+                            directArrival = true;
                             CloseCreation();
                             RestoreAndStream(now);
                         }
-                        else if (result == CharacterCreationStatus.Cancelled || result == CharacterCreationStatus.Unavailable)
+                        else if (result == CharacterCreationStatus.Cancelled)
+                        {
+                            CloseCreation();
+                            ReturnWithoutProfile(now);
+                        }
+                        else if (result == CharacterCreationStatus.Unavailable)
                             FinishWithoutCharacter("Creation ended: " + result,
-                                result == CharacterCreationStatus.Cancelled ? "Lumen Santé: criação cancelada." : "Lumen Santé: criação de médico indisponível.");
+                                "Lumen Santé: criação de médico indisponível.");
                         // User-controlled editing has no timeout; the provider must provide cancel.
                         break;
                     case Phase.Preparing:
@@ -138,7 +155,7 @@ namespace LumenSante.Startup
                         }
                         else if (now - entered > 15000)
                         {
-                            CharacterLocation safe = provider.GetSafeLocation(characterId);
+                            CharacterLocation safe = characterId == null ? origin : provider.GetSafeLocation(characterId);
                             if (!fallback && safe != null && safe.IsValid)
                             {
                                 fallback = true;
@@ -153,14 +170,14 @@ namespace LumenSante.Startup
                     case Phase.Descending:
                         if (!world.Switching && world.Visible)
                         {
-                            if (!provider.IsCurrent(characterId)) { Fail("Active profile changed during arrival."); break; }
+                            if (characterId != null && !provider.IsCurrent(characterId)) { Fail("Active profile changed during arrival."); break; }
                             world.Cleanup(true);
                             world.ReleasePlayerMovement();
-                            if (!store.SelectCharacter(characterId, world.Capture()))
+                            if (characterId != null && !store.SelectCharacter(characterId, world.Capture()))
                             { Fail("Could not persist character selection."); break; }
                             ownsTransition = false;
                             moved = false;
-                            canSave = true;
+                            canSave = characterId != null;
                             nextSave = now + 5000;
                             Enter(Phase.Finished, now);
                         }
@@ -173,6 +190,7 @@ namespace LumenSante.Startup
 
         private void RestoreAndStream(long now)
         {
+            PrepareReturnView();
             if (provider is ICharacterPreparation preparation && !preparation.PrepareForRestore(characterId))
             {
                 if (State != Phase.Preparing) Enter(Phase.Preparing, now);
@@ -184,6 +202,26 @@ namespace LumenSante.Startup
             destination = store.GetLastPosition(characterId) ?? provider.GetSafeLocation(characterId);
             if (destination == null || !destination.IsValid) throw new InvalidOperationException("No valid return/safe location for character.");
             destination = destination.Copy();
+            moved = true;
+            world.Move(destination);
+            world.RequestCollision(destination);
+            Enter(Phase.Streaming, now);
+        }
+
+        private void PrepareReturnView()
+        {
+            if (!directArrival || returnViewPrepared) return;
+            if (world is IEditorReturnWorld returning) returning.BeginReturnFromSky();
+            returnViewPrepared = true;
+            log("Editor return: sky camera prepared before restoring appearance.");
+        }
+
+        private void ReturnWithoutProfile(long now)
+        {
+            directArrival = true;
+            characterId = null;
+            PrepareReturnView();
+            destination = origin.Copy();
             moved = true;
             world.Move(destination);
             world.RequestCollision(destination);

@@ -160,7 +160,7 @@ namespace LumenSante.Characters
                                 }
                                 appearance = null;
                                 originalPlayer = 0;
-                                Function.Call(Hash.DO_SCREEN_FADE_IN, 0);
+                                Function.Call(Hash.DO_SCREEN_FADE_IN, 500);
                             }
                         }
                     }

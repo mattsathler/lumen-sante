@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using GTA;
@@ -15,7 +15,7 @@ namespace LumenSante.Characters
         private enum Page { Closed, List, Profile, Editor, Heritage, Features, Appearance, Clothing, Props, Delete, Discard }
         private readonly CharacterProfileStore store;
         private readonly DoctorWalletStore wallets;
-        private readonly CharacterMenu menu = new CharacterMenu();
+        private readonly CharacterMenu menu;
         private readonly Action<string> log;
         private CharacterEditorScene scene;
         private CharacterProfile draft, picked;
@@ -26,6 +26,7 @@ namespace LumenSante.Characters
         private int editTransition;
         private DateTime editTransitionStarted;
         private bool editResetClothing;
+        internal bool SelectionReturnsFromEditor { get; private set; }
         internal bool IsOpen => page != Page.Closed;
         internal bool IsEditing => scene != null;
         internal string ActiveId => activeId;
@@ -38,6 +39,7 @@ namespace LumenSante.Characters
             log = message => { try { Directory.CreateDirectory(root); File.AppendAllText(Path.Combine(root, "characters.log"), DateTime.UtcNow.ToString("O") + " " + message + Environment.NewLine); } catch { } };
             store = new CharacterProfileStore(root, log);
             wallets = new DoctorWalletStore(root, log);
+            menu = new CharacterMenu(root, log);
         }
         public bool Contains(string id) => store.Find(id) != null;
         public bool PrepareForRestore(string id)
@@ -175,20 +177,31 @@ namespace LumenSante.Characters
         }
 
         private string Title() => page == Page.List ? "Seus médicos" : page == Page.Delete ? "Confirmar exclusão" :
-            page == Page.Discard ? "Descartar alterações?" : draft?.Name ?? picked?.Name ?? "Médicos";
+            page == Page.Discard ? "Descartar alterações?" : scene != null ?
+            (editResetClothing ? "Novo Médico" : "Editar Médico") : picked?.Name ?? "Médicos";
 
         private List<CharacterMenu.Row> Rows()
         {
             var rows = new List<CharacterMenu.Row>();
-            void Action(string name, System.Action action) => rows.Add(new CharacterMenu.Row { Label = name, Select = action });
+            void Action(string name, System.Action action) => rows.Add(new CharacterMenu.Row
+            {
+                Label = name, Select = action,
+                Destructive = name.StartsWith("Excluir") || name.StartsWith("Confirmar exclusão") || name.StartsWith("Descartar"),
+                Complete = name.StartsWith("Salvar") || name.StartsWith("Jogar"),
+                Icon = CharacterMenuIcons.Action(name)
+            });
             void Int(string name, int value, int minimum, int maximum, Action<int> set) => rows.Add(new CharacterMenu.Row
             {
                 Label = name, Value = value < 0 ? "Nenhum" : value.ToString(),
+                Icon = CharacterMenuIcons.Subject(name),
+                Slider = name.StartsWith("Cor") || name == "Luzes", Number = value, Minimum = minimum, Maximum = maximum,
                 Adjust = step => { set(Math.Max(minimum, Math.Min(maximum, value + step))); scene?.Changed(heritageChanged: page == Page.Heritage); }
             });
             void Float(string name, float value, float minimum, float maximum, Action<float> set) => rows.Add(new CharacterMenu.Row
             {
                 Label = name, Value = value.ToString("0.00"),
+                Slider = true, Number = value, Minimum = minimum, Maximum = maximum,
+                Icon = CharacterMenuIcons.Subject(name),
                 Adjust = step => { set((float)Math.Round(Math.Max(minimum, Math.Min(maximum, value + step * .05f)), 2)); scene?.Changed(heritageChanged: page == Page.Heritage); }
             });
             if (page == Page.List)
@@ -206,7 +219,7 @@ namespace LumenSante.Characters
                 Action("Jogar com este médico", () =>
                 {
                     if (startupCreation) { createdId = picked.Id; result = CharacterCreationStatus.Confirmed; }
-                    else { pendingSelection = picked.Id; Close(); }
+                    else { SelectionReturnsFromEditor = false; pendingSelection = picked.Id; Close(); }
                 });
                 Action("Editar personagem", () => Edit(picked, false));
                 Action("Excluir médico", () => Navigate(Page.Delete));
@@ -228,7 +241,7 @@ namespace LumenSante.Characters
             else if (page == Page.Discard)
             {
                 Action("Continuar editando", () => Navigate(Page.Editor));
-                Action("Descartar alterações", () => { result = CharacterCreationStatus.Cancelled; Close(); });
+                Action("Descartar alterações", Discard);
             }
             else if (page == Page.Editor)
             {
@@ -237,7 +250,7 @@ namespace LumenSante.Characters
                     Function.Call(Hash.DISPLAY_ONSCREEN_KEYBOARD, 1, "FMMC_KEY_TIP8", "", draft.Name, "", "", "", 32);
                     keyboard = true;
                 });
-                rows.Add(new CharacterMenu.Row { Label = "Modelo", Value = draft.Appearance.Female ? "Feminino" : "Masculino",
+                rows.Add(new CharacterMenu.Row { Label = "Modelo", Value = draft.Appearance.Female ? "Feminino" : "Masculino", Icon = "person",
                     Adjust = step => { draft.Appearance.Female = !draft.Appearance.Female; scene.Changed(true); } });
                 Action("Ascendência", () => Navigate(Page.Heritage));
                 Action("Traços faciais", () => Navigate(Page.Features));
@@ -260,7 +273,7 @@ namespace LumenSante.Characters
                 }
                 else if (page == Page.Features)
                 {
-                    string[] labels = { "Largura do nariz", "Altura do nariz", "Comprimento do nariz", "Perfil do nariz", "Ponta do nariz", "Desvio do nariz", "Altura das sobrancelhas", "Projeção das sobrancelhas", "Altura das maçãs", "Largura das maçãs", "Bochechas", "Abertura dos olhos", "Lábios", "Largura do maxilar", "Formato do maxilar", "Altura do queixo", "Projeção do queixo", "Largura do queixo", "Formato do queixo", "Pescoço" };
+                    string[] labels = { "Largura do nariz", "Altura do nariz", "Comprimento do nariz", "Perfil do nariz", "Ponta do nariz", "Desvio do nariz", "Altura das sobrancelhas", "Projeção das sobrancelhas", "Altura das maçãs", "Largura das maçãs", "Bochechas", "Abertura dos olhos", "Lábios", "Largura do maxilar", "Formato do maxilar", "Altura do queixo", "Projeção do queixo", "Covinha do queixo", "Formato do queixo", "Pescoço" };
                     for (int i = 0; i < labels.Length; i++) { int slot = i; Float(labels[i], a.Features[i], -1, 1, value => a.Features[slot] = value); }
                 }
                 else if (page == Page.Appearance)
@@ -305,6 +318,7 @@ namespace LumenSante.Characters
                 }
                 Action("Voltar", () => Navigate(Page.Editor));
             }
+            foreach (var row in rows) CharacterMenuIcons.SliderLabels(row);
             return rows;
         }
         private void Back()
@@ -320,7 +334,17 @@ namespace LumenSante.Characters
             if (!wallets.Ensure(draft.Id)) log("Wallet unavailable for " + draft.Id + ": " + wallets.Error);
             createdId = draft.Id;
             result = CharacterCreationStatus.Confirmed;
-            if (!startupCreation) { pendingSelection = draft.Id; Close(); }
+            if (!startupCreation) { SelectionReturnsFromEditor = true; pendingSelection = draft.Id; Close(); }
+        }
+        private void Discard()
+        {
+            result = CharacterCreationStatus.Cancelled;
+            if (!startupCreation)
+            {
+                SelectionReturnsFromEditor = true;
+                pendingSelection = activeId ?? string.Empty;
+            }
+            Close();
         }
         private void Close()
         {

@@ -9,5 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/LumenSante/LumenSante.csproj" />
     <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Drawing" />
   </ItemGroup>
 </Project>

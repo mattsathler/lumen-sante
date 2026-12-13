@@ -2,3 +2,4 @@
 **/obj/
 Dependencies/*.dll
 .dotnet-cli/
+artifacts/
