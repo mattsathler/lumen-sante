@@ -1,0 +1,4 @@
+**/bin/
+**/obj/
+Dependencies/*.dll
+.dotnet-cli/
