@@ -23,6 +23,7 @@ namespace LumenSante.Characters
         private string activeId, pendingSelection, createdId;
         private CharacterCreationStatus result;
         private bool startupCreation, keyboard;
+        private bool selectionRestoresCharacter = true;
         private int editTransition;
         private DateTime editTransitionStarted;
         private bool editResetClothing;
@@ -59,14 +60,25 @@ namespace LumenSante.Characters
         {
             var profile = store.Find(id);
             if (profile == null || !NativeCharacterAppearance.Prepare(profile.Appearance.Female)) return false;
-            Function.Call(Hash.SET_PLAYER_MODEL, Game.Player.Handle, NativeCharacterAppearance.Model(profile.Appearance.Female));
             var player = Game.Player.Character;
+            uint requestedModel = NativeCharacterAppearance.Model(profile.Appearance.Female);
+            bool modelAlreadyActive = player != null && player.Exists() &&
+                unchecked((uint)player.Model.Hash) == requestedModel;
+            if (!modelAlreadyActive)
+            {
+                log("Character restore: switching player model for " + id + ".");
+                Function.Call(Hash.SET_PLAYER_MODEL, Game.Player.Handle, requestedModel);
+                player = Game.Player.Character;
+            }
+            else log("Character restore: reusing current player model for " + id + ".");
             if (player == null || !player.Exists()) return false;
+            log("Character restore: applying appearance for " + id + ".");
             NativeCharacterAppearance.DefaultClothing(player.Handle, CharacterAppearance.Create(profile.Appearance.Female));
             NativeCharacterAppearance.Apply(player.Handle, profile.Appearance);
-            Function.Call(Hash.SET_MODEL_AS_NO_LONGER_NEEDED, NativeCharacterAppearance.Model(profile.Appearance.Female));
+            Function.Call(Hash.SET_MODEL_AS_NO_LONGER_NEEDED, requestedModel);
             if (!wallets.Ensure(id)) log("Wallet unavailable for " + id + ": " + wallets.Error);
             activeId = id;
+            log("Character restore: completed for " + id + ".");
             return true;
         }
         public bool IsCurrent(string id)
@@ -91,7 +103,14 @@ namespace LumenSante.Characters
         }
         public CharacterCreationStatus PollCreation(out string id) { id = createdId; return result; }
         public void CloseCreation() => Close();
-        internal string TakeSelectionRequest() { var id = pendingSelection; pendingSelection = null; return id; }
+        internal string TakeSelectionRequest(out bool returnsFromEditor, out bool restoreCharacter)
+        {
+            var id = pendingSelection;
+            returnsFromEditor = SelectionReturnsFromEditor;
+            restoreCharacter = selectionRestoresCharacter;
+            pendingSelection = null;
+            return id;
+        }
         internal void OpenManager()
         {
             if (IsOpen) return;
@@ -227,7 +246,7 @@ namespace LumenSante.Characters
                 Action("Jogar com este médico", () =>
                 {
                     if (startupCreation) { createdId = picked.Id; result = CharacterCreationStatus.Confirmed; }
-                    else { SelectionReturnsFromEditor = false; pendingSelection = picked.Id; Close(); }
+                    else { SelectionReturnsFromEditor = false; selectionRestoresCharacter = true; pendingSelection = picked.Id; Close(); }
                 });
                 bool canRecoverVehicle = picked.Id == activeId && CanRecoverVehicle != null && CanRecoverVehicle(picked.Id);
                 bool canRequestVehicle = picked.Id == activeId && CanRequestVehicleDelivery != null && CanRequestVehicleDelivery(picked.Id);
@@ -364,7 +383,7 @@ namespace LumenSante.Characters
             if (!wallets.Ensure(draft.Id)) log("Wallet unavailable for " + draft.Id + ": " + wallets.Error);
             createdId = draft.Id;
             result = CharacterCreationStatus.Confirmed;
-            if (!startupCreation) { SelectionReturnsFromEditor = true; pendingSelection = draft.Id; Close(); }
+            if (!startupCreation) { SelectionReturnsFromEditor = true; selectionRestoresCharacter = true; pendingSelection = draft.Id; Close(); }
         }
         private void Discard()
         {
@@ -372,6 +391,7 @@ namespace LumenSante.Characters
             if (!startupCreation)
             {
                 SelectionReturnsFromEditor = true;
+                selectionRestoresCharacter = false;
                 pendingSelection = activeId ?? string.Empty;
             }
             Close();

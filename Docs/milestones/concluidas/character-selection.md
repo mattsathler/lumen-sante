@@ -257,3 +257,9 @@ O usuário pediu logo maior, correção de seletores/rodapé, cursor circular, a
 - [ ] Usuário: salvar uma edição e descartar outra; observar início no céu e descida até a aparência salva/restaurada, sem movimento preso nem câmera residual. Repetir descartando criação sem médico ativo e executar Reload durante a preparação/descida para verificar limpeza.
 
 Todas as verificações locais de animação usam backend simulado; não validam natives, streaming ou enquadramento no Enhanced. As prévias verificam os componentes PNG e medidas, não são capturas do jogo.
+
+### Correção pós-aceite — congelamento ao descartar edição
+
+- O usuário relatou congelamento ao descartar uma edição. O `startup.log` Legacy parou em `Editor return: sky camera prepared before restoring appearance.`, antes do estado `Streaming`; o fluxo tentava reaplicar por `SET_PLAYER_MODEL` o médico que já estava ativo, embora a prévia de edição seja um ped separado.
+- O descarte agora marca que a aparência não precisa ser restaurada: se o médico ativo continua atual, o retorno mantém o ped e a posição de origem e executa apenas a descida cinematográfica. Salvar e trocar de médico continuam usando restauração completa.
+- Builds Legacy e Enhanced passaram, DLLs idênticas SHA-256 `A0A8F5545F27E0682E68077855A9F09AD3A7BB4B3E6CC1449A0D6FA7D17793DA`. GTA Legacy está aberto e a DLL instalada continua no hash anterior `D4EE8935423A6A3ADD4EC34664109EDF452ED70AE90684283A985C9FF91C2F91`; não foi substituída. Repetir descarte ingame com a nova DLL ainda está pendente.

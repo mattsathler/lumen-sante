@@ -105,8 +105,8 @@ namespace LumenSante
                 }
             }
             characters.Update();
-            string selection = characters.TakeSelectionRequest();
-            if (selection != null) pluginStart.Select(selection, characters.SelectionReturnsFromEditor);
+            string selection = characters.TakeSelectionRequest(out bool returnsFromEditor, out bool restoreCharacter);
+            if (selection != null) pluginStart.Select(selection, returnsFromEditor, restoreCharacter);
             pluginStart.Update();
             string vehicleOwner = characters.ActiveId;
             bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&

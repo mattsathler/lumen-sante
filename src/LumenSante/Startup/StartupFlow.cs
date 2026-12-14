@@ -21,11 +21,13 @@ namespace LumenSante.Startup
         private bool moved, fallback, creating, ownsTransition, canSave, disposed;
         private readonly string requestedId;
         private bool directArrival;
+        private readonly bool restoreCharacter;
         private bool returnViewPrepared;
         internal Phase State { get; private set; }
 
         internal StartupFlow(IStartupWorld world, CharacterSessionStore store,
-            Func<ICharacterProvider> resolveProvider, Action<string> log, string requestedId = null, bool returnFromEditor = false)
+            Func<ICharacterProvider> resolveProvider, Action<string> log, string requestedId = null,
+            bool returnFromEditor = false, bool restoreCharacter = true)
         {
             this.world = world;
             this.store = store;
@@ -33,6 +35,7 @@ namespace LumenSante.Startup
             this.log = log;
             this.requestedId = requestedId;
             directArrival = returnFromEditor;
+            this.restoreCharacter = restoreCharacter;
         }
 
         internal void Update(long now)
@@ -191,14 +194,32 @@ namespace LumenSante.Startup
         private void RestoreAndStream(long now)
         {
             PrepareReturnView();
+            if (directArrival && !restoreCharacter && provider != null && provider.IsCurrent(characterId))
+            {
+                // Discard keeps the live doctor untouched; only animate back to the position
+                // captured before editing. Replacing the same player model here is redundant
+                // and can stall the Legacy player switch path.
+                log("Editor return: discard keeps the current doctor and player model.");
+                destination = origin.Copy();
+                moved = true;
+                world.Move(destination);
+                world.RequestCollision(destination);
+                Enter(Phase.Streaming, now);
+                return;
+            }
+            log("Startup: preparing character model " + characterId + ".");
             if (provider is ICharacterPreparation preparation && !preparation.PrepareForRestore(characterId))
             {
                 if (State != Phase.Preparing) Enter(Phase.Preparing, now);
                 return;
             }
+            log("Startup: character model prepared " + characterId + ".");
+            log("Startup: restoring character " + characterId + ".");
             if (!provider.Restore(characterId)) throw new InvalidOperationException("Could not restore selected character.");
+            log("Startup: character restore returned " + characterId + ".");
             handle = world.PlayerHandle;
             if (!world.PlayerAlive || !provider.IsCurrent(characterId)) throw new InvalidOperationException("Restored character not active.");
+            log("Startup: character restored; preparing return position.");
             destination = store.GetLastPosition(characterId) ?? provider.GetSafeLocation(characterId);
             if (destination == null || !destination.IsValid) throw new InvalidOperationException("No valid return/safe location for character.");
             destination = destination.Copy();
