@@ -28,7 +28,25 @@ function Export-Mode([string]$Mode, [string]$FileName) {
     }
 }
 
+function Export-WallpaperOverlay([string]$FileName) {
+    $sourcePath = Join-Path $assets 'wallpaper.png'
+    if (-not (Test-Path -LiteralPath $sourcePath)) { throw "Wallpaper do usuário não encontrado: $sourcePath" }
+    $source = [Drawing.Bitmap]::new($sourcePath)
+    $bitmap = [Drawing.Bitmap]::new(360, 700, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    $graphics.CompositingMode = [Drawing.Drawing2D.CompositingMode]::SourceCopy
+    $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $graphics.DrawImage($source, [Drawing.Rectangle]::new(0, 0, 360, 700))
+    $graphics.Dispose()
+    $source.Dispose()
+
+    $bitmap.Save((Join-Path $assets $FileName), [Drawing.Imaging.ImageFormat]::Png)
+    $bitmap.Dispose()
+}
+
 Export-Mode 'home' 'home-apps.png'
 Export-Mode 'dock' 'dock.png'
 Export-Mode 'status' 'status-icons.png'
+Export-WallpaperOverlay 'wallpaper-home-overlay.png'
+Export-WallpaperOverlay 'wallpaper-app-overlay.png'
 Write-Output "Camadas de interface exportadas em 360 x 700: $assets"

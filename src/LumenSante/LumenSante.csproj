@@ -23,6 +23,14 @@
       <Link>LumenSante\assets\phone\wallpaper.png</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\assets\phone\wallpaper-home-overlay.png">
+      <Link>LumenSante\assets\phone\wallpaper-home-overlay.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\wallpaper-app-overlay.png">
+      <Link>LumenSante\assets\phone\wallpaper-app-overlay.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\assets\phone\cursor.png">
       <Link>LumenSante\assets\phone\cursor.png</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

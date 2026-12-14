@@ -8,7 +8,7 @@ Apresentar inicialmente somente a tela vertical navegável no canto inferior dir
 
 O projeto usa C#, .NET Framework 4.8, x64 e ScriptHookVDotNet Enhanced API v3. Não há navegador ou backend de texturas dinâmicas integrado. `Plugin.OnTick` já desabilita o controle de abertura do telefone vanilla enquanto há saldo de um médico ativo e o gerenciador está fechado. Isso é bloqueio de entrada, não comprovação de que scripts do jogo nunca abrirão o aparelho.
 
-A [decisão de interfaces próprias](../decisoes/carteira-e-interfaces-proprias.md) autoriza estudar um telefone independente. Desenhar sua moldura no HUD não implica substituir o objeto 3D na mão, suas animações ou todo o sistema de chamadas do modo história. Esses são trabalhos distintos.
+A [decisão de interfaces próprias](../decisoes/carteira-e-interfaces-proprias.md) autoriza estudar um telefone independente. Desenhar a tela no HUD não implica por si só substituir o objeto 3D na mão, suas animações ou todo o sistema de chamadas do modo história. Em 14/12/2026 o usuário também pediu explicitamente a pose nativa e o prop na mão enquanto a tela própria estiver aberta; isso é uma integração de runtime independente e não muda a tela 2D nem substitui o sistema completo de chamadas.
 
 ## Conclusão técnica
 
@@ -107,6 +107,8 @@ Só avançar com o backend web após demonstrar renderização real no Enhanced 
 **Experimento iniciado:** o usuário autorizou experimentar a recomendação de pré-renderização. `assets/phone/index.html` permite navegar por três páginas no navegador; `scripts/Export-PhoneArtwork.ps1` gera o papel de parede transparente a partir de CSS e um ponteiro PNG com Edge headless/System.Drawing. Os dois PNGs são distribuídos com o plugin; C# mantém texto, apps e hit testing. A captura ingame revelou composição de CustomSprite acima do texto/cursor nativos; a arte foi tornada transparente nas áreas de conteúdo e o cursor passou a ser o último sprite. Build Enhanced passou; composição ingame corrigida aguarda nova captura. Este experimento comprova exportação CSS para asset e integração compilada, não DOM/JS dentro do jogo.
 
 **Conclusão:** HTML/CSS é viável para desenvolver a interface, mas um navegador dentro do plugin ainda não é uma opção pronta para produzir a textura do celular no jogo. A maior lacuna é o caminho do quadro renderizado até a UI do GTA, e não a capacidade do navegador de exibir a página.
+
+**Atualização de implementação — 14/12/2026:** a tela existente foi separada em `PlayerPhoneScreen` (sessão/entrada) e `PlayerPhoneRenderer` (layout/apresentação). O renderizador migrou também os textos das páginas para sprites RGBA, removendo recortes que expunham o fundo nativo; HTML/CSS continua apenas na prévia e na exportação de artes.
 
 | Caminho | O que já oferece | Custo/risco para o Lumen Santé |
 |---|---|---|

@@ -4,7 +4,7 @@
 
 ## Objetivo
 
-Substituir a experiência do celular nativo, durante o uso do médico, por uma interface 2D própria sobre o jogo, mouse real e mundo em tempo real. A primeira entrega solicitada é somente a tela navegável, sem moldura/aparelho; não deve exigir OIV nem arquivos adicionais instalados no jogo. A milestone completa continua incluindo shell modular e o app Banco para consultar saldo e extrato da carteira existente de cada médico.
+Substituir a experiência do celular nativo, durante o uso do médico, por uma interface 2D própria sobre o jogo, mouse real e mundo em tempo real. A primeira entrega solicitada é somente a tela navegável, sem moldura/aparelho; não deve exigir OIV nem arquivos adicionais instalados no jogo. Por pedido posterior do usuário, enquanto essa tela estiver aberta o personagem também segura o prop nativo de telefone e usa a pose de leitura do GTA V. A milestone completa continua incluindo shell modular e o app Banco para consultar saldo e extrato da carteira existente de cada médico.
 
 Decisões: [veículo e celular do jogador](../../decisoes/veiculo-e-celular-do-jogador.md), [carteira própria](../../decisoes/carteira-e-interfaces-proprias.md) e [identidade das interfaces](../../produto/interface-e-ia.md).
 
@@ -25,6 +25,7 @@ Plano técnico: [integração e contrato modular dos apps](../../arquitetura/vei
 - **Fatia 1 — tela navegável (escopo atual):** renderizar uma interface vertical de telefone sem moldura, com status, home screen e grade; abrir/fechar pelo controle de telefone; navegar com mouse entre Perfil, Horário e Ajuda e voltar. Não pausar o mundo nem adicionar dependências de instalação. Esta fatia não declara Banco nem substituição completa de todos os caminhos vanilla como entregues.
 - **Futuras fatias da milestone:** ampliar o shell modular, incluir Banco com saldo/extrato e comprovar supressão completa das interfaces nativas conforme os critérios restantes abaixo.
 - Abrir/fechar um celular 2D pelo controle de telefone/configuração documentada, com identidade visual do projeto, tela inicial, navegação de voltar/início e área de conteúdo dos apps.
+- Enquanto o celular 2D estiver aberto, reproduzir no personagem a animação nativa de leitura do celular e mostrar o prop do jogo preso à mão direita; usar variantes feminina e de motorista/passageiro quando aplicável. Encerrar a animação e remover o prop ao fechar ou interromper a sessão.
 - A interface moderna deve ser legível e usável no mouse, com foco/seleção/estado de carregamento claros e alvos de clique consistentes. A composição deve funcionar nas resoluções e proporções suportadas; validar escala, área segura e correspondência entre desenho e hit testing.
 - O mundo continua em execução, com tempo, trânsito e NPCs ativos. Não abrir pause, definir time scale zero ou congelar o mundo para simular o telefone.
 - Capturar clique, movimento e rolagem necessários ao celular. Impedir que os mesmos eventos disparem, mirem ou rotacionem a câmera no jogo. Definir claramente os controles de gameplay conflitantes e devolver seus estados ao fechar.
@@ -55,15 +56,17 @@ Plano técnico: [integração e contrato modular dos apps](../../arquitetura/vei
 
 ## Fora do escopo
 
-Aparelho 3D obrigatório/animação de segurar, contatos/chamadas/mensagens, navegador web, câmera/galeria, GPS/app de veículos, compras de carros, loja de apps, downloads, integração com banco real, conta bancária separada, depósito/saque/transferência, juros/empréstimos e apps externos carregados por DLL. O contrato modular prepara expansão, sem antecipar esses produtos.
+Aparelho 3D como moldura/tela substituta, contatos/chamadas/mensagens, navegador web, câmera/galeria, GPS/app de veículos, compras de carros, loja de apps, downloads, integração com banco real, conta bancária separada, depósito/saque/transferência, juros/empréstimos e apps externos carregados por DLL. A animação e o prop nativo na mão foram adicionados ao escopo por pedido do usuário em 14/12/2026. O contrato modular prepara expansão, sem antecipar esses produtos.
 
 ## Checklist de implementação — Codex
 
 - [x] Inspecionar o host Enhanced, as entradas atuais, persistência da carteira e ciclo de personagens/transições.
-- [x] Implementar home screen navegável sem moldura com desenho nativo do jogo, status/grade, abertura pelo controle de telefone e navegação mouse em Perfil, Horário e Ajuda; sem assets novos ou dependência externa.
+- [x] Implementar home screen navegável sem moldura com desenho SHVDN/CustomSprite, assets PNG, status/grade, abertura pelo controle de telefone e navegação mouse em Perfil, Horário e Ajuda; sem navegador ou runtime externo.
 - [ ] Confirmar visualmente no Enhanced a tela, cursor, clique, hit testing e navegação; execução local não comprova comportamento ingame.
 - [ ] Concluir a substituição vanilla, a modularidade dos apps, o Banco e a carteira com extrato conforme os itens abaixo.
-- [x] Implementar a primeira entrega navegável usando desenho nativo SHVDN, sem navegador/CEF, assets novos ou runtime adicional. A renderização real no Enhanced permanece sujeita ao checklist ingame.
+- [x] Implementar a primeira entrega navegável usando SHVDN/CustomSprite e assets PNG empacotados, sem navegador/CEF ou runtime adicional. A renderização real no Enhanced permanece sujeita ao checklist ingame.
+- [x] Separar desenho/layout da sessão e da entrada em `PlayerPhoneRenderer`, centralizando coordenadas lógicas, sprites, texto, camadas e animações do telefone.
+- [x] Integrar animação de leitura do celular e prop base do GTA V ao estado aberto, com variantes de ped e assento, carregamento assíncrono e encerramento/liberação no fechamento ou interrupção; sem arquivos instalados adicionais.
 - [ ] Definir e implementar propriedade de foco/cursor, captura de entrada e limpeza idempotente, sem efeitos residuais sobre o jogo.
 - [ ] Implementar shell visual, tela inicial, voltar/início, fechamento e escalonamento/hit testing para resoluções suportadas.
 - [ ] Implementar supressão/restauração do telefone vanilla no contexto do médico, incluindo caminhos por scripts encontrados na prova.
@@ -85,6 +88,7 @@ Aparelho 3D obrigatório/animação de segurar, contatos/chamadas/mensagens, nav
 - [x] Build Release e regressões locais após a fatia da tela; confirmar que o pacote contém DLL do plugin e mantém a API como referência externa.
 - [x] Inspecionar as saídas de build: a tela não adiciona OIV, assets, runtime web ou outros arquivos obrigatórios de instalação.
 - [x] Revisar os estados e transições da tela no código; verificação visual e de mouse real dependem do Enhanced.
+- [x] Revisar o ciclo do prop/animação, os caminhos de erro/limpeza e o pacote sem arquivos de instalação extras; compilação não comprova pose, posicionamento do aparelho nem compatibilidade no Enhanced.
 - [x] Build Release com `scripts/Build-Plugin.ps1 -Edition Enhanced` e regressões com `scripts/Validate-Startup.ps1`; o pacote contém só os arquivos previstos pelo build existente e não distribui a DLL da API.
 - [ ] Verificar registro único, ordenação, instâncias, abrir/voltar/fechar e liberação de recursos/subscrições dos apps.
 - [ ] Verificar com o módulo de teste que um novo app acessa um serviço por contrato sem modificar shell ou Banco.
@@ -102,6 +106,7 @@ Aparelho 3D obrigatório/animação de segurar, contatos/chamadas/mensagens, nav
 
 - [ ] Com médico ativo e mundo em execução, abrir pelo controle de telefone: aparece a tela vertical sem moldura, com status e grade compacta, sem pause; clicar em Perfil e conferir o nome, abrir Horário e Ajuda, voltar a Início e fechar.
 - [ ] Repetir em resolução/proporção habitual e durante movimento de pedestres/trânsito; conferir cursor/hit testing e que o mundo continua rodando.
+- [ ] Abrir o celular a pé com médicos masculino e feminino: conferir o telefone na mão direita e a pose de leitura; fechar por Home/Escape e confirmar que pose e prop desaparecem. Repetir no banco do motorista e no passageiro.
 - [ ] Com médico ativo, abrir/fechar pelo controle documentado: aparecer somente o celular próprio, com mouse, sem telefone vanilla concorrente.
 - [ ] Observar trânsito/NPCs/tempo enquanto navega e rola o extrato: o mundo continua ativo, sem pause ou congelamento global.
 - [ ] Clicar e rolar o telefone: não atirar, mirar ou girar a câmera por vazamento do mesmo evento; ao fechar, recuperar controles e cursor anteriores.
@@ -116,7 +121,7 @@ Aparelho 3D obrigatório/animação de segurar, contatos/chamadas/mensagens, nav
 
 ## Critérios de aceite e conclusão
 
-O celular próprio substitui a experiência vanilla no contexto do médico, funciona com mouse e mantém o mundo em tempo real. Fecha e restaura foco/controles em todos os caminhos previstos. O shell aceita outro módulo por registro/contrato, e o Banco usa essa mesma arquitetura para mostrar saldo e extrato reais da carteira existente, sem duplicação de saldo, histórico fictício ou vazamento entre médicos.
+O celular próprio substitui a experiência vanilla no contexto do médico, funciona com mouse e mantém o mundo em tempo real. Durante o uso, o personagem apresenta a animação e o prop do telefone; fecha e restaura foco/controles e remove recursos em todos os caminhos previstos. O shell aceita outro módulo por registro/contrato, e o Banco usa essa mesma arquitetura para mostrar saldo e extrato reais da carteira existente, sem duplicação de saldo, histórico fictício ou vazamento entre médicos.
 
 Os checklists mapeiam UI/entrada, substituição, modularidade, integração financeira, persistência e recuperação. A tela sem moldura é a primeira fatia, não a milestone completa. Considerar a milestone implementada apenas com todo o trabalho/verificação do Codex concluído; concluir somente após confirmação ingame do usuário.
 
@@ -135,4 +140,12 @@ Os checklists mapeiam UI/entrada, substituição, modularidade, integração fin
 - 13/12/2026: tela inicial refinada com classes CSS de ícone reutilizáveis e gradientes glossy por app, dock inferior com atalhos de navegação, exports PNG transparentes por camada e transições de abrir/fechar apps no preview e no jogo. O pacote Enhanced inclui wallpaper, home, dock e cursor; sem OIV ou runtime de navegador. Build Enhanced passou; validação visual ingame desta atualização permanece pendente.
 - 13/12/2026: ao abrir um app, o dock desaparece e a tela mantém o controle inferior para voltar à Home; o dock reaparece com transição ao retornar. O botão de retorno interno agora usa o Material Icon `arrow_back`, tanto no preview quanto no jogo. Build Enhanced passou; conferir a navegação ingame continua pendente.
 - 13/12/2026: o bloco de boas-vindas da Home foi substituído por um widget glossy com hora grande e data local; a hora/data são desenhadas ao vivo em C# no jogo e no HTML do preview. Grade de apps deslocada para baixo com hit testing alinhado. PNG regenerado e build Enhanced passou; validar ingame ainda está pendente.
-- 14/12/2026: usuário trocou `assets/phone/wallpaper.png`; a tela agora usa esse arquivo diretamente no CSS do preview e no `CustomSprite` do jogo. A exportação CSS parou de escrever nesse nome, preservando a imagem. Ícones Wi-Fi e bateria Material são renderizados como uma camada PNG transparente no jogo; build Enhanced passou. Validar a composição ingame permanece pendente.
+- 14/12/2026: usuário trocou `assets/phone/wallpaper.png`; o preview usa a imagem diretamente e o exportador gera overlays transparentes específicos para Home/apps, sem alterar o original, abrindo áreas para o texto nativo aparecer sobre a camada de sprites. Ícones Wi-Fi e bateria Material são renderizados como camada PNG transparente. Build Enhanced passou; confirmar horário/data e demais textos ingame permanece pendente.
+- 14/12/2026: captura ingame mostrou faixas escuras atrás da hora/data da Home, causadas pelos recortes que expunham o fundo nativo e também atravessavam o cartão glossy. `scripts/Export-PhoneArtwork.ps1` agora preserva o wallpaper e o cartão inteiros; o horário de status e o widget da Home são texturas RGBA transparentes recarregadas quando o minuto muda. `scripts/Build-Plugin.ps1 -Edition Enhanced` passou; PNGs 360 × 700 conferidos, regiões do cartão preservadas, pacote sem OIV e `wallpaper.png` com o mesmo SHA-256. O único aviso do build foi a falha de escrita no cache ProjectData do VS Code fora do workspace. Teste visual no Enhanced continua pendente.
+- 14/12/2026: a apresentação do telefone foi migrada para `PlayerPhoneRenderer`; `PlayerPhoneScreen` mantém sessão, navegação e entrada, compartilhando o layout lógico para hit testing. O renderer compõe arte, textos dinâmicos, natives e cursor em C#, sem navegador/CEF. `scripts/Build-Plugin.ps1 -Edition Enhanced` passou; validação de navegação, escala e composição no Enhanced continua pendente.
+- 14/12/2026: o usuário relatou fundo azul escuro atrás dos textos. A causa restante eram recortes no overlay das páginas que expunham os retângulos nativos. Perfil, Horário e Ajuda agora usam camadas RGBA transparentes do renderizador, e os dois overlays preservam o wallpaper, exceto pelo indicador inferior. `scripts/Export-PhoneArtwork.ps1` e `scripts/Build-Plugin.ps1 -Edition Enhanced` passaram; conferi alfa opaco nas áreas das páginas, transparência só no indicador, wallpaper original inalterado e pacote sem OIV. Teste visual no Enhanced continua pendente.
+- 14/12/2026: para corrigir ícones achatados e aproximar a posição do telefone nativo, o layout passou a usar a proporção real de 360 × 700 na largura e a ancorar o aparelho a 4% da borda inferior. O hit testing compartilha o mesmo layout do desenho. Build Enhanced passou; confirmar aparência e clique no jogo continua pendente.
+- 14/12/2026: o usuário apontou fundo azul atrás do botão inferior. Era a última janela transparente dos overlays; ela foi removida, e o indicador passou a ser um sprite RGBA com sombra/tom de hover. `scripts/Export-PhoneArtwork.ps1` e `scripts/Build-Plugin.ps1 -Edition Enhanced` passaram; a conferência no jogo continua pendente.
+- 14/12/2026: o usuário autorizou adicionar a pose nativa do personagem com o telefone na mão enquanto a UI estiver ativa. `NativePlayerPhonePresentation` usa dicionários base de leitura, variantes por sexo/assento e `prop_amb_phone`, carrega os recursos de forma assíncrona e limpa animação/prop no fechamento e em interrupções; não adiciona OIV ou asset externo. Build local concluído; confirmar alinhamento visual e comportamento no Enhanced permanece pendente.
+- Build desta integração: `scripts/Build-Plugin.ps1 -Edition Enhanced` concluiu sem erros (um aviso do cache ProjectData do VS Code fora do workspace). Inspecionei `artifacts/Enhanced`: contém a DLL e os assets já existentes, sem `.oiv` nem novo asset. A animação, o encaixe do prop e as variantes continuam aguardando observação no Enhanced.
+- O usuário reportou crash do jogo ao fechar o celular. A limpeza do prop foi alterada para `Entity.Delete()` do SHVDN, e as etapas de parada da animação, remoção do prop e liberação dos dicionários/modelos agora deixam marcações em `LumenSante/startup.log`. O build Enhanced após a correção passou; a correção só pode ser confirmada repetindo o fechamento no jogo.

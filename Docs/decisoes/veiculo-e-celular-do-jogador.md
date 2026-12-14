@@ -23,7 +23,7 @@ A posição de spawn deve estar aproximadamente entre 70 e 190 m do médico, em 
 
 ## Celular, mouse e tempo real
 
-O formato aprovado é uma **interface 2D sobre o jogo**, não um aparelho 3D obrigatório na mão. O mundo continua rodando enquanto o mouse opera o celular. Abrir o telefone não usa o pause vanilla nem congela o mundo.
+O formato aprovado é uma **interface 2D sobre o jogo**, sem aparelho 3D como moldura/tela obrigatória. A pedido do usuário em 14/12/2026, enquanto essa interface estiver ativa o personagem também segura um prop nativo e toca a pose de leitura do GTA V; isso não substitui a interface 2D. O mundo continua rodando enquanto o mouse opera o celular. Abrir o telefone não usa o pause vanilla nem congela o mundo.
 
 A substituição deve cobrir a experiência do celular nativo no contexto do médico, não apenas remapear a tecla: entrada, tela, cursor, câmera e interações vanilla conflitantes devem ser interceptadas ou suprimidas. Fora da sessão do médico, devolver o comportamento anterior do jogo. Não desativar permanentemente scripts ou missões para conseguir essa substituição.
 
