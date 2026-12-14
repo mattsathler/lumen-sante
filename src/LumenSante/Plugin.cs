@@ -20,6 +20,7 @@ namespace LumenSante
         private bool pauseHeaderUnavailable;
         private readonly StoryBlipVisibility storyBlips = new StoryBlipVisibility();
         private readonly DoctorVehicleCoordinator vehicles;
+        private readonly PlayerPhoneScreen phone;
         private bool pauseHeaderLogged;
         private bool pauseHeaderAttemptLogged;
 
@@ -27,6 +28,8 @@ namespace LumenSante
         {
             Interval = 0;
             string dataDirectory = Path.Combine(BaseDirectory, "LumenSante");
+            phone = new PlayerPhoneScreen(Path.Combine(dataDirectory, "assets"),
+                Path.Combine(dataDirectory, "cache", "phone-icons"), message => LogRuntime(dataDirectory, message));
             var runtime = RuntimeEnvironmentInfo.CaptureCurrent(typeof(Script).Assembly.GetName().Version,
                 typeof(Plugin).Assembly.GetName().Version);
             LogRuntime(dataDirectory, "Runtime " + runtime.Describe());
@@ -112,6 +115,7 @@ namespace LumenSante
             bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&
                 pluginStart.CanOpenCharacterMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
                 Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead;
+            phone.Update(doctorActive && !characters.IsOpen, characters.ActiveName);
             CharacterLocation vehiclePlayerPosition = null;
             if (doctorActive)
             {
@@ -125,7 +129,7 @@ namespace LumenSante
                 // The native phone will be replaced by a doctor phone in a later step.
                 GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 0, 27, true);
                 GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 2, 27, true);
-                if (characters.ActiveBalance is int doctorBalance) DoctorWalletHud.Draw(doctorBalance);
+                if (!phone.IsOpen && characters.ActiveBalance is int doctorBalance) DoctorWalletHud.Draw(doctorBalance);
             }
             if (!Game.IsPaused) { pauseHeaderLogged = false; pauseHeaderAttemptLogged = false; }
             UpdatePauseHeader("tick");
@@ -135,6 +139,7 @@ namespace LumenSante
         {
             try { vehicles?.Dispose(); }
             catch (Exception error) { LogVehicle("Vehicle unload failed: " + error); }
+            phone.Dispose();
             storyBlips.Dispose();
             try { pluginStart.Dispose(); }
             finally

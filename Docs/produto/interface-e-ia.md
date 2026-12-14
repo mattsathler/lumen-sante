@@ -14,4 +14,4 @@ Preservar como acertos conceituais o navegador ingame para o hospital e HUDs nat
 
 Explorar conversas naturais por voz com pacientes, especialmente Gemini Live, mantendo sintomas na interação. Trata-se de direção desejada: viabilidade, arquitetura, custos, privacidade e fallback ainda não foram definidos. A integração não é dependência obrigatória da primeira implementação.
 
-O telefone próprio está planejado na [milestone player-cellphone](../milestones/planejadas/player-cellphone.md): interface 2D controlada pelo mouse, mundo ativo e apps modulares, começando pelo Banco com saldo e extrato da carteira do médico. É uma entrega futura; não confundir com o bloqueio atual do controle de abertura do telefone vanilla.
+O telefone próprio está em andamento na [milestone player-cellphone](../milestones/em-andamento/player-cellphone.md): interface 2D controlada pelo mouse, mundo ativo e apps modulares, iniciada pela tela sem moldura. O Banco com saldo e extrato da carteira do médico continua pendente; não confundir com o bloqueio atual do controle de abertura do telefone vanilla.

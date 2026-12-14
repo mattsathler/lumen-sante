@@ -1,8 +1,8 @@
 # Veículo e celular do jogador: plano de integração
 
-**Status:** integração de veículo entregue e aceita na milestone [player-vehicle](../milestones/concluidas/player-vehicle.md); celular permanece planejado em [player-cellphone](../milestones/planejadas/player-cellphone.md). **Decisão de produto:** [veículo e celular do jogador](../decisoes/veiculo-e-celular-do-jogador.md).
+**Status:** integração de veículo entregue e aceita na milestone [player-vehicle](../milestones/concluidas/player-vehicle.md); celular permanece planejado em [player-cellphone](../milestones/em-andamento/player-cellphone.md). **Decisão de produto:** [veículo e celular do jogador](../decisoes/veiculo-e-celular-do-jogador.md).
 
-O veículo foi implementado em `Persistence/DoctorVehicleStore`, `Runtime/DoctorVehicleCoordinator` e `Runtime/NativeDoctorVehicleRuntime`; os contratos são internos e a prova sem GTA está em `tests/LumenSante.StartupChecks/DoctorVehicleChecks.cs`. A parte de celular abaixo continua como referência, não como implementação.
+O veículo foi implementado em `Persistence/DoctorVehicleStore`, `Runtime/DoctorVehicleCoordinator` e `Runtime/NativeDoctorVehicleRuntime`; os contratos são internos e a prova sem GTA está em `tests/LumenSante.StartupChecks/DoctorVehicleChecks.cs`. A arquitetura do celular abaixo descreve o alvo completo; a primeira tela navegável sem moldura já começou separadamente.
 
 ## Limites dos módulos
 

@@ -1,10 +1,10 @@
 # Celular próprio: estudo de viabilidade
 
-**Data:** 13/12/2026. **Status:** estudo; tecnologia e implementação ainda não aprovadas. Nenhuma compatibilidade visual ingame foi comprovada nesta pesquisa.
+**Data:** 13/12/2026. **Status:** estudo atualizado para a primeira fatia sem moldura. Nenhuma compatibilidade visual ingame foi comprovada; o uso de desenho nativo SHVDN para a tela inicial já está em implementação.
 
 ## Objetivo e contexto
 
-Apresentar um celular com moldura no canto inferior direito, no espaço visual ocupado pelo telefone do GTA. Seus arquivos locais definiriam a tela inicial, aplicativos, temas e navegação: um “sistema operacional” simulado, sem precisar emular um sistema operacional real.
+Apresentar inicialmente somente a tela vertical navegável no canto inferior direito, sem moldura/aparelho. A interface pode crescer para apps e temas, sem precisar emular um sistema operacional real. A prioridade atual é evitar OIV e arquivos extras obrigatórios de instalação.
 
 O projeto usa C#, .NET Framework 4.8, x64 e ScriptHookVDotNet Enhanced API v3. Não há navegador ou backend de texturas dinâmicas integrado. `Plugin.OnTick` já desabilita o controle de abertura do telefone vanilla enquanto há saldo de um médico ativo e o gerenciador está fechado. Isso é bloqueio de entrada, não comprovação de que scripts do jogo nunca abrirão o aparelho.
 
@@ -14,7 +14,7 @@ A [decisão de interfaces próprias](../decisoes/carteira-e-interfaces-proprias.
 
 O conceito é viável como arquitetura. HTML/CSS/JS é uma opção adequada para interfaces flexíveis e aplicativos editáveis em arquivos, mas falta provar o componente mais difícil: transportar a imagem de um navegador para a renderização do Enhanced, com entrada, desempenho e descarregamento corretos.
 
-A opção de menor complexidade para o plugin atual é desenhar textos, retângulos e sprites pelo GTA/SHVDN, com JSON definindo aplicativos, temas e conteúdo. Ela atende um telefone simples, mas não executa HTML nem JS. Não devemos apresentar as duas opções como equivalentes em liberdade de criação.
+A opção de menor complexidade para o plugin atual é desenhar textos e retângulos pelo GTA/SHVDN; essa opção foi escolhida para a primeira tela navegável. Ela atende um telefone simples sem adicionar dependências ou assets, mas não executa HTML nem JS. Não devemos apresentar as duas opções como equivalentes em liberdade de criação.
 
 Recomendação: manter HTML/CSS/JS como candidato se executar aplicativos web for parte central do objetivo. Antes de construir aplicativos completos, realizar uma prova gráfica curta e isolada. Se a prioridade for entregar rapidamente contatos, mensagens e serviços médicos, começar com C# + JSON e aceitar suas limitações de layout.
 
@@ -101,6 +101,25 @@ Isto é uma sequência de investigação, não uma milestone de implementação.
 5. Medir tempo de frame com telefone fechado, aberto estático e animado, além de memória, latência e estabilidade. Comparar com o mesmo cenário sem o backend; fixar orçamento depois de obter a linha de base.
 
 Só avançar com o backend web após demonstrar renderização real no Enhanced e custo aceitável. Um mockup no navegador valida o design e a interação web, mas não esta integração. Testes ingame continuam pendentes e só podem ser marcados como concluídos após confirmação do usuário.
+
+## Parecer sobre HTML/CSS — pesquisa de 13/12/2026
+
+**Experimento iniciado:** o usuário autorizou experimentar a recomendação de pré-renderização. `assets/phone/index.html` permite navegar por três páginas no navegador; `scripts/Export-PhoneArtwork.ps1` gera o papel de parede transparente a partir de CSS e um ponteiro PNG com Edge headless/System.Drawing. Os dois PNGs são distribuídos com o plugin; C# mantém texto, apps e hit testing. A captura ingame revelou composição de CustomSprite acima do texto/cursor nativos; a arte foi tornada transparente nas áreas de conteúdo e o cursor passou a ser o último sprite. Build Enhanced passou; composição ingame corrigida aguarda nova captura. Este experimento comprova exportação CSS para asset e integração compilada, não DOM/JS dentro do jogo.
+
+**Conclusão:** HTML/CSS é viável para desenvolver a interface, mas um navegador dentro do plugin ainda não é uma opção pronta para produzir a textura do celular no jogo. A maior lacuna é o caminho do quadro renderizado até a UI do GTA, e não a capacidade do navegador de exibir a página.
+
+| Caminho | O que já oferece | Custo/risco para o Lumen Santé |
+|---|---|---|
+| CEF OffScreen | Pode rodar HTML/CSS/JS sem janela; `OnPaint` entrega buffer BGRA e `OnAcceleratedPaint` pode entregar handle compartilhado D3D11. CefSharp suporta .NET Framework 4.8 e x64. | A API atual do jogo não aceita esses buffers como textura dinâmica. O callback acelerado exige copiar o recurso para uma textura do cliente; seria necessária uma ponte D3D nativa compatível com o renderer do Enhanced. A distribuição completa do CefSharp adiciona cerca de 120 MB e inclui binários do Chromium, subprocesso, dados e recursos; pode ser copiada como pasta sem OIV, mas não é apenas a DLL do plugin. |
+| WebView2 | HTML/CSS/JS e composição visual; o Evergreen Runtime é compartilhado e vem no Windows 11, e está presente em grande parte das instalações Windows 10. | O runtime ainda precisa ser detectado e pode precisar de instalação. Composition Controller se integra a DirectComposition/visual tree; isso não fornece por si só uma textura para `CustomSprite`. `CapturePreviewAsync` gera uma captura em stream, não um fluxo de textura contínua. |
+| HTML/CSS pré-renderizado para PNG | CSS serve como fonte do layout; o plugin carrega as telas como assets via `CustomSprite`. Mouse, navegação, dados financeiros e texto dinâmico permanecem sob controle C#. | Não executa DOM/JS nem eventos CSS no jogo. Atualizações precisam regenerar imagens; dados dinâmicos continuam como elementos desenhados pelo plugin. |
+| Desenho atual SHVDN | Natives de texto/retângulo e `CustomSprite` já estão no projeto, sem navegador embarcado. | Mais trabalho manual para layout e interações do que HTML/CSS. |
+
+O `CustomSprite` do SHVDN carrega textura a partir de um caminho de arquivo (`CreateTexture(path)`) e mantém cache por caminho. Portanto, sobrescrever uma imagem no mesmo caminho não é uma API de atualização de pixels. Criar um PNG e uma textura com nome novo a cada frame evita o cache, mas tende a gerar I/O e acumular texturas; não é um plano aceitável para a tela em movimento.
+
+**Recomendação:** não adicionar CEF/WebView2 ao plugin ainda. Se HTML/CSS for desejado principalmente para compor telas, testar primeiro templates pré-renderizados para PNG, mantendo a lógica e hit testing em C#. Se for requisito executar HTML/CSS/JS ao vivo, fazer uma prova isolada com CEF OffScreen: HTML local, mouse, buffer BGRA e exibição contínua dentro do Enhanced por uma textura atualizável de verdade. O protótipo só passa se também comprovar unload/Reload, nenhum vazamento, custo de frame/memória aceitável e distribuição manual revisada. Não decidir pelo mock no navegador nem por janela sobreposta ao jogo.
+
+Fontes técnicas consultadas: [CefSharp](https://cefsharp.github.io/) e sua [documentação de OffScreen/OnPaint](https://github.com/cefsharp/CefSharp/blob/master/CefSharp.OffScreen/DefaultRenderHandler.cs); [redistribuição do CefSharp](https://github.com/cefsharp/CefSharp/wiki/Output-files-description-table-%28Redistribution%29); [CustomSprite do SHVDN](https://github.com/scripthookvdotnet/scripthookvdotnet/blob/main/source/scripting_v3/GTA.UI/CustomSprite.cs); [renderização WebView2 com composição](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/overview-features-apis); [distribuição do WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution).
 
 ## Decisões ainda abertas
 

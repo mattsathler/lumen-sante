@@ -1,4 +1,4 @@
-﻿# Carteira e interfaces próprias do médico
+# Carteira e interfaces próprias do médico
 
 **Data:** 13/12/2026. **Status:** decisão confirmada pelo usuário. Substitui [dinheiro do Michael](dinheiro-do-michael.md) como objetivo financeiro vigente.
 
@@ -15,6 +15,6 @@ O usuário determinou ocultar todos os blips externos durante o uso de um médic
 
 ## Planejamento do celular
 
-Em 13/12/2026, o usuário definiu a milestone [player-cellphone](../milestones/planejadas/player-cellphone.md): substituir o telefone vanilla durante a sessão do médico por uma interface 2D com mouse, mantendo o mundo ativo. O primeiro app consulta saldo e extrato da carteira existente; não haverá saldo bancário separado nem operações financeiras nessa entrega. O telefone próprio ainda não está implementado.
+Em 13/12/2026, o usuário definiu a milestone [player-cellphone](../milestones/em-andamento/player-cellphone.md): substituir o telefone vanilla durante a sessão do médico por uma interface 2D com mouse, mantendo o mundo ativo. A primeira fatia em andamento é a tela sem moldura; o Banco consulta saldo e extrato da carteira existente em uma fatia posterior. Não haverá saldo bancário separado nem operações financeiras nessa entrega.
 
 

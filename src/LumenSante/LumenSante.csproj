@@ -19,6 +19,26 @@
     <Reference Include="System.Drawing" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="..\..\assets\phone\wallpaper.png">
+      <Link>LumenSante\assets\phone\wallpaper.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\cursor.png">
+      <Link>LumenSante\assets\phone\cursor.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\home-apps.png">
+      <Link>LumenSante\assets\phone\home-apps.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\dock.png">
+      <Link>LumenSante\assets\phone\dock.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\status-icons.png">
+      <Link>LumenSante\assets\phone\status-icons.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\assets\logo.png">
       <Link>LumenSante\assets\logo.png</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

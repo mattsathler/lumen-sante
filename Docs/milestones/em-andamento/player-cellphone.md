@@ -1,10 +1,10 @@
 # Milestone 4 — player-cellphone
 
-**Status:** planejada; implementação não iniciada. **Definida pelo usuário:** 13/12/2026. **Ordem:** depois de [Legacy Version](../concluidas/legacy-version.md), inserida após [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8; preservar as edições qualificadas em [Legacy Version](../concluidas/legacy-version.md).
+**Status:** em andamento — primeira fatia: tela navegável sem moldura. **Definida pelo usuário:** 13/12/2026; início da implementação em 13/12/2026. **Ordem:** depois de [Legacy Version](../concluidas/legacy-version.md), inserida após [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8; preservar as edições qualificadas em [Legacy Version](../concluidas/legacy-version.md).
 
 ## Objetivo
 
-Substituir a experiência do celular nativo, durante o uso do médico, por um celular próprio moderno: interface 2D sobre o jogo, mouse real e mundo em tempo real. Entregar um shell com aplicativos modulares e o primeiro app funcional, Banco, para consultar saldo e extrato da carteira já existente de cada médico.
+Substituir a experiência do celular nativo, durante o uso do médico, por uma interface 2D própria sobre o jogo, mouse real e mundo em tempo real. A primeira entrega solicitada é somente a tela navegável, sem moldura/aparelho; não deve exigir OIV nem arquivos adicionais instalados no jogo. A milestone completa continua incluindo shell modular e o app Banco para consultar saldo e extrato da carteira existente de cada médico.
 
 Decisões: [veículo e celular do jogador](../../decisoes/veiculo-e-celular-do-jogador.md), [carteira própria](../../decisoes/carteira-e-interfaces-proprias.md) e [identidade das interfaces](../../produto/interface-e-ia.md).
 
@@ -22,6 +22,8 @@ Plano técnico: [integração e contrato modular dos apps](../../arquitetura/vei
 
 ### Celular próprio e tempo real
 
+- **Fatia 1 — tela navegável (escopo atual):** renderizar uma interface vertical de telefone sem moldura, com status, home screen e grade; abrir/fechar pelo controle de telefone; navegar com mouse entre Perfil, Horário e Ajuda e voltar. Não pausar o mundo nem adicionar dependências de instalação. Esta fatia não declara Banco nem substituição completa de todos os caminhos vanilla como entregues.
+- **Futuras fatias da milestone:** ampliar o shell modular, incluir Banco com saldo/extrato e comprovar supressão completa das interfaces nativas conforme os critérios restantes abaixo.
 - Abrir/fechar um celular 2D pelo controle de telefone/configuração documentada, com identidade visual do projeto, tela inicial, navegação de voltar/início e área de conteúdo dos apps.
 - A interface moderna deve ser legível e usável no mouse, com foco/seleção/estado de carregamento claros e alvos de clique consistentes. A composição deve funcionar nas resoluções e proporções suportadas; validar escala, área segura e correspondência entre desenho e hit testing.
 - O mundo continua em execução, com tempo, trânsito e NPCs ativos. Não abrir pause, definir time scale zero ou congelar o mundo para simular o telefone.
@@ -57,8 +59,11 @@ Aparelho 3D obrigatório/animação de segurar, contatos/chamadas/mensagens, nav
 
 ## Checklist de implementação — Codex
 
-- [ ] Inspecionar o host Enhanced, as entradas atuais, persistência da carteira e ciclo de personagens/transições.
-- [ ] Implementar uma prova executável de UI 2D e mouse dentro do GTA sem pause; registrar renderizador/dependências escolhidos, instalação e limitações. Não considerar o produto entregue com essa prova isolada.
+- [x] Inspecionar o host Enhanced, as entradas atuais, persistência da carteira e ciclo de personagens/transições.
+- [x] Implementar home screen navegável sem moldura com desenho nativo do jogo, status/grade, abertura pelo controle de telefone e navegação mouse em Perfil, Horário e Ajuda; sem assets novos ou dependência externa.
+- [ ] Confirmar visualmente no Enhanced a tela, cursor, clique, hit testing e navegação; execução local não comprova comportamento ingame.
+- [ ] Concluir a substituição vanilla, a modularidade dos apps, o Banco e a carteira com extrato conforme os itens abaixo.
+- [x] Implementar a primeira entrega navegável usando desenho nativo SHVDN, sem navegador/CEF, assets novos ou runtime adicional. A renderização real no Enhanced permanece sujeita ao checklist ingame.
 - [ ] Definir e implementar propriedade de foco/cursor, captura de entrada e limpeza idempotente, sem efeitos residuais sobre o jogo.
 - [ ] Implementar shell visual, tela inicial, voltar/início, fechamento e escalonamento/hit testing para resoluções suportadas.
 - [ ] Implementar supressão/restauração do telefone vanilla no contexto do médico, incluindo caminhos por scripts encontrados na prova.
@@ -77,11 +82,14 @@ Aparelho 3D obrigatório/animação de segurar, contatos/chamadas/mensagens, nav
 
 ## Checklist de validação local — Codex
 
-- [ ] Build Release e regressões com `scripts/Build-Plugin.ps1` e `scripts/Validate-Startup.ps1`, com o SDK configurado e sem distribuir a DLL da API.
+- [x] Build Release e regressões locais após a fatia da tela; confirmar que o pacote contém DLL do plugin e mantém a API como referência externa.
+- [x] Inspecionar as saídas de build: a tela não adiciona OIV, assets, runtime web ou outros arquivos obrigatórios de instalação.
+- [x] Revisar os estados e transições da tela no código; verificação visual e de mouse real dependem do Enhanced.
+- [x] Build Release com `scripts/Build-Plugin.ps1 -Edition Enhanced` e regressões com `scripts/Validate-Startup.ps1`; o pacote contém só os arquivos previstos pelo build existente e não distribui a DLL da API.
 - [ ] Verificar registro único, ordenação, instâncias, abrir/voltar/fechar e liberação de recursos/subscrições dos apps.
 - [ ] Verificar com o módulo de teste que um novo app acessa um serviço por contrato sem modificar shell ou Banco.
 - [ ] Verificar erro de app/renderizador e entradas indisponíveis sem vazamento de foco nem bloqueio do plugin.
-- [ ] Verificar hit testing/escala, clique único, rolagem, limites de lista e cancelamento de entrada em backends controlados; isso não prova o cursor real no GTA.
+- [ ] Verificar hit testing/escala e clique único na tela; isso não prova o cursor real no GTA.
 - [ ] Verificar fechamento/invalidação por seleção/exclusão e rejeição de respostas atrasadas de outro médico.
 - [ ] Verificar migração da carteira atual preservando saldos, abertura única e ausência de histórico fictício.
 - [ ] Verificar crédito/débito com saldo/lançamento no mesmo commit, repetição de comando, erro de gravação, negativos e overflow.
@@ -92,6 +100,8 @@ Aparelho 3D obrigatório/animação de segurar, contatos/chamadas/mensagens, nav
 
 ## Checklist ingame — usuário
 
+- [ ] Com médico ativo e mundo em execução, abrir pelo controle de telefone: aparece a tela vertical sem moldura, com status e grade compacta, sem pause; clicar em Perfil e conferir o nome, abrir Horário e Ajuda, voltar a Início e fechar.
+- [ ] Repetir em resolução/proporção habitual e durante movimento de pedestres/trânsito; conferir cursor/hit testing e que o mundo continua rodando.
 - [ ] Com médico ativo, abrir/fechar pelo controle documentado: aparecer somente o celular próprio, com mouse, sem telefone vanilla concorrente.
 - [ ] Observar trânsito/NPCs/tempo enquanto navega e rola o extrato: o mundo continua ativo, sem pause ou congelamento global.
 - [ ] Clicar e rolar o telefone: não atirar, mirar ou girar a câmera por vazamento do mesmo evento; ao fechar, recuperar controles e cursor anteriores.
@@ -108,9 +118,21 @@ Aparelho 3D obrigatório/animação de segurar, contatos/chamadas/mensagens, nav
 
 O celular próprio substitui a experiência vanilla no contexto do médico, funciona com mouse e mantém o mundo em tempo real. Fecha e restaura foco/controles em todos os caminhos previstos. O shell aceita outro módulo por registro/contrato, e o Banco usa essa mesma arquitetura para mostrar saldo e extrato reais da carteira existente, sem duplicação de saldo, histórico fictício ou vazamento entre médicos.
 
-Os checklists mapeiam UI/entrada, substituição, modularidade, integração financeira, persistência e recuperação. Considerar implementada apenas com todo o trabalho/verificação do Codex concluído; concluir a milestone somente após confirmação ingame do usuário. Um mock de celular, prova isolada de mouse ou simples bloqueio da tecla vanilla não cumpre os critérios.
+Os checklists mapeiam UI/entrada, substituição, modularidade, integração financeira, persistência e recuperação. A tela sem moldura é a primeira fatia, não a milestone completa. Considerar a milestone implementada apenas com todo o trabalho/verificação do Codex concluído; concluir somente após confirmação ingame do usuário.
 
 ## Registro e decisões restantes
 
+- Experimento HTML/CSS autorizado pelo usuário: prévia navegável em `assets/phone/index.html`, exportador `scripts/Export-PhoneArtwork.ps1` e papel de parede CSS exportado em 360 × 700 integrado ao `PlayerPhoneScreen`. Apenas a arte estática usa CSS no jogo; status, apps, dados e mouse continuam em C#. O pacote agora inclui `LumenSante/assets/phone/wallpaper.png`, sem OIV nem runtime web. Exportação inspecionada visualmente, build Enhanced passou e 159 regressões passaram (aviso de cache MSBuild fora do workspace). Validar ingame que o wallpaper aparece atrás do texto/ícones, com clique correspondente e sem mudança de foco; captura anterior não comprova esta composição. Ingame permanece pendente.
+- Captura do usuário revelou que CustomSprite é composto acima do cursor e do texto nativo. O PNG de wallpaper agora preserva transparência nos espaços de conteúdo; um ponteiro PNG é desenhado por último na camada de sprites. Rebuild Enhanced passou; usuário deve confirmar texto e cursor sobre a imagem no jogo.
+
 - 13/12/2026: documentação criada por solicitação do usuário. Confirmadas interface 2D sem pause e consulta de saldo/extrato da carteira existente. Não há implementação ou teste desta milestone.
+- 13/12/2026: usuário direcionou o início pela tela navegável sem moldura. Primeira fatia desenhada via natives do jogo/SHVDN, sem novos arquivos de instalação; teste ingame segue pendente.
+- Captura ingame enviada pelo usuário mostrou a tela e o nome do médico corretamente, mas também revelou uma escala excessiva: o painel ocupava quase toda a imagem. A geometria foi reduzida proporcionalmente e o build Enhanced foi refeito; cursor, hit testing, navegação e escala corrigida aguardam nova validação do usuário.
+- Usuário forneceu referência visual de home screen com papel de parede escuro, status e ícones. A tela foi remodelada com status, ícones dos assets já existentes e rotas funcionais de Perfil, Horário e Ajuda; Banco e apps futuros não são exibidos como prontos. A atualização usa somente assets já inclusos no pacote atual.
+- Estudo de HTML/CSS registrado em [celular-proprio-viabilidade](../../arquitetura/celular-proprio-viabilidade.md): possível, mas o backend completo para textura ao vivo não está comprovado. Nenhum runtime web foi adicionado; uma prova CEF isolada só vale a pena se HTML/CSS/JS ao vivo for requisito sobre templates pré-renderizados.
+- Evidências locais da primeira fatia: build Release concluído; `Validate-Startup.ps1` concluiu com 159 verificações. A primeira tentativa de regressão encontrou o fake de veículo e a versão da fixture desatualizados; o harness foi alinhado ao contrato atual. O build emitiu apenas avisos do cache do VS Code bloqueado fora do workspace. Nenhum arquivo `.oiv`, navegador, runtime web ou asset novo foi adicionado.
 - Renderizador, dependências, método de cursor e interceptação vanilla serão decisões técnicas fundamentadas pela prova no Enhanced. Layout específico do aparelho/Banco deve ser preparado para revisão visual; não há marca bancária nem motor de UI aprovados por inferência.
+- 13/12/2026: tela inicial refinada com classes CSS de ícone reutilizáveis e gradientes glossy por app, dock inferior com atalhos de navegação, exports PNG transparentes por camada e transições de abrir/fechar apps no preview e no jogo. O pacote Enhanced inclui wallpaper, home, dock e cursor; sem OIV ou runtime de navegador. Build Enhanced passou; validação visual ingame desta atualização permanece pendente.
+- 13/12/2026: ao abrir um app, o dock desaparece e a tela mantém o controle inferior para voltar à Home; o dock reaparece com transição ao retornar. O botão de retorno interno agora usa o Material Icon `arrow_back`, tanto no preview quanto no jogo. Build Enhanced passou; conferir a navegação ingame continua pendente.
+- 13/12/2026: o bloco de boas-vindas da Home foi substituído por um widget glossy com hora grande e data local; a hora/data são desenhadas ao vivo em C# no jogo e no HTML do preview. Grade de apps deslocada para baixo com hit testing alinhado. PNG regenerado e build Enhanced passou; validar ingame ainda está pendente.
+- 14/12/2026: usuário trocou `assets/phone/wallpaper.png`; a tela agora usa esse arquivo diretamente no CSS do preview e no `CustomSprite` do jogo. A exportação CSS parou de escrever nesse nome, preservando a imagem. Ícones Wi-Fi e bateria Material são renderizados como uma camada PNG transparente no jogo; build Enhanced passou. Validar a composição ingame permanece pendente.
