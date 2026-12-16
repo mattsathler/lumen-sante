@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using GTA;
 using GTA.Native;
 using LumenSante.Characters;
@@ -6,6 +8,33 @@ namespace LumenSante.Runtime
 {
     internal static class NativeCharacterAppearance
     {
+        private static string mpClothesDirectory;
+
+        internal static void ConfigureHairCatalog(string scriptBaseDirectory, System.Action<string> log)
+        {
+            mpClothesDirectory = FindMpClothesDirectory(scriptBaseDirectory);
+            if (mpClothesDirectory == null) log?.Invoke("Hair catalog: mpclothes folder not found; using native drawable checks.");
+            else log?.Invoke("Hair catalog: reading installed models from " + mpClothesDirectory + ".");
+        }
+
+        private static string FindMpClothesDirectory(string startDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(startDirectory)) return null;
+            DirectoryInfo current;
+            try { current = new DirectoryInfo(Path.GetFullPath(startDirectory)); }
+            catch { return null; }
+
+            while (current != null)
+            {
+                string modsPack = Path.Combine(current.FullName, "mods", "update", "x64", "dlcpacks", "mpclothes");
+                if (Directory.Exists(modsPack)) return modsPack;
+                string basePack = Path.Combine(current.FullName, "update", "x64", "dlcpacks", "mpclothes");
+                if (Directory.Exists(basePack)) return basePack;
+                current = current.Parent;
+            }
+            return null;
+        }
+
         internal static uint Model(bool female) => Function.Call<uint>(Hash.GET_HASH_KEY, female ? "mp_f_freemode_01" : "mp_m_freemode_01");
         internal static bool Prepare(bool female)
         {
@@ -28,6 +57,47 @@ namespace LumenSante.Runtime
                 value.Textures[i] = Function.Call<int>(Hash.GET_PED_TEXTURE_VARIATION, ped, i);
             }
         }
+        internal static int[] GetValidHairDrawables(int ped, bool female, System.Action<string> log = null)
+        {
+            int count = Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, 2);
+            var drawables = new List<int>(count > 0 ? count : 0);
+
+            bool catalogAvailable = MpClothesHairCatalog.TryRead(
+                mpClothesDirectory, female, out int mpClothesCapacity,
+                out HashSet<int> mpClothesHair, out string catalogDetails);
+            if (catalogAvailable && mpClothesCapacity > 0 && count >= mpClothesCapacity)
+            {
+                int addonStart = count - mpClothesCapacity;
+                for (int drawable = 0; drawable < addonStart; drawable++)
+                    if (IsValidHairDrawable(ped, drawable)) drawables.Add(drawable);
+
+                var orderedHair = new List<int>(mpClothesHair);
+                orderedHair.Sort();
+                foreach (int localDrawable in orderedHair)
+                {
+                    int drawable = addonStart + localDrawable;
+                    if (localDrawable >= 0 && localDrawable < mpClothesCapacity && drawable < count)
+                        drawables.Add(drawable);
+                }
+                log?.Invoke("Hair catalog: " + catalogDetails + "; mapped mpclothes range " + addonStart + "-" + (count - 1) + ".");
+                return drawables.ToArray();
+            }
+
+            if (mpClothesDirectory != null && !catalogAvailable)
+                log?.Invoke("Hair catalog unavailable: " + catalogDetails + "; using native drawable checks for all slots.");
+            else if (catalogAvailable && count < mpClothesCapacity)
+                log?.Invoke("Hair catalog capacity " + mpClothesCapacity + " exceeds reported drawable count " + count + "; using native drawable checks for all slots.");
+
+            for (int drawable = 0; drawable < count; drawable++)
+                if (IsValidHairDrawable(ped, drawable)) drawables.Add(drawable);
+            return drawables.ToArray();
+        }
+
+        private static bool IsValidHairDrawable(int ped, int drawable) =>
+            drawable >= 0 &&
+            Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, 2, drawable) > 0 &&
+            Function.Call<bool>(Hash.IS_PED_COMPONENT_VARIATION_VALID, ped, 2, drawable, 0);
+
         internal static void Apply(int ped, CharacterAppearance value, bool rebuildHeadBlend = true)
         {
             if (rebuildHeadBlend)
@@ -50,8 +120,13 @@ namespace LumenSante.Runtime
                 Function.Call(Hash.SET_PED_COMPONENT_VARIATION, ped, i, drawable, texture, 0);
             }
             int hair = value.Hair;
-            if (hair >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, 2)) hair = 0;
-            Function.Call(Hash.SET_PED_COMPONENT_VARIATION, ped, 2, hair, 0, 0);
+            int hairCount = Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, 2);
+            if (hair < 0 || hair >= hairCount || !IsValidHairDrawable(ped, hair))
+            {
+                int[] validHair = GetValidHairDrawables(ped, value.Female);
+                hair = validHair.Length == 0 ? -1 : validHair[0];
+            }
+            if (hair >= 0) Function.Call(Hash.SET_PED_COMPONENT_VARIATION, ped, 2, hair, 0, 0);
             Function.Call(Hash.SET_PED_HAIR_TINT, ped, value.HairColor, value.HairHighlight);
             Function.Call(Hash.SET_HEAD_BLEND_EYE_COLOR, ped, value.EyeColor);
             foreach (int i in new[] { 0, 1, 2, 6, 7 })

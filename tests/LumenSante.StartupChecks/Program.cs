@@ -31,6 +31,7 @@ internal static partial class Program
             AuditRegressions();
             CharacterProfiles();
             DoctorWalletChecks();
+            PhoneAppChecks();
             DoctorVehicleChecks();
             CharacterPreparation();
             MugshotStreaming();

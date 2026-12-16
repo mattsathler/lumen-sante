@@ -4,6 +4,7 @@ using System.IO;
 using GTA;
 using GTA.Native;
 using GTA.UI;
+using LumenSante.Apps;
 using LumenSante.Interface;
 using LumenSante.Persistence;
 using LumenSante.Runtime;
@@ -19,8 +20,12 @@ namespace LumenSante.Characters
         private readonly Action<string> log;
         private CharacterEditorScene scene;
         private CharacterProfile draft, picked;
+        private int[] hairOptions = Array.Empty<int>();
         private Page page;
         private string activeId, pendingSelection, createdId;
+        private string cachedPhoneWalletId;
+        private WalletReadSnapshot cachedPhoneWalletSource;
+        private PhoneWalletSnapshot cachedPhoneWallet;
         private CharacterCreationStatus result;
         private bool startupCreation, keyboard;
         private bool selectionRestoresCharacter = true;
@@ -32,8 +37,40 @@ namespace LumenSante.Characters
         internal bool IsEditing => scene != null || editTransition != 0;
         internal string ActiveId => activeId;
         internal string ActiveName => activeId == null ? null : store.Find(activeId)?.Name;
+        internal DateTime? ActiveCreatedUtc => store.CreatedUtc(activeId);
         internal bool ContainsProfile(string id) => store.Find(id) != null;
         internal int? ActiveBalance => activeId != null && wallets.TryGet(activeId, out int balance) ? balance : (int?)null;
+        internal PhoneWalletSnapshot ActivePhoneWallet
+        {
+            get
+            {
+                if (activeId == null) return PhoneWalletSnapshot.Unavailable("Carteira do médico indisponível.");
+                WalletReadSnapshot snapshot = wallets.ReadSnapshot(activeId);
+                if (string.Equals(cachedPhoneWalletId, activeId, StringComparison.Ordinal) &&
+                    ReferenceEquals(cachedPhoneWalletSource, snapshot)) return cachedPhoneWallet;
+                if (!snapshot.Available)
+                {
+                    cachedPhoneWalletId = activeId;
+                    cachedPhoneWalletSource = snapshot;
+                    cachedPhoneWallet = PhoneWalletSnapshot.Unavailable(snapshot.Error);
+                    return cachedPhoneWallet;
+                }
+                var entries = new List<PhoneWalletEntry>(snapshot.Entries.Count);
+                foreach (var entry in snapshot.Entries)
+                    entries.Add(new PhoneWalletEntry
+                    {
+                        Id = entry.Id,
+                        Sequence = entry.Sequence,
+                        TimestampUtc = entry.TimestampUtc,
+                        Amount = entry.Amount,
+                        Description = entry.Description
+                    });
+                cachedPhoneWalletId = activeId;
+                cachedPhoneWalletSource = snapshot;
+                cachedPhoneWallet = PhoneWalletSnapshot.Create(snapshot.Balance, entries);
+                return cachedPhoneWallet;
+            }
+        }
         internal Func<string, bool> ForgetSession { get; set; }
         internal Func<string, bool> CanRecoverVehicle { get; set; }
         internal Func<string, bool> CanRequestVehicleDelivery { get; set; }
@@ -46,6 +83,7 @@ namespace LumenSante.Characters
         internal CharacterProvider(string root)
         {
             log = message => { try { Directory.CreateDirectory(root); File.AppendAllText(Path.Combine(root, "characters.log"), DateTime.UtcNow.ToString("O") + " " + message + Environment.NewLine); } catch { } };
+            NativeCharacterAppearance.ConfigureHairCatalog(Path.GetDirectoryName(root), log);
             store = new CharacterProfileStore(root, log);
             wallets = new DoctorWalletStore(root, log);
             menu = new CharacterMenu(root, log);
@@ -120,7 +158,27 @@ namespace LumenSante.Characters
         private void Navigate(Page next)
         {
             page = next; menu.Reset();
+            if (next == Page.Appearance) PrepareHairOptions();
             scene?.FocusFace(next == Page.Heritage || next == Page.Features || next == Page.Appearance);
+        }
+
+        private void PrepareHairOptions()
+        {
+            hairOptions = scene == null ? Array.Empty<int>() : NativeCharacterAppearance.GetValidHairDrawables(
+                scene.PedHandle, draft.Appearance.Female, log);
+            int reportedCount = scene == null ? 0 : Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, scene.PedHandle, 2);
+            log("Hair drawable filter: " + hairOptions.Length + " candidate(s) out of " + reportedCount + " reported drawable(s).");
+            if (hairOptions.Length == 0)
+            {
+                log("Hair drawable filter found no valid hair candidates for preview ped " + (scene?.PedHandle ?? 0) + ".");
+                return;
+            }
+
+            if (Array.IndexOf(hairOptions, draft.Appearance.Hair) >= 0) return;
+            int previous = draft.Appearance.Hair;
+            draft.Appearance.Hair = hairOptions[0];
+            scene?.Changed();
+            log("Hair drawable filter replaced unavailable drawable " + previous + " with " + draft.Appearance.Hair + ".");
         }
         private void Edit(CharacterProfile profile, bool resetClothing)
         {
@@ -327,7 +385,20 @@ namespace LumenSante.Characters
                 }
                 else if (page == Page.Appearance)
                 {
-                    Int("Cabelo", a.Hair, 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, 2) - 1), value => a.Hair = value);
+                    rows.Add(new CharacterMenu.Row
+                    {
+                        Label = "Cabelo",
+                        Value = hairOptions.Length == 0 ? "Nenhum disponível" : a.Hair.ToString(),
+                        Icon = CharacterMenuIcons.Subject("Cabelo"),
+                        Adjust = hairOptions.Length < 2 ? null : step =>
+                        {
+                            int index = Array.IndexOf(hairOptions, a.Hair);
+                            if (index < 0) index = 0;
+                            index = (index + step % hairOptions.Length + hairOptions.Length) % hairOptions.Length;
+                            a.Hair = hairOptions[index];
+                            scene?.Changed();
+                        }
+                    });
                     int colors = Function.Call<int>(Hash.GET_NUM_PED_HAIR_TINTS) - 1;
                     Int("Cor do cabelo", a.HairColor, 0, colors, value => a.HairColor = value);
                     Int("Luzes", a.HairHighlight, 0, colors, value => a.HairHighlight = value);

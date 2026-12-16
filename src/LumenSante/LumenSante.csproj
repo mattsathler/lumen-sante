@@ -19,6 +19,34 @@
     <Reference Include="System.Drawing" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="..\..\assets\phone\wallpaper.png">
+      <Link>LumenSante\assets\phone\wallpaper.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\wallpaper-home-overlay.png">
+      <Link>LumenSante\assets\phone\wallpaper-home-overlay.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\wallpaper-app-overlay.png">
+      <Link>LumenSante\assets\phone\wallpaper-app-overlay.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\cursor.png">
+      <Link>LumenSante\assets\phone\cursor.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\status-icons.png">
+      <Link>LumenSante\assets\phone\status-icons.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\mazebank.png">
+      <Link>LumenSante\assets\phone\mazebank.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\mazebank_header.png">
+      <Link>LumenSante\assets\phone\mazebank_header.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\assets\logo.png">
       <Link>LumenSante\assets\logo.png</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

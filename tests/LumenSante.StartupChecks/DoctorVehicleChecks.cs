@@ -34,7 +34,9 @@ internal static partial class Program
         }
         public bool TryFindInitialSpot(CharacterLocation near, out CharacterLocation location, out string error)
         { location = SpotFails ? null : InitialPoint.Copy(); error = SpotFails ? "blocked" : null; return location != null; }
-        public bool TryFindRecoverySpot(out CharacterLocation location, out string error)
+        public bool TryFindRestoreSpot(CharacterLocation saved, CharacterLocation player, out CharacterLocation location, out string error)
+        { location = RecoverySpotFails ? null : RecoveryPoint.Copy(); error = RecoverySpotFails ? "Ponto ocupado." : null; return location != null; }
+        public bool TryFindDeliverySpot(CharacterLocation near, out CharacterLocation location, out string error)
         { location = RecoverySpotFails ? null : RecoveryPoint.Copy(); error = RecoverySpotFails ? "Ponto ocupado." : null; return location != null; }
         public bool IsNear(CharacterLocation point, CharacterLocation reference, float distance)
         {
@@ -59,8 +61,12 @@ internal static partial class Program
         }
         public bool EnsureBlip(DoctorVehicleRecord record, bool entityLoaded, string label) { BlipCount++; return true; }
         public void ClearBlip() { ClearBlipCount++; }
-        public void UpdateRecoveryStreaming() { FocusUpdates++; }
-        public void CancelRecoveryStreaming() { FocusCancels++; }
+        public bool TryStartDelivery(DoctorVehicleRecord record, CharacterLocation target, out string error)
+        { FocusUpdates++; error = null; return true; }
+        public bool UpdateDelivery(CharacterLocation target, out bool arrived, out string error)
+        { arrived = true; error = null; return false; }
+        public void CancelDelivery() { FocusCancels++; }
+        public string VehicleDisplayName(string modelName) => modelName;
         public int CurrentPlayerVehicleToken() => PlayerToken;
         public object CaptureDiagnostics(DoctorVehicleRecord record, string label) => new Dictionary<string, object>
         { ["EntityFound"] = Entities.ContainsKey(record.OwnershipToken), ["Label"] = label };
@@ -127,26 +133,27 @@ internal static partial class Program
         Assert(reloaded.FindByOwner(bia).State == DoctorVehicleStates.Destroyed && coordinator.CanRecover(bia),
             "destroyed owned entity is persisted as recoverable");
         runtime.RecoverySpotFails = true;
-        Assert(!coordinator.TryRecover(bia, "Bia") && runtime.Entities.ContainsKey(222) && runtime.DeleteCount == 0,
+        Assert(!coordinator.TryRecover(bia, "Bia", player) && runtime.Entities.ContainsKey(222) && runtime.DeleteCount == 0,
             "blocked fixed recovery area refuses without deleting the previous owned entity");
         runtime.RecoverySpotFails = false;
-        Assert(coordinator.TryRecover(bia, "Bia") && runtime.SpawnCount == 2 && runtime.DeleteCount == 1 &&
+        Assert(coordinator.TryRecover(bia, "Bia", player) && runtime.SpawnCount == 2 && runtime.DeleteCount == 1 &&
             reloaded.FindByOwner(bia).Id == biaCar.Id && reloaded.FindByOwner(bia).State == DoctorVehicleStates.Available &&
             reloaded.FindByOwner(bia).EngineHealth == 1000f && !coordinator.CanRecover(bia),
             "free recovery reuses the same vehicle identity, repairs it and cannot be repeated as a duplicate");
+        coordinator.Update(bia, "Bia", player);
 
         runtime.Destroyed = false;
         bool simulatedLoss = coordinator.SimulateLoss(bia, "Bia");
         Assert(simulatedLoss && runtime.DeleteCount == 2 &&
             reloaded.FindByOwner(bia).State == DoctorVehicleStates.Lost && coordinator.CanRecover(bia),
             "diagnostic loss safely removes only the unoccupied token-owned entity and retains its record");
-        Assert(coordinator.TryRecover(bia, "Bia") && runtime.SpawnCount == 3 && runtime.DeleteCount == 2 &&
+        Assert(coordinator.TryRecover(bia, "Bia", player) && runtime.SpawnCount == 3 && runtime.DeleteCount == 2 &&
             reloaded.FindByOwner(bia).State == DoctorVehicleStates.Available,
             "simulated loss completes through the normal free recovery flow");
 
         runtime.SetDestroyed(reloaded.FindByOwner(bia), occupied: true);
         coordinator.Update(bia, "Bia", player);
-        Assert(!coordinator.TryRecover(bia, "Bia") && runtime.Entities.ContainsKey(222) && runtime.DeleteCount == 2,
+        Assert(!coordinator.TryRecover(bia, "Bia", player) && runtime.Entities.ContainsKey(222) && runtime.DeleteCount == 2,
             "occupied owned entity blocks recovery without deletion");
         Assert(coordinator.RetireOwner(bia) && reloaded.FindByOwner(bia) == null &&
             reloaded.All().Any(x => x.Id == biaCar.Id && x.State == DoctorVehicleStates.Retired),
@@ -175,7 +182,7 @@ internal static partial class Program
             retryRuntime.Entities.Count == 0,
             "missing safe initial parking spot leaves the durable grant pending without creating an entity");
         retryRuntime.SpotFails = false;
-        retry.TryRecover(retryOwner, "Retry"); // F6 retry path for a reservation that exhausted its spot attempts.
+        retry.TryRecover(retryOwner, "Retry", player); // F6 retry path for a reservation that exhausted its spot attempts.
         retry.Update(retryOwner, "Retry", player);
         Assert(retryStore.FindByOwner(retryOwner)?.State == DoctorVehicleStates.Reserved && retryRuntime.SpawnCount == 0 &&
             retryRuntime.Entities.Count == 0,
@@ -190,7 +197,7 @@ internal static partial class Program
         var ownershipCoordinator = new DoctorVehicleCoordinator(ownershipStore, ownershipRuntime, logs.Add, ownershipNotices.Add);
         ownershipCoordinator.Update(ownershipOwner, "Ownership", player);
         Assert(ownershipStore.FindByOwner(ownershipOwner)?.State == DoctorVehicleStates.Reserved &&
-            ownershipRuntime.SpawnCount == 0 && !ownershipCoordinator.TryRecover(ownershipOwner, "Ownership"),
+            ownershipRuntime.SpawnCount == 0 && !ownershipCoordinator.TryRecover(ownershipOwner, "Ownership", player),
             "ownership registration failure blocks unsafe spawn and reports retry unavailable");
         ownershipRuntime.OwnershipReady = true;
         ownershipCoordinator.Update(ownershipOwner, "Ownership", player);
@@ -221,7 +228,7 @@ internal static partial class Program
             Directory.GetFiles(directory, "*.invalid-*").Length == 1,
             "corrupt vehicle file recovers the last valid backup and preserves the invalid original");
 
-        const string future = "{\"Version\":2,\"Vehicles\":[]}";
+        const string future = "{\"Version\":3,\"Vehicles\":[]}";
         File.WriteAllText(path, future);
         var protectedStore = new DoctorVehicleStore(directory, logs.Add);
         Assert(!protectedStore.Writable && !protectedStore.TryReserveInitial(Guid.NewGuid().ToString("N"), 444, out _) &&

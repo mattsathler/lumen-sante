@@ -4,7 +4,7 @@ Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atu
 
 A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) e [Character Selection](Docs/milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026.
 
-[player-vehicle](Docs/milestones/concluidas/player-vehicle.md) e [Legacy Version](Docs/milestones/concluidas/legacy-version.md) foram encerradas por aceite do usuário em 13/12/2026; o [estudo de compatibilidade](Docs/arquitetura/legacy-version-viabilidade.md) registra a matriz Legacy/Enhanced validada. A próxima milestone é [player-cellphone](Docs/milestones/planejadas/player-cellphone.md), com celular próprio 2D, mouse, apps modulares e Banco para consultar a carteira atual.
+[player-vehicle](Docs/milestones/concluidas/player-vehicle.md), [Legacy Version](Docs/milestones/concluidas/legacy-version.md) e [player-cellphone](Docs/milestones/concluidas/player-cellphone.md) foram concluídas por aceite do usuário. O celular substitui o telefone durante a sessão do médico e inclui o Maze Bank; o [estudo de compatibilidade](Docs/arquitetura/legacy-version-viabilidade.md) registra a matriz Legacy/Enhanced validada.
 
 ## Estrutura e build
 

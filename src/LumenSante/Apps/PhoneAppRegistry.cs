@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace LumenSante.Apps
+{
+    internal sealed class PhoneAppRegistration
+    {
+        internal string Id { get; }
+        internal string Name { get; }
+        internal Func<IPhoneApp> Create { get; }
+
+        internal PhoneAppRegistration(string id, string name, Func<IPhoneApp> create)
+        {
+            Id = id;
+            Name = name;
+            Create = create;
+        }
+    }
+
+    internal sealed class PhoneAppRegistry
+    {
+        private readonly List<PhoneAppRegistration> apps = new List<PhoneAppRegistration>();
+
+        internal PhoneAppRegistry()
+        {
+            Register(new PhoneAppRegistration(MazeBank.MazeBankApp.AppId, MazeBank.MazeBankApp.AppName,
+                () => new MazeBank.MazeBankApp()));
+        }
+
+        internal IReadOnlyList<PhoneAppRegistration> Apps => apps.AsReadOnly();
+
+        internal void Register(PhoneAppRegistration registration)
+        {
+            if (registration == null || string.IsNullOrWhiteSpace(registration.Id) ||
+                string.IsNullOrWhiteSpace(registration.Name) || registration.Create == null)
+                throw new ArgumentException("A phone app registration requires an ID, name and factory.", nameof(registration));
+            if (apps.Any(app => string.Equals(app.Id, registration.Id, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("A phone app with ID '" + registration.Id + "' is already registered.");
+            apps.Add(registration);
+        }
+
+        internal IPhoneApp Create(string id)
+        {
+            var registration = apps.FirstOrDefault(app => string.Equals(app.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (registration == null) throw new KeyNotFoundException("Phone app is not registered: " + id);
+            var instance = registration.Create();
+            if (instance == null) throw new InvalidOperationException("Phone app factory returned no instance: " + id);
+            if (!string.Equals(instance.Id, registration.Id, StringComparison.Ordinal) ||
+                !string.Equals(instance.Name, registration.Name, StringComparison.Ordinal))
+            {
+                instance.Dispose();
+                throw new InvalidOperationException("Phone app instance does not match its registration: " + id);
+            }
+            return instance;
+        }
+    }
+}

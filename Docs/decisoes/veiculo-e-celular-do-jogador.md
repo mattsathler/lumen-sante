@@ -1,11 +1,11 @@
 # Veículo inicial, celular próprio e aplicativo bancário
 
-**Data:** 13/12/2026. **Status:** direção confirmada pelo usuário; `player-vehicle` concluída por aceite do usuário e `player-cellphone` planejada.
+**Data:** 13/12/2026. **Status:** direção confirmada pelo usuário; `player-vehicle` concluída em 13/12/2026 e `player-cellphone` concluída por aceite após validação ingame em 15/12/2026.
 
 ## Ordem e decisões confirmadas
 
 1. [Milestone 3 — player-vehicle](../milestones/concluidas/player-vehicle.md): carro inicial Blista, livre para uso, persistente e marcado no mapa. Preparar propriedade de vários veículos para compras futuras, sem implementar compras agora.
-2. [Milestone 4 — player-cellphone](../milestones/planejadas/player-cellphone.md): substituir o celular vanilla durante a sessão do médico por uma interface própria moderna, 2D, controlada pelo mouse e sem pausar o mundo. Apps modulares; primeiro app: Banco.
+2. [Milestone 4 — player-cellphone](../milestones/concluidas/player-cellphone.md): substituir o celular vanilla durante a sessão do médico por uma interface 2D própria, controlada pelo mouse e sem pausar o mundo. A entrega concluída inclui o app Maze Bank para consulta da carteira.
 
 Os bens e os dados permanecem vinculados ao ID estável de cada médico, conforme [residência e carro por médico](residencia-e-carro-por-medico.md). Não se cria um cadastro paralelo de jogadores nem se alteram veículos, contas ou progresso dos protagonistas.
 
@@ -23,7 +23,7 @@ A posição de spawn deve estar aproximadamente entre 70 e 190 m do médico, em 
 
 ## Celular, mouse e tempo real
 
-O formato aprovado é uma **interface 2D sobre o jogo**, não um aparelho 3D obrigatório na mão. O mundo continua rodando enquanto o mouse opera o celular. Abrir o telefone não usa o pause vanilla nem congela o mundo.
+O formato aprovado é uma **interface 2D sobre o jogo**, sem aparelho 3D como moldura/tela obrigatória. A pedido do usuário em 14/12/2026, enquanto essa interface estiver ativa o personagem também segura um prop nativo e toca a pose de leitura do GTA V; isso não substitui a interface 2D. O mundo continua rodando enquanto o mouse opera o celular. Abrir o telefone não usa o pause vanilla nem congela o mundo.
 
 A substituição deve cobrir a experiência do celular nativo no contexto do médico, não apenas remapear a tecla: entrada, tela, cursor, câmera e interações vanilla conflitantes devem ser interceptadas ou suprimidas. Fora da sessão do médico, devolver o comportamento anterior do jogo. Não desativar permanentemente scripts ou missões para conseguir essa substituição.
 

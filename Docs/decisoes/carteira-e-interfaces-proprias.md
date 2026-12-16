@@ -1,8 +1,8 @@
-﻿# Carteira e interfaces próprias do médico
+# Carteira e interfaces próprias do médico
 
 **Data:** 13/12/2026. **Status:** decisão confirmada pelo usuário. Substitui [dinheiro do Michael](dinheiro-do-michael.md) como objetivo financeiro vigente.
 
-Cada médico terá uma carteira própria, persistida por ID, com saldo inicial de **$1.000**. A HUD do Lumen Santé mostrará esse saldo ao lado do minimapa. O saldo de Michael e os sistemas financeiros do modo história não serão tratados como saldo do médico.
+Cada médico terá uma carteira própria, persistida por ID, com saldo inicial de **$1.000**. O saldo do médico será consultado pelo app Maze Bank; não será exibido como saldo persistente na HUD nem no cabeçalho do menu de pausa. O saldo de Michael e os sistemas financeiros do modo história não serão tratados como saldo do médico.
 
 O usuário optou por interfaces próprias para as atividades do médico, incluindo compras e, futuramente, telefone. Nesta etapa, o telefone vanilla deve permanecer inativo enquanto um médico estiver ativo, se o Enhanced permitir. O telefone próprio ainda não será apresentado como implementado.
 
@@ -15,6 +15,8 @@ O usuário determinou ocultar todos os blips externos durante o uso de um médic
 
 ## Planejamento do celular
 
-Em 13/12/2026, o usuário definiu a milestone [player-cellphone](../milestones/planejadas/player-cellphone.md): substituir o telefone vanilla durante a sessão do médico por uma interface 2D com mouse, mantendo o mundo ativo. O primeiro app consulta saldo e extrato da carteira existente; não haverá saldo bancário separado nem operações financeiras nessa entrega. O telefone próprio ainda não está implementado.
+Em 13/12/2026, o usuário definiu a milestone [player-cellphone](../milestones/concluidas/player-cellphone.md): substituir o telefone vanilla durante a sessão do médico por uma interface 2D com mouse, mantendo o mundo ativo. A entrega concluída consulta saldo e extrato da carteira existente pelo Maze Bank. Não há saldo bancário separado nem operações de transferência/pagamento nessa entrega.
+
+Em 15/12/2026, o usuário decidiu que a carteira será consultada no Maze Bank, removendo o saldo atual das HUDs de jogo e pausa. A tela inicial do telefone também exibirá somente o Maze Bank; Perfil, Horário e Ajuda foram removidos como apps de exemplo. A estrutura modular permanece preparada para apps futuros.
 
 

@@ -1,6 +1,6 @@
 # Milestone 3 — player-vehicle
 
-**Status:** concluída por aceite do usuário em 13/12/2026: “Beleza! Funcional. Se a posição do carro for permanente por médico, tudo funcional, podemos fechar essa milestone.” Persistência por médico confirmada no código e no arquivo real da instalação. **Definida pelo usuário:** 13/12/2026. **Ordem:** depois de [Character Selection](character-selection.md), antes de [player-cellphone](../planejadas/player-cellphone.md). **Alvo:** GTA V Enhanced, modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8.
+**Status:** concluída por aceite do usuário em 13/12/2026: “Beleza! Funcional. Se a posição do carro for permanente por médico, tudo funcional, podemos fechar essa milestone.” Persistência por médico confirmada no código e no arquivo real da instalação. **Definida pelo usuário:** 13/12/2026. **Ordem:** depois de [Character Selection](character-selection.md), antes de [player-cellphone](player-cellphone.md). **Alvo:** GTA V Enhanced, modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8.
 
 ## Objetivo
 

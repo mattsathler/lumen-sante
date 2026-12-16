@@ -1,0 +1,513 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using GTA;
+using GTA.Chrono;
+using GTA.Native;
+using GTA.UI;
+using LumenSante.Apps;
+using LumenSante.Apps.MazeBank;
+
+namespace LumenSante.Interface
+{
+    internal enum PhonePage { Home, App }
+
+    internal struct PhoneFrameLayout
+    {
+        internal readonly float Left;
+        internal readonly float Top;
+        internal readonly float Width;
+        internal readonly float Height;
+        internal readonly float UnitX;
+        internal readonly float UnitY;
+
+        internal PhoneFrameLayout(float deviceScale)
+        {
+            const float logicalWidth = 360f;
+            const float logicalHeight = 700f;
+            const float baseHeight = .54f;
+            Height = baseHeight * deviceScale;
+            Width = Height * (logicalWidth / logicalHeight) / (16f / 9f);
+            UnitY = Height / logicalHeight;
+            UnitX = Width / logicalWidth;
+            Left = .97f - Width;
+            Top = .96f - Height;
+        }
+
+        internal float LocalX(float screenX) => (screenX - Left) / UnitX;
+        internal float LocalY(float screenY) => (screenY - Top) / UnitY;
+
+        internal bool IsCloseHovered(float screenX, float screenY)
+        {
+            float centerX = Left + Width / 2f;
+            float centerY = Top + Height - 12f * UnitY;
+            return Inside(screenX, screenY, centerX - 52f * UnitX, centerY - 12f * UnitY,
+                104f * UnitX, 24f * UnitY);
+        }
+
+        internal bool ContainsLocal(float screenX, float screenY, float x, float y, float width, float height)
+        {
+            float localX = LocalX(screenX);
+            float localY = LocalY(screenY);
+            return localX >= x && localX <= x + width && localY >= y && localY <= y + height;
+        }
+
+        internal bool IsMazeBankHomeShortcutHovered(float screenX, float screenY) =>
+            ContainsLocal(screenX, screenY, 0f, 186f, 116f, 118f);
+
+        private static bool Inside(float x, float y, float left, float top, float width, float height) =>
+            x >= left && x <= left + width && y >= top && y <= top + height;
+    }
+
+    /// <summary>Draws the phone's C# UI in the GTA HUD coordinate space.</summary>
+    internal sealed class PlayerPhoneRenderer
+    {
+        private readonly string assetDirectory;
+        private readonly string textureCache;
+        private readonly Action<string> log;
+        private readonly MazeBankRenderer mazeBankRenderer;
+        private CustomSprite homeWallpaper;
+        private CustomSprite appWallpaper;
+        private CustomSprite mazeBankHomeArtwork;
+        private CustomSprite statusArtwork;
+        private CustomSprite homeClockArtwork;
+        private CustomSprite homeIndicatorArtwork;
+        private CustomSprite pointer;
+        private bool mazeBankHomeArtworkAttempted;
+        private bool statusArtworkAttempted;
+        private bool pointerAttempted;
+        private GameClockDate? homeClockDate;
+        private bool homeIndicatorAttempted;
+        private float opacity = 1f;
+
+        internal PlayerPhoneRenderer(string assetDirectory, string textureCache, Action<string> log)
+        {
+            this.assetDirectory = assetDirectory;
+            this.textureCache = textureCache;
+            this.log = log;
+            mazeBankRenderer = new MazeBankRenderer(assetDirectory, textureCache, log);
+        }
+
+        internal void ResetAppTransition() => mazeBankRenderer.ResetTransition();
+        internal PhoneAppInput MapAppInput(float x, float y, int scroll) => mazeBankRenderer.MapInput(x, y, scroll);
+
+        internal PhoneFrameLayout? Draw(PhonePage page, PhonePage previousPage, string doctorName,
+            IPhoneAppView appView, string appError,
+            float deviceScale, float deviceOpacity, float pageProgress, bool pageAnimating,
+            float mouseX, float mouseY)
+        {
+            if (Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) || Function.Call<bool>(Hash.IS_HUD_HIDDEN))
+                return null;
+
+            var layout = new PhoneFrameLayout(deviceScale);
+            opacity = deviceOpacity;
+            GameClockDateTime gameTime = GameClock.Now;
+
+            // Keep the resident device visible while the bank texture reaches the GPU.
+            DrawDevice(homeWallpaper, layout);
+            if (page == PhonePage.App)
+                DrawDevice(appWallpaper, layout);
+
+            float homeAlpha = pageProgress;
+            if (page == PhonePage.Home)
+            {
+                DrawMazeBankHomeShortcut(layout, homeAlpha);
+            }
+
+            DrawStatus(layout);
+
+            if (page != PhonePage.Home)
+                DrawPageContent(page, doctorName, appView, appError, layout, pageProgress);
+            if (pageAnimating && previousPage != PhonePage.Home)
+                DrawPageContent(previousPage, doctorName, appView, appError, layout, 1f - pageProgress);
+
+            if (page != PhonePage.Home) DrawTime(gameTime, layout, 44f, 19f, .25f, 1f);
+            if (page == PhonePage.Home)
+                DrawHomeClock(gameTime, layout, homeAlpha);
+
+            float closeX = layout.Left + layout.Width / 2f;
+            float closeY = layout.Top + layout.Height - 12f * layout.UnitY;
+            DrawHomeIndicator(layout, closeY, mouseX, mouseY, page == PhonePage.App);
+
+            DrawPointer(mouseX, mouseY, layout);
+            opacity = 1f;
+            return layout;
+        }
+
+        private void DrawPageContent(PhonePage page, string doctorName,
+            IPhoneAppView appView, string appError, PhoneFrameLayout layout, float pageOpacity)
+        {
+            if (page != PhonePage.App) return;
+            float alpha = Math.Max(0f, Math.Min(1f, pageOpacity));
+            var bankView = appView as MazeBankView;
+            if (bankView == null)
+                bankView = new MazeBankView(doctorName,
+                    PhoneWalletSnapshot.Unavailable(appError ?? "Carteira indisponível."), 0, 3);
+            // Bank transactions are stored as real UTC timestamps.
+            mazeBankRenderer.Draw(bankView, layout, opacity * alpha, DateTime.UtcNow);
+        }
+
+        private void EnsureShortcut()
+        {
+            if (!mazeBankHomeArtworkAttempted)
+            {
+                mazeBankHomeArtworkAttempted = true;
+                try
+                {
+                    string source = Path.Combine(assetDirectory, "phone", "mazebank.png");
+                    if (!File.Exists(source)) throw new FileNotFoundException("Maze Bank logo is missing.", source);
+                    string sourceArtwork = Path.Combine(textureCache, "maze-bank-home.source.png");
+                    string texturePath = Path.Combine(textureCache, "maze-bank-home.png");
+                    Directory.CreateDirectory(textureCache);
+                    using (var bitmap = new Bitmap(128, 128, PixelFormat.Format32bppArgb))
+                    {
+                        using (var graphics = Graphics.FromImage(bitmap))
+                        using (var logoImage = Image.FromFile(source))
+                        using (var shadow = new SolidBrush(Color.FromArgb(72, 9, 12, 28)))
+                        using (var tile = new SolidBrush(Color.White))
+                        using (var border = new Pen(Color.FromArgb(224, 255, 255, 255), 1f))
+                        using (var labelBrush = new SolidBrush(Color.White))
+                        using (var labelFont = new System.Drawing.Font("Segoe UI", 15f, FontStyle.Bold, GraphicsUnit.Pixel))
+                        using (var labelFormat = new StringFormat { Alignment = StringAlignment.Center })
+                        {
+                            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                            graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                            graphics.Clear(Color.Transparent);
+                            using (var shadowPath = PhoneFrameArtwork.Rounded(new RectangleF(29f, 4f, 72f, 72f), 13f))
+                                graphics.FillPath(shadow, shadowPath);
+                            using (var tilePath = PhoneFrameArtwork.Rounded(new RectangleF(28f, 2f, 72f, 72f), 13f))
+                            {
+                                graphics.FillPath(tile, tilePath);
+                                graphics.DrawPath(border, tilePath);
+                            }
+                            // Keep the logo comfortably inset within the white app tile.
+                            graphics.DrawImage(logoImage, new Rectangle(39, 12, 50, 50));
+                            graphics.DrawString("Maze Bank", labelFont, labelBrush,
+                                new RectangleF(0f, 81f, 128f, 26f), labelFormat);
+                        }
+                        bitmap.Save(sourceArtwork, ImageFormat.Png);
+                    }
+                    string prepared = HudTextureFiles.Prepare(sourceArtwork, Path.Combine(textureCache, "maze-bank-home-texture"));
+                    File.Copy(prepared, texturePath, true);
+                    mazeBankHomeArtwork = new CustomSprite(texturePath, SizeF.Empty, PointF.Empty, Color.White);
+                }
+                catch (Exception error) when (error is IOException || error is ArgumentException ||
+                    error is UnauthorizedAccessException || error is System.Runtime.InteropServices.ExternalException ||
+                    error is OutOfMemoryException)
+                { try { log?.Invoke("Maze Bank home icon unavailable: " + error.Message); } catch { } }
+            }
+        }
+
+        private void DrawMazeBankHomeShortcut(PhoneFrameLayout layout, float layerOpacity)
+        {
+            if (mazeBankHomeArtwork == null) return;
+            mazeBankHomeArtwork.Position = new PointF(
+                layout.Left * 1280f,
+                (layout.Top + 190f * layout.UnitY) * 720f);
+            mazeBankHomeArtwork.Size = new SizeF(112f * layout.UnitX * 1280f, 112f * layout.UnitY * 720f);
+            mazeBankHomeArtwork.Color = Color.FromArgb(ScaleAlpha(255, opacity * layerOpacity), 255, 255, 255);
+            mazeBankHomeArtwork.Draw();
+        }
+
+        private Task<string> deviceJob;
+        private int preloadStep;
+        private MazeBankView preloadView;
+        private PhoneAppContext preloadContext;
+        private DateTime preparedDate;
+        private bool bankReady;
+
+        internal bool DeviceReady => preloadStep >= 6 + clockGlyphs.Length;
+
+        internal void Preload(string id, string name, DateTime? created, Func<PhoneWalletSnapshot> readWallet)
+        {
+            if (preloadStep < 2)
+            {
+                bool bank = preloadStep == 1;
+                if (deviceJob == null)
+                {
+                    deviceJob = Task.Run(() => PrepareDevice(bank));
+                    return;
+                }
+                if (!deviceJob.IsCompleted) return;
+                try
+                {
+                    string path = deviceJob.GetAwaiter().GetResult();
+                    var sprite = new CustomSprite(path, SizeF.Empty, PointF.Empty, Color.White);
+                    if (bank) appWallpaper = sprite;
+                    else homeWallpaper = sprite;
+                }
+                catch (Exception error) { log?.Invoke("Phone frame unavailable: " + error.Message); }
+                deviceJob = null;
+                preloadStep++;
+                return;
+            }
+            if (preloadStep < 6)
+            {
+                switch (preloadStep++)
+                {
+                    case 2: EnsureShortcut(); break;
+                    case 3: EnsurePointer(); break;
+                    case 4: EnsureIndicator(); break;
+                    case 5: EnsureStatus(); break;
+                }
+                return;
+            }
+
+            if (!DeviceReady)
+            {
+                PrepareClockGlyph(preloadStep++ - 6);
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            PhoneWalletSnapshot wallet = null;
+            if (id != null)
+            {
+                try { wallet = readWallet(); }
+                catch (Exception error) { log?.Invoke("Phone preload wallet unavailable: " + error.Message); }
+            }
+            if (preloadContext?.DoctorId != id || preloadContext?.DoctorName != name ||
+                preloadContext?.CreatedUtc != created || !ReferenceEquals(preloadContext?.Wallet, wallet) ||
+                preparedDate != now.ToLocalTime().Date)
+            {
+                preloadContext = id == null ? null : new PhoneAppContext(id, name, wallet, created);
+                preloadView = id == null ? null : new MazeBankView(name, wallet, 0, 3, BankPage.Home, created);
+                preparedDate = now.ToLocalTime().Date;
+                bankReady = false;
+            }
+            if (!bankReady && mazeBankRenderer.PrepareTabs(preloadView, now))
+            {
+                bankReady = true;
+                log?.Invoke(id == null ? "Phone static textures ready." : "Phone and Maze Bank pages ready.");
+            }
+        }
+
+        private string PrepareDevice(bool bank)
+        {
+            Directory.CreateDirectory(textureCache);
+            Image wallpaper = null;
+            if (!bank)
+            {
+                try { wallpaper = Image.FromFile(Path.Combine(assetDirectory, "phone", "wallpaper-home-overlay.png")); }
+                catch (Exception error) { log?.Invoke("Phone wallpaper unavailable: " + error.Message); }
+            }
+            using (wallpaper)
+            using (var bitmap = PhoneFrameArtwork.Render(wallpaper, bank, bank ? mazeBankRenderer.SplashLogo : null))
+                return HudTextureFiles.SaveGenerated(bitmap, Path.Combine(textureCache, "phone-live-text"));
+        }
+
+        private void DrawDevice(CustomSprite sprite, PhoneFrameLayout layout)
+        {
+            DrawLiveText(sprite, layout.Left - PhoneFrameArtwork.Margin * layout.UnitX,
+                layout.Top - PhoneFrameArtwork.Margin * layout.UnitY, PhoneFrameArtwork.Width * layout.UnitX,
+                PhoneFrameArtwork.Height * layout.UnitY, 1f);
+        }
+
+        private void EnsureStatus()
+        {
+            if (!statusArtworkAttempted)
+            {
+                statusArtworkAttempted = true;
+                try
+                {
+                    string source = Path.Combine(assetDirectory, "phone", "status-icons.png");
+                    if (!File.Exists(source)) throw new FileNotFoundException("Phone artwork is missing.", source);
+                    statusArtwork = new CustomSprite(HudTextureFiles.Prepare(source, textureCache),
+                        SizeF.Empty, PointF.Empty, Color.White);
+                }
+                catch (Exception error) when (error is IOException || error is ArgumentException ||
+                    error is UnauthorizedAccessException || error is System.Runtime.InteropServices.ExternalException ||
+                    error is OutOfMemoryException)
+                { log?.Invoke("Phone status icons unavailable: " + error.Message); }
+            }
+        }
+
+        private void DrawStatus(PhoneFrameLayout layout)
+        {
+            var sprite = statusArtwork;
+            const float layerOpacity = 1f;
+            if (sprite == null) return;
+            sprite.Position = new PointF(layout.Left * 1280f, layout.Top * 720f);
+            sprite.Size = new SizeF(layout.Width * 1280f, layout.Height * 720f);
+            sprite.Color = Color.FromArgb(ScaleAlpha(255, opacity * layerOpacity), 255, 255, 255);
+            sprite.Draw();
+        }
+
+        private const int Colon = 10;
+        private readonly CustomSprite[] clockGlyphs = new CustomSprite[11];
+
+        private void PrepareClockGlyph(int index)
+        {
+            using (var bitmap = new Bitmap(64, 128, PixelFormat.Format32bppArgb))
+            using (var font = new System.Drawing.Font("Segoe UI Semibold", 100f, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var centered = new StringFormat(StringFormat.GenericTypographic)
+                { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                using (var graphics = Graphics.FromImage(bitmap))
+                {
+                    graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                    string glyph = index == Colon ? ":" : index.ToString(CultureInfo.InvariantCulture);
+                    graphics.DrawString(glyph, font, Brushes.White, new PointF(32, 64), centered);
+                }
+                clockGlyphs[index] = CreateArtwork(bitmap);
+            }
+        }
+
+        private void DrawTime(GameClockDateTime now, PhoneFrameLayout layout, float centerX, float centerY,
+            float scale, float alpha)
+        {
+            // Both clocks use the same game-time snapshot. Changing minutes only selects other glyphs.
+            void Digit(int glyph, float offset) =>
+                DrawLiveText(clockGlyphs[glyph], layout.Left + (centerX + (offset - 18f) * scale) * layout.UnitX,
+                    layout.Top + (centerY - 36f * scale) * layout.UnitY,
+                    36f * scale * layout.UnitX, 72f * scale * layout.UnitY, alpha);
+
+            Digit(now.Hour / 10, -56f);
+            Digit(now.Hour % 10, -24f);
+            Digit(Colon, 0);
+            Digit(now.Minute / 10, 24f);
+            Digit(now.Minute % 10, 56f);
+        }
+
+        private void EnsureIndicator()
+        {
+            if (!homeIndicatorAttempted)
+            {
+                homeIndicatorAttempted = true;
+                using (var bitmap = RenderHomeIndicator())
+                    homeIndicatorArtwork = CreateArtwork(bitmap);
+            }
+        }
+
+        private void DrawHomeIndicator(PhoneFrameLayout layout, float centerY, float mouseX, float mouseY, bool lightBackground)
+        {
+            if (homeIndicatorArtwork == null) return;
+
+            bool hovered = layout.IsCloseHovered(mouseX, mouseY);
+            int intensity = lightBackground ? (hovered ? 12 : 55) : (hovered ? 255 : 235);
+            byte alpha = ScaleAlpha(hovered ? (byte)255 : (byte)245, opacity);
+            homeIndicatorArtwork.Position = new PointF((layout.Left + 130f * layout.UnitX) * 1280f,
+                (centerY - 1.5f * layout.UnitY) * 720f);
+            homeIndicatorArtwork.Size = new SizeF(100f * layout.UnitX * 1280f, 3f * layout.UnitY * 720f);
+            homeIndicatorArtwork.Color = Color.FromArgb(alpha, intensity, intensity, intensity);
+            homeIndicatorArtwork.Draw();
+        }
+
+        private void DrawHomeClock(GameClockDateTime now, PhoneFrameLayout layout, float layerOpacity)
+        {
+            if (homeClockDate != now.Date)
+            {
+                using (var bitmap = RenderHomePanel(now))
+                    homeClockArtwork = CreateArtwork(bitmap);
+                homeClockDate = now.Date;
+            }
+            DrawLiveText(homeClockArtwork, layout.Left, layout.Top, layout.Width,
+                layout.Height * (180f / 700f), layerOpacity);
+            DrawTime(now, layout, 180f, 84f, 1f, layerOpacity);
+        }
+
+        private CustomSprite CreateArtwork(Bitmap bitmap)
+        {
+            try
+            {
+                string path = HudTextureFiles.SaveGenerated(bitmap, Path.Combine(textureCache, "phone-live-text"));
+                return new CustomSprite(path, SizeF.Empty, PointF.Empty, Color.White);
+            }
+            catch (Exception error)
+            {
+                log?.Invoke("Phone artwork unavailable: " + error.Message);
+                return null;
+            }
+        }
+
+        private static Bitmap RenderHomeIndicator()
+        {
+            var bitmap = new Bitmap(8, 8, PixelFormat.Format32bppArgb);
+            using (Graphics graphics = Graphics.FromImage(bitmap))
+                graphics.Clear(Color.White);
+            return bitmap;
+        }
+
+        private static Bitmap RenderHomePanel(GameClockDateTime now)
+        {
+            var bitmap = new Bitmap(512, 256, PixelFormat.Format32bppArgb);
+            using (Graphics graphics = Graphics.FromImage(bitmap))
+            using (var dateFont = new System.Drawing.Font("Segoe UI", 14f, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var centered = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            using (var panel = PhoneFrameArtwork.Rounded(new RectangleF(16f, 40f, 328f, 124f), 23f))
+            using (var tint = new LinearGradientBrush(panel.GetBounds(), Color.FromArgb(46, 207, 231, 255),
+                Color.FromArgb(54, 48, 72, 109), 45f))
+            using (var border = new Pen(Color.FromArgb(48, Color.White), 1f))
+            using (var dateBrush = new SolidBrush(Color.FromArgb(222, 234, 250)))
+            {
+                graphics.Clear(Color.Transparent);
+                graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                graphics.ScaleTransform(512f / 360f, 256f / 180f);
+                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.FillPath(tint, panel);
+                graphics.DrawPath(border, panel);
+                var culture = CultureInfo.GetCultureInfo("pt-BR");
+                string date = culture.DateTimeFormat.GetDayName(now.DayOfWeek) + ", " +
+                    now.Day + " de " + culture.DateTimeFormat.GetMonthName(now.Month);
+                date = char.ToUpper(date[0], culture) + date.Substring(1);
+                graphics.DrawString(date, dateFont, dateBrush, new PointF(180f, 131f), centered);
+            }
+            return bitmap;
+        }
+
+        private void DrawLiveText(CustomSprite sprite, float x, float y, float width, float height, float layerOpacity)
+        {
+            if (sprite == null) return;
+            sprite.Position = new PointF(x * 1280f, y * 720f);
+            sprite.Size = new SizeF(width * 1280f, height * 720f);
+            sprite.Color = Color.FromArgb(ScaleAlpha(255, opacity * layerOpacity), 255, 255, 255);
+            sprite.Draw();
+        }
+
+        private void EnsurePointer()
+        {
+            if (!pointerAttempted)
+            {
+                pointerAttempted = true;
+                try
+                {
+                    string source = Path.Combine(assetDirectory, "phone", "cursor.png");
+                    pointer = new CustomSprite(HudTextureFiles.Prepare(source, textureCache),
+                        SizeF.Empty, PointF.Empty, Color.White);
+                }
+                catch (Exception error) when (error is IOException || error is ArgumentException ||
+                    error is UnauthorizedAccessException || error is System.Runtime.InteropServices.ExternalException ||
+                    error is OutOfMemoryException)
+                { log?.Invoke("Phone cursor texture unavailable: " + error.Message); }
+            }
+        }
+
+        private void DrawPointer(float mouseX, float mouseY, PhoneFrameLayout layout)
+        {
+            if (pointer == null) return;
+            pointer.Position = new PointF(mouseX * 1280f, mouseY * 720f);
+            pointer.Size = new SizeF(23f * layout.UnitX * 1280f, 34f * layout.UnitY * 720f);
+            pointer.Draw();
+        }
+
+
+        private void Text(string value, float x, float y, float scale, byte r, byte g, byte b, byte alpha)
+        {
+            Function.Call(Hash.SET_TEXT_FONT, 0);
+            Function.Call(Hash.SET_TEXT_SCALE, 0f, scale);
+            Function.Call(Hash.SET_TEXT_COLOUR, r, g, b, ScaleAlpha(alpha, opacity));
+            Function.Call(Hash.SET_TEXT_OUTLINE);
+            Function.Call(Hash.BEGIN_TEXT_COMMAND_DISPLAY_TEXT, "STRING");
+            Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, value ?? string.Empty);
+            Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT, x, y, 0);
+        }
+
+        private static byte ScaleAlpha(byte alpha, float value) =>
+            (byte)Math.Max(0, Math.Min(255, (int)Math.Round(alpha * Math.Max(0f, Math.Min(1f, value)))));
+    }
+}

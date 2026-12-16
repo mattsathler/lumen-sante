@@ -10,4 +10,4 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Milestone 2 — Character Selection](concluidas/character-selection.md)
 - [Milestone 3 — player-vehicle](concluidas/player-vehicle.md): Blista próprio, permanente, blip e recuperação gratuita.
 - [Legacy Version](concluidas/legacy-version.md): port com paridade funcional validada nas instalações locais; [estudo de viabilidade](../arquitetura/legacy-version-viabilidade.md).
-- [Milestone 4 — player-cellphone](planejadas/player-cellphone.md): celular 2D com mouse, apps modulares e Banco com saldo/extrato.
+- [Milestone 4 — player-cellphone](concluidas/player-cellphone.md): concluída por aceite do usuário em 15/12/2026, com Maze Bank, substituição vanilla e validação ingame confirmada.

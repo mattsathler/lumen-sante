@@ -20,6 +20,7 @@ namespace LumenSante
         private bool pauseHeaderUnavailable;
         private readonly StoryBlipVisibility storyBlips = new StoryBlipVisibility();
         private readonly DoctorVehicleCoordinator vehicles;
+        private readonly PlayerPhoneScreen phone;
         private bool pauseHeaderLogged;
         private bool pauseHeaderAttemptLogged;
 
@@ -27,6 +28,8 @@ namespace LumenSante
         {
             Interval = 0;
             string dataDirectory = Path.Combine(BaseDirectory, "LumenSante");
+            phone = new PlayerPhoneScreen(Path.Combine(dataDirectory, "assets"),
+                Path.Combine(dataDirectory, "cache", "phone-icons"), message => LogRuntime(dataDirectory, message));
             var runtime = RuntimeEnvironmentInfo.CaptureCurrent(typeof(Script).Assembly.GetName().Version,
                 typeof(Plugin).Assembly.GetName().Version);
             LogRuntime(dataDirectory, "Runtime " + runtime.Describe());
@@ -112,6 +115,8 @@ namespace LumenSante
             bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&
                 pluginStart.CanOpenCharacterMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
                 Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead;
+            phone.Update(doctorActive && !characters.IsOpen, characters.ActiveId,
+                characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet);
             CharacterLocation vehiclePlayerPosition = null;
             if (doctorActive)
             {
@@ -120,12 +125,12 @@ namespace LumenSante
             }
             vehicles?.Update(doctorActive ? vehicleOwner : null, doctorActive ? characters.ActiveName : null, vehiclePlayerPosition);
             storyBlips.Update(doctorActive);
-            if (characters.ActiveId != null && !characters.IsOpen)
+            if (doctorActive && !characters.IsOpen)
             {
-                // The native phone will be replaced by a doctor phone in a later step.
-                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 0, 27, true);
-                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 2, 27, true);
-                if (characters.ActiveBalance is int doctorBalance) DoctorWalletHud.Draw(doctorBalance);
+                // Reserve the vanilla phone control for the custom phone only during a valid doctor session.
+                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 0, (int)GTA.Control.Phone, true);
+                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 2, (int)GTA.Control.Phone, true);
+                DoctorWalletHud.SuppressStoryMoney();
             }
             if (!Game.IsPaused) { pauseHeaderLogged = false; pauseHeaderAttemptLogged = false; }
             UpdatePauseHeader("tick");
@@ -135,6 +140,7 @@ namespace LumenSante
         {
             try { vehicles?.Dispose(); }
             catch (Exception error) { LogVehicle("Vehicle unload failed: " + error); }
+            phone.Dispose();
             storyBlips.Dispose();
             try { pluginStart.Dispose(); }
             finally
@@ -213,7 +219,7 @@ namespace LumenSante
             if (pauseHeaderUnavailable || string.IsNullOrWhiteSpace(characters.ActiveName)) return;
             try
             {
-                if (!PauseIdentityHeader.Update(characters.ActiveName, characters.ActiveBalance))
+                if (!PauseIdentityHeader.Update(characters.ActiveName))
                 {
                     if (!pauseHeaderAttemptLogged && Game.IsPaused)
                     {
