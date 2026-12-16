@@ -1,6 +1,6 @@
 # Milestone — Legacy Version
 
-**Status:** concluída por aceite do usuário em 13/12/2026. **Iniciada:** 13/12/2026. **Solicitada:** 13/12/2026. **Ordem:** depois de [player-vehicle](player-vehicle.md), antes de [player-cellphone](../em-andamento/player-cellphone.md). A numeração histórica de player-cellphone é preservada; a ordem de execução está no roadmap. **Alvo:** GTA V Legacy, modo história, C# x64/.NET Framework 4.8, preservando suporte ao Enhanced.
+**Status:** concluída por aceite do usuário em 13/12/2026. **Iniciada:** 13/12/2026. **Solicitada:** 13/12/2026. **Ordem:** depois de [player-vehicle](player-vehicle.md), antes de [player-cellphone](player-cellphone.md). A numeração histórica de player-cellphone é preservada; a ordem de execução está no roadmap. **Alvo:** GTA V Legacy, modo história, C# x64/.NET Framework 4.8, preservando suporte ao Enhanced.
 
 ## Objetivo e resultado observável
 

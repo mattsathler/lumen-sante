@@ -102,7 +102,8 @@ namespace LumenSante.Apps.MazeBank
             if (x < 0 || x >= 360 || y < 96 || y >= 676) return false;
             if (input.ScrollDirection != 0)
             {
-                if (page == BankPage.Home && (x < 12 || x >= 348 || y < 356 || y >= view.CardSectionTop - 24)) return false;
+                if (page == BankPage.Home &&
+                    (x < 12 || x >= 348 || y < 356 || y >= view.CardSectionTop - 24)) return false;
                 if (view.VisibleTransactionCount == 0 || y >= 628) return false;
                 int previous = firstTransaction;
                 firstTransaction += input.ScrollDirection;
@@ -115,8 +116,6 @@ namespace LumenSante.Apps.MazeBank
             else if (page != BankPage.Home || x < 12 || x >= 348) return false;
             else if ((y >= 108 && y < 212) || (y >= 314 && y < view.CardSectionTop - 12))
                 target = BankPage.Statement;
-            else if ((y >= 224 && y < 302 && x >= 184 && x < 262) || y >= view.CardSectionTop)
-                target = BankPage.Cards;
             else return false;
             page = target;
             firstTransaction = 0;

@@ -1,11 +1,11 @@
 # Veículo inicial, celular próprio e aplicativo bancário
 
-**Data:** 13/12/2026. **Status:** direção confirmada pelo usuário; `player-vehicle` concluída por aceite do usuário e `player-cellphone` em andamento pela tela sem moldura.
+**Data:** 13/12/2026. **Status:** direção confirmada pelo usuário; `player-vehicle` concluída em 13/12/2026 e `player-cellphone` concluída por aceite após validação ingame em 15/12/2026.
 
 ## Ordem e decisões confirmadas
 
 1. [Milestone 3 — player-vehicle](../milestones/concluidas/player-vehicle.md): carro inicial Blista, livre para uso, persistente e marcado no mapa. Preparar propriedade de vários veículos para compras futuras, sem implementar compras agora.
-2. [Milestone 4 — player-cellphone](../milestones/em-andamento/player-cellphone.md): substituir o celular vanilla durante a sessão do médico por uma interface própria moderna, 2D, controlada pelo mouse e sem pausar o mundo. A primeira fatia é uma tela navegável sem moldura; o shell será modular e o primeiro app funcional será o Banco.
+2. [Milestone 4 — player-cellphone](../milestones/concluidas/player-cellphone.md): substituir o celular vanilla durante a sessão do médico por uma interface 2D própria, controlada pelo mouse e sem pausar o mundo. A entrega concluída inclui o app Maze Bank para consulta da carteira.
 
 Os bens e os dados permanecem vinculados ao ID estável de cada médico, conforme [residência e carro por médico](residencia-e-carro-por-medico.md). Não se cria um cadastro paralelo de jogadores nem se alteram veículos, contas ou progresso dos protagonistas.
 

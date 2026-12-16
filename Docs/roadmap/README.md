@@ -1,6 +1,6 @@
 # Roadmap
 
-Este espaço organiza a ordem de execução. Plugin Start, Character Selection, player-vehicle e Legacy Version foram concluídas por aceite do usuário.
+Este espaço organiza a ordem de execução. Plugin Start, Character Selection, player-vehicle e Legacy Version foram concluídas por aceite do usuário; player-cellphone foi concluída em 15/12/2026 após validação ingame.
 
 ## Ordem definida
 
@@ -8,7 +8,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 2. [Character Selection](../milestones/concluidas/character-selection.md)
 3. [player-vehicle](../milestones/concluidas/player-vehicle.md): Blista permanente por médico, blip e recuperação gratuita (concluída por aceite do usuário em 13/12/2026).
 4. [Legacy Version](../milestones/concluidas/legacy-version.md): port com paridade funcional validada nas instalações locais Legacy e Enhanced; [viabilidade e diferenças](../arquitetura/legacy-version-viabilidade.md).
-5. [player-cellphone](../milestones/em-andamento/player-cellphone.md): tela navegável sem moldura como primeira fatia; depois shell modular e Banco da carteira atual. Seu identificador histórico “Milestone 4” é preservado; esta lista define a ordem de execução.
+5. [player-cellphone](../milestones/concluidas/player-cellphone.md): concluída em 15/12/2026 após validação ingame do telefone próprio e do Maze Bank. Seu identificador histórico “Milestone 4” é preservado; esta lista define a ordem de execução.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).
 

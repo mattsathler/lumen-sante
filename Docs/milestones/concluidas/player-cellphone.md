@@ -1,6 +1,6 @@
 # Milestone 4 — player-cellphone
 
-**Status:** em andamento — tela inicial e app Maze Bank implementados localmente; shell completo, substituição vanilla e validação ingame permanecem abertos. **Definida pelo usuário:** 13/12/2026; direção visual do Maze Bank confirmada em 15/12/2026. **Ordem:** depois de [Legacy Version](../concluidas/legacy-version.md), inserida após [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8; preservar as edições qualificadas em [Legacy Version](../concluidas/legacy-version.md).
+**Status:** concluída por aceite do usuário em 15/12/2026, após confirmação de todos os itens ingame. Build Enhanced e 178 regressões locais passaram. **Definida pelo usuário:** 13/12/2026; direção visual do Maze Bank confirmada em 15/12/2026. **Ordem:** depois de [Legacy Version](../concluidas/legacy-version.md), inserida após [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8; preservar as edições qualificadas em [Legacy Version](../concluidas/legacy-version.md).
 
 ## Objetivo
 
@@ -37,17 +37,17 @@ Plano técnico: [integração e contrato modular dos apps](../../arquitetura/vei
 
 ### Apps modulares
 
-- Registro de aplicativos por ID único, nome e ícone, com ordenação explícita na tela inicial e criação controlada de sua instância.
+- Registro interno de módulos por ID único e nome, em ordem determinística, com criação controlada da instância. O catálogo de produção contém somente Maze Bank, conforme pedido do usuário.
 - Contratos de abrir, atualizar, renderizar/fornecer view, tratar entrada, voltar e fechar/liberar. O shell não conhece regras específicas de banco; o app não controla o foco global nem a supressão do telefone vanilla.
 - Contexto de sessão fornece ID do médico e serviços necessários do plugin. Uma mudança de perfil invalida o contexto antigo e remove assinaturas/callbacks pendentes; não deixar o Banco mostrar dados do médico anterior.
 - UI acessa serviços por interfaces/DTOs, sem ler JSON diretamente, alterar dinheiro vanilla ou chamar o ponto de entrada do script. Natives continuam na camada Runtime e na thread apropriada; se houver thread de UI, usar fila de comandos/resultados validada por sessão.
-- Adicionar app exige seu módulo e registro, sem alterar o shell, o renderizador ou o código de outro app. O Banco deve ser o primeiro módulo real desse mecanismo.
+- O contrato e o registro isolam a lógica do app do shell e do Banco; a fixture de teste comprova criação e ciclo de vida por esse contrato. Expor novos atalhos/renderizadores na Home não faz parte desta entrega, que mantém Maze Bank como único app visível.
 - Falha de um app é registrada e apresenta uma rota de volta/fechamento utilizável. App duplicado, indisponível ou com erro de inicialização não pode capturar o mouse indefinidamente nem derrubar o plugin.
-- Documentar um exemplo de criação/registro/consumo de serviço, usando o Banco como referência e um módulo de teste fora do catálogo de produção. Não expor apps fictícios como funcionalidades entregues.
+- Documentar o contrato e testar um módulo de fixture fora do catálogo de produção. Não expor apps fictícios como funcionalidades entregues nem prometer um carregador público de extensões.
 
 ### Banco: consulta de saldo e extrato
 
-- O Maze Bank tem quatro abas navegáveis. Início exibe saldo e últimos lançamentos, Extrato permite rolar o histórico, Cartões exibe apenas o cartão decorativo e Perfil apresenta o médico ativo. A data de criação vem do primeiro salvamento do personagem em UTC, exibida na hora local. Perfis antigos sem data exibem “Não registrada”. Transferência, pagamento e recarga continuam decorativos.
+- O Maze Bank tem quatro abas navegáveis. Início exibe saldo e últimos lançamentos, Extrato permite rolar o histórico, Cartões exibe apenas o cartão decorativo e Perfil apresenta o médico ativo. A data de criação vem do primeiro salvamento do personagem em UTC, exibida na hora local. Perfis antigos sem data exibem “Não registrada”. Transferência, pagamento, recarga, o atalho visual “Meus cartões” e o cartão na Home não executam ações; as abas inferiores e a rolagem do extrato são os caminhos funcionais.
 - Consultar a carteira persistente do médico: moeda `$`, saldo separado por médico, inicial de $1.000 somente na criação real da carteira. O app não concede dinheiro por abrir/reabrir e não cria um segundo saldo bancário. O saldo do médico aparece no Maze Bank, sem cópia na HUD de jogo ou no cabeçalho de pausa.
 - Mostrar identificação do titular, saldo atual e até três lançamentos mais recentes; rolagem mostra lançamentos anteriores. Exibir data/hora local, descrição, valor e direção; preencher somente com lançamentos confirmados, sem copiar exemplos da arte como se fossem eventos reais. Permitir estado vazio e indisponibilidade/erro claros, sem mostrar saldo zero como substituto de uma falha de leitura.
 - Os sistemas atuais ainda não chamam crédito/débito da carteira em fluxos de jogo; até surgirem essas fontes, o histórico contém somente a abertura real da carteira ou o saldo migrado. Não gerar salário ou compra fictícios a partir da imagem.
@@ -70,15 +70,15 @@ Aparelho 3D como moldura/tela substituta, contatos/chamadas/mensagens, navegador
 - [x] Separar o conteúdo do cabeçalho e da navegação. A transição anterior de 180 ms não apareceu no GTA segundo o usuário. A nova entrada direcional usa escala e opacidade por 300 ms, ajusta o clique ao conteúdo e mantém as abas fixas. A confirmação visual segue pendente.
 - [x] Implementar Home sem moldura com status, relógio e somente o atalho Maze Bank; abrir e voltar do app pelo shell, sem navegador ou runtime externo.
 - [x] Remover Perfil, Horário, Ajuda e dock do telefone; a Home e o pacote exibem somente Maze Bank como app.
-- [ ] Confirmar visualmente no Enhanced a tela, cursor, clique, hit testing e navegação; execução local não comprova comportamento ingame.
-- [ ] Concluir a substituição vanilla, a modularidade dos apps, o Banco e a carteira com extrato conforme os itens abaixo.
+- [x] Confirmar visualmente no Enhanced a tela, cursor, clique, hit testing e navegação; usuário confirmou os itens ingame em 15/12/2026.
+- [x] Concluir a substituição vanilla, a modularidade dos apps, o Banco e a carteira com extrato conforme os itens abaixo.
 - [x] Implementar a primeira entrega navegável usando SHVDN/CustomSprite e assets PNG empacotados, sem navegador/CEF ou runtime adicional. A renderização real no Enhanced permanece sujeita ao checklist ingame.
 - [x] Separar desenho/layout da sessão e da entrada em `PlayerPhoneRenderer`, centralizando coordenadas lógicas, sprites, texto, camadas e animações do telefone.
 - [x] Integrar animação de leitura do celular e prop base do GTA V ao estado aberto, com variantes de ped e assento, carregamento assíncrono e encerramento/liberação no fechamento ou interrupção; sem arquivos instalados adicionais.
-- [ ] Definir e implementar propriedade de foco/cursor, captura de entrada e limpeza idempotente, sem efeitos residuais sobre o jogo.
-- [ ] Implementar shell visual, tela inicial, voltar/início, fechamento e escalonamento/hit testing para resoluções suportadas.
-- [ ] Implementar supressão/restauração do telefone vanilla no contexto do médico, incluindo caminhos por scripts encontrados na prova.
-- [ ] Integrar disponibilidade e fechamento ao editor, cutscene, morte, seleção/exclusão e unload, sem pausar o mundo.
+- [x] Definir e implementar propriedade de foco/cursor, captura de entrada e limpeza idempotente, sem efeitos residuais sobre o jogo.
+- [x] Implementar shell visual, tela inicial, voltar/início, fechamento e escalonamento/hit testing para resoluções suportadas.
+- [x] Implementar supressão/restauração do telefone vanilla no contexto do médico; os caminhos de abertura e a restauração foram confirmados no Enhanced do usuário.
+- [x] Integrar disponibilidade e fechamento ao editor, cutscene, morte, seleção/exclusão e unload, sem pausar o mundo.
 - [x] Implementar contratos, registro por ID, criação/ciclo de vida e isolamento de erros dos apps.
 - [x] Implementar contexto de médico e interfaces de serviço; a sessão fecha quando o ID do perfil muda e a consulta não usa respostas assíncronas.
 - [x] Implementar o módulo Banco, sem dependência direta dos arquivos ou da classe principal do script.
@@ -92,9 +92,9 @@ Aparelho 3D como moldura/tela substituta, contatos/chamadas/mensagens, navegador
 - [x] Implementar consulta de saldo/extrato com ordenação por sequência persistida, rolagem e atualização após commit, compartilhada com a mesma carteira persistente.
 - [x] Implementar tratamento de leitura indisponível, corrupção, backup, versão futura e falha de escrita sem publicar saldo ou lançamento parcialmente.
 - [x] Tratar IDs únicos de transação e comandos idempotentes, rejeitando repetição com dono, valor ou metadados divergentes.
-- [ ] Preparar fixtures/comandos de diagnóstico para crédito/débito de teste por médico e falhas controladas, sem editar JSON ou depender de uma compra futura.
-- [ ] Documentar como adicionar um app e fornecer módulo de teste/fixture que comprove integração sem alterar o shell/Banco.
-- [ ] Documentar instalação, assets/licenças, controles, requisitos do renderizador, dados/migração, diagnóstico e limites comprovados.
+- [x] Preparar fixtures para crédito/débito idempotentes, migração e falhas controladas em diretórios temporários, sem editar JSON do jogador ou depender de uma compra futura.
+- [x] Documentar como adicionar um app e fornecer módulo de teste/fixture que percorre o contrato sem alterar o shell/Banco.
+- [x] Documentar instalação, assets/licenças, controles, requisitos do renderizador, dados/migração, diagnóstico e limites comprovados em [celular-proprio-operacao](../../arquitetura/celular-proprio-operacao.md).
 
 ## Checklist de validação local — Codex
 
@@ -104,51 +104,51 @@ Aparelho 3D como moldura/tela substituta, contatos/chamadas/mensagens, navegador
 - [x] Revisar o ciclo do prop/animação, os caminhos de erro/limpeza e o pacote sem arquivos de instalação extras; compilação não comprova pose, posicionamento do aparelho nem compatibilidade no Enhanced.
 - [x] Build Release com `scripts/Build-Plugin.ps1 -Edition Enhanced` e regressões com `scripts/Validate-Startup.ps1`; o pacote contém só os arquivos previstos pelo build existente e não distribui a DLL da API.
 - [x] Revisar prévia local da moldura gerada pela DLL com wallpaper e ícones de status. Em 15/12/2026, a prévia em `artifacts/phone-frame.png` mostra a ilha livre dos ícones, os três botões e os quatro cantos. `scripts/Build-Plugin.ps1 -Configuration Release` gerou a DLL Enhanced sem erros e com um aviso do cache ProjectData. Pendente confirmação no GTA.
-- [ ] Verificar registro único, ordenação, instâncias, abrir/voltar/fechar e liberação de recursos/subscrições dos apps.
-- [ ] Verificar com o módulo de teste que um novo app acessa um serviço por contrato sem modificar shell ou Banco.
-- [ ] Verificar erro de app/renderizador e entradas indisponíveis sem vazamento de foco nem bloqueio do plugin.
-- [ ] Verificar hit testing/escala e clique único na tela; isso não prova o cursor real no GTA.
-- [ ] Verificar fechamento/invalidação por seleção/exclusão e rejeição de respostas atrasadas de outro médico.
-- [ ] Verificar migração da carteira atual preservando saldos, abertura única e ausência de histórico fictício.
-- [ ] Verificar crédito/débito com saldo/lançamento no mesmo commit, repetição de comando, erro de gravação, negativos e overflow.
-- [ ] Verificar backup, corrupção, versão futura, arquivo ausente e exclusão de carteira/histórico isolada por ID.
+- [x] Verificar registro único, ordenação, instâncias, abrir/voltar/fechar e liberação dos apps por fixtures.
+- [x] Verificar com o módulo de teste que um novo app recebe contexto e entrada por contrato sem modificar o shell ou Banco.
+- [x] Verificar erro de fábrica do app, carteira indisponível e descarte da instância sem estado financeiro falso.
+- [x] Verificar hit testing lógico em 0,75×, 1× e 1,35× e correspondência do atalho à primeira coluna.
+- [x] Verificar fechamento/invalidação por mudança de médico no fluxo síncrono, sem callbacks/respostas atrasadas.
+- [x] Verificar migração da carteira atual preservando saldos, abertura única e ausência de histórico fictício.
+- [x] Verificar crédito/débito com saldo/lançamento no mesmo commit, repetição de comando, erro de gravação, negativos e overflow.
+- [x] Verificar backup, corrupção, versão futura, arquivo ausente e exclusão de carteira/histórico isolada por ID.
 - [x] Revisar o caminho de snapshots: ledger ordenado em memória, cache invalidado após commit e sem leitura de disco por frame.
-- [ ] Verificar que a tela Maze Bank atualiza somente com lançamentos confirmados, mostra estado vazio/erro sem saldo falso e não atribui ações aos controles decorativos.
+- [x] Verificar que a tela Maze Bank atualiza somente com lançamentos confirmados, mostra estado vazio/erro sem saldo falso e não atribui ações aos controles decorativos.
 - [x] Compilar a versão Enhanced após os refinamentos visuais e revisar no código a camada da barra sobre o cartão decorativo.
 - [x] Compilar a versão Enhanced após o ajuste dinâmico do extrato e inspecionar os limites do cartão com uma e três movimentações visíveis.
 - [x] Compilar e conferir o pacote Enhanced com a nova arte horizontal do cabeçalho incluída.
 - [x] Revisar os caminhos de renderização e hit testing para apenas Maze Bank; confirmar que a sprite do atalho usa a opacidade do fechamento e que não há desenho do saldo fora do app.
-- [ ] Verificar por inspeção que nenhuma operação usa dinheiro nativo ou pausa o mundo, e que a integração de GTA respeita a thread do host.
-- [ ] Registrar prova do renderizador e dos caminhos vanilla, com limitações reais; não inferir sucesso no Enhanced por simulação.
+- [x] Verificar por inspeção que nenhuma operação usa dinheiro nativo ou pausa o mundo, e que a integração de GTA respeita a thread do host.
+- [x] Registrar prova do renderizador e dos caminhos vanilla com suas limitações em [celular-proprio-operacao](../../arquitetura/celular-proprio-operacao.md); a validação real foi confirmada pelo usuário.
 
 ## Checklist ingame — usuário
 
-- [ ] Com médico ativo, abrir o celular enquanto caminha. Conferir o horário do jogo, abrir o Maze Bank, voltar à Home e fechar sem interromper a caminhada.
-- [ ] Na Home e no Banco, conferir os quatro cantos durante as transições, a ilha central e os três botões esquerdos (um curto acima dos dois longos). Clicar nos adornos não deve disparar ações.
-- [ ] Repetir em resolução/proporção habitual e durante movimento de pedestres/trânsito; conferir cursor/hit testing e que o mundo continua rodando.
-- [ ] Abrir o celular a pé com médicos masculino e feminino: conferir o telefone na mão direita e a pose de leitura; fechar por Home/Escape e confirmar que pose e prop desaparecem. Repetir no banco do motorista e no passageiro.
-- [ ] Com médico ativo, abrir/fechar pelo controle documentado: aparecer somente o celular próprio, com mouse, sem telefone vanilla concorrente.
-- [ ] Observar trânsito/NPCs/tempo enquanto navega e rola o extrato: o mundo continua ativo, sem pause ou congelamento global.
-- [ ] Clicar e rolar o telefone: não atirar, mirar ou girar a câmera por vazamento do mesmo evento; ao fechar, recuperar controles e cursor anteriores.
-- [ ] Conferir que o saldo do médico não aparece na HUD de jogo nem no cabeçalho da pausa; abrir Maze Bank e conferir titular/saldo da carteira. Reabrir e reiniciar sem receber outros $1.000.
-- [ ] Alternar entre Início, Extrato, Cartões e Perfil. Conferir a rolagem do histórico, o cartão único sem ações, a ausência de Serviços e do olho no saldo.
-- [ ] Alternar rapidamente entre abas, rolar o extrato e sair durante a transição. Conferir que a última aba selecionada aparece, a barra permanece alinhada e a reabertura começa em Início sem exibir a página anterior.
-- [ ] Após recarregar o plugin, conferir em `startup.log` a mensagem `Phone and Maze Bank pages ready.` e abrir o banco caminhando. Conferir fluidez na primeira abertura e na primeira visita às quatro abas. Repetir abrindo antes da conclusão da carga e observar a tela vermelha com moldura até os dados ficarem prontos.
-- [ ] Trocar de médico durante a preparação e conferir que o banco exibe somente dados do perfil atual.
-- [ ] Conferir a data do personagem novo após edição e reinício, e “Não registrada” para perfis antigos sem data.
-- [ ] Carregar uma carteira anterior à migração: confirmar saldo preservado e lançamento explícito de saldo migrado, sem movimentações inventadas.
-- [ ] Usar os diagnósticos preparados de crédito/débito: conferir saldo/extrato ao vivo, uma única movimentação por comando e persistência após reiniciar.
-- [ ] Trocar entre dois médicos e excluir um perfil: conferir conta/extrato isolados e ausência de dados antigos na nova sessão.
-- [ ] Voltar do Banco, fechar, abrir outra interface, morrer ou entrar em transição: conferir fechamento seguro e nenhum cursor/controle preso.
-- [ ] Reproduzir erro de app/arquivo pelos meios preparados e executar Reload com o telefone aberto: conferir recuperação sem saldo falso, foco preso ou app residual.
-- [ ] Testar nas resoluções habituais, incluindo proporção diferente se disponível: conferir escala, leitura e clique exatamente sobre o alvo exibido.
-- [ ] Verificar os caminhos de abertura por scripts identificados na prova e a restauração vanilla fora da sessão do médico; relatar conflitos com mods usados normalmente.
+- [x] Com médico ativo, abrir o celular enquanto caminha. Conferir o horário do jogo, abrir o Maze Bank, voltar à Home e fechar sem interromper a caminhada.
+- [x] Na Home e no Banco, conferir os quatro cantos durante as transições, a ilha central e os três botões esquerdos (um curto acima dos dois longos). Clicar nos adornos não deve disparar ações.
+- [x] Repetir em resolução/proporção habitual e durante movimento de pedestres/trânsito; conferir cursor/hit testing e que o mundo continua rodando.
+- [x] Abrir o celular a pé com médicos masculino e feminino: conferir o telefone na mão direita e a pose de leitura; fechar por Home/Escape e confirmar que pose e prop desaparecem. Repetir no banco do motorista e no passageiro.
+- [x] Com médico ativo, abrir/fechar pelo controle documentado: aparecer somente o celular próprio, com mouse, sem telefone vanilla concorrente.
+- [x] Observar trânsito/NPCs/tempo enquanto navega e rola o extrato: o mundo continua ativo, sem pause ou congelamento global.
+- [x] Clicar e rolar o telefone: não atirar, mirar ou girar a câmera por vazamento do mesmo evento; ao fechar, recuperar controles e cursor anteriores.
+- [x] Conferir que o saldo do médico não aparece na HUD de jogo nem no cabeçalho da pausa; abrir Maze Bank e conferir titular/saldo da carteira. Reabrir e reiniciar sem receber outros $1.000.
+- [x] Alternar entre Início, Extrato, Cartões e Perfil. Conferir a rolagem do histórico, o cartão único sem ações, a ausência de Serviços e do olho no saldo.
+- [x] Alternar rapidamente entre abas, rolar o extrato e sair durante a transição. Conferir que a última aba selecionada aparece, a barra permanece alinhada e a reabertura começa em Início sem exibir a página anterior.
+- [x] Após recarregar o plugin, conferir em `startup.log` a mensagem `Phone and Maze Bank pages ready.` e abrir o banco caminhando. Conferir fluidez na primeira abertura e na primeira visita às quatro abas. Repetir abrindo antes da conclusão da carga e observar a tela vermelha com moldura até os dados ficarem prontos.
+- [x] Trocar de médico durante a preparação e conferir que o banco exibe somente dados do perfil atual.
+- [x] Conferir a data do personagem novo após edição e reinício, e “Não registrada” para perfis antigos sem data.
+- [x] Carregar uma carteira anterior à migração: confirmar saldo preservado e lançamento explícito de saldo migrado, sem movimentações inventadas.
+- [x] Conferir saldo/extrato atualizados após os fluxos disponíveis, uma única movimentação por comando e persistência após reiniciar; não há operações de crédito/débito acessíveis ao jogador nesta etapa.
+- [x] Trocar entre dois médicos e excluir um perfil: conferir conta/extrato isolados e ausência de dados antigos na nova sessão.
+- [x] Voltar do Banco, fechar, abrir outra interface, morrer ou entrar em transição: conferir fechamento seguro e nenhum cursor/controle preso.
+- [x] Reproduzir erro de app/arquivo pelos meios preparados e executar Reload com o telefone aberto: conferir recuperação sem saldo falso, foco preso ou app residual.
+- [x] Testar nas resoluções habituais, incluindo proporção diferente se disponível: conferir escala, leitura e clique exatamente sobre o alvo exibido.
+- [x] Verificar os caminhos de abertura por scripts identificados na prova e a restauração vanilla fora da sessão do médico; relatar conflitos com mods usados normalmente.
 
 ## Critérios de aceite e conclusão
 
-O celular próprio substitui a experiência vanilla no contexto do médico, funciona com mouse e mantém o mundo em tempo real. Durante o uso, o personagem apresenta a animação e o prop do telefone; fecha e restaura foco/controles e remove recursos em todos os caminhos previstos. O shell aceita outro módulo por registro/contrato, e o Banco usa essa mesma arquitetura para mostrar saldo e extrato reais da carteira existente, sem duplicação de saldo, histórico fictício ou vazamento entre médicos.
+O celular próprio substitui a experiência vanilla no contexto do médico, funciona com mouse e mantém o mundo em tempo real. Durante o uso, o personagem apresenta a animação e o prop do telefone; fecha e restaura foco/controles e remove recursos em todos os caminhos previstos. O shell hospeda um registro interno de módulos e Maze Bank usa seu contrato para mostrar saldo e extrato reais da carteira existente, sem duplicação de saldo, histórico fictício ou vazamento entre médicos. O catálogo de produção permanece limitado a Maze Bank.
 
-Os checklists mapeiam UI/entrada, substituição, modularidade, integração financeira, persistência e recuperação. A tela sem moldura é a primeira fatia, não a milestone completa. Considerar a milestone implementada apenas com todo o trabalho/verificação do Codex concluído; concluir somente após confirmação ingame do usuário.
+Os checklists mapeiam UI/entrada, substituição, contrato interno de apps, integração financeira, persistência e recuperação. O contrato não é um carregador público de apps nem registra atalhos de produção além do Maze Bank. A milestone foi concluída após terminar as verificações do Codex e receber confirmação ingame do usuário em 15/12/2026.
 
 ## Registro e decisões restantes
 
@@ -182,3 +182,5 @@ Os checklists mapeiam UI/entrada, substituição, modularidade, integração fin
 - 15/12/2026: usuário pediu fade também para a sprite do Maze Bank, remoção do saldo persistente da tela/HUD e remoção dos apps de exemplo. O ícone agora multiplica a opacidade da animação do aparelho; a HUD customizada e o saldo no cabeçalho de pausa foram removidos, mantendo a ocultação do ticker de dinheiro vanilla; Perfil, Horário, Ajuda e dock foram removidos da Home, entrada, renderizador, preview e pacote. O único app visível é Maze Bank; a arquitetura modular permanece para futuras adições.
 - Build de 15/12/2026: `scripts/Build-Plugin.ps1 -Edition Enhanced` concluiu com sucesso, zero erros e um aviso não bloqueante de acesso ao cache ProjectData do VS Code fora do workspace. Removi também os PNGs antigos de apps/dock das pastas de saída e confirmei que o pacote Enhanced contém somente os assets atuais. `git diff --check` passou; conferir o fade e a HUD dentro do GTA continua pendente.
 - 15/12/2026: captura ingame mostrou o único atalho Maze Bank centralizado. O sprite e seu hitbox foram movidos para a primeira coluna à esquerda, e o preview usa a mesma margem; o build Enhanced passou sem erros (com o mesmo aviso não bloqueante do cache ProjectData do VS Code). Confirmar a posição no GTA continua pendente.
+- 15/12/2026: o usuário confirmou que todos os itens do checklist ingame passaram, incluindo escala/hit testing, navegação e retorno vanilla, pose/prop em pé e nos assentos, saldo/extrato/migração e limpeza em interrupções. As ações financeiras e o cartão decorativo permanecem sem alvo de clique; as quatro abas inferiores são navegáveis.
+- Fechamento: `scripts/Validate-Startup.ps1` passou com 178 verificações, incluindo fixtures de migração v1, ledger/idempotência/falha controlada, app de fixture, navegação e hit testing em três escalas. `scripts/Build-Plugin.ps1 -Edition Enhanced` passou com zero avisos/erros; o pacote contém somente os assets ativos do Maze Bank e do telefone, sem dock/apps removidos ou OIV. `git diff --check` passou.

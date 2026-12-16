@@ -151,9 +151,7 @@ namespace LumenSante.Interface
         private void HandleHomeClick(float mouseX, float mouseY, PhoneFrameLayout layout,
             Func<PhoneWalletSnapshot> activeWalletReader)
         {
-            float localX = layout.LocalX(mouseX);
-            float localY = layout.LocalY(mouseY);
-            if (localX >= 0f && localX <= 116f && localY >= 186f && localY <= 304f)
+            if (layout.IsMazeBankHomeShortcutHovered(mouseX, mouseY))
                 OpenApp(MazeBankApp.AppId, CreateAppContext(doctorId, doctorName, activeWalletReader));
         }
 

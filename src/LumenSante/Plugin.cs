@@ -125,11 +125,11 @@ namespace LumenSante
             }
             vehicles?.Update(doctorActive ? vehicleOwner : null, doctorActive ? characters.ActiveName : null, vehiclePlayerPosition);
             storyBlips.Update(doctorActive);
-            if (characters.ActiveId != null && !characters.IsOpen)
+            if (doctorActive && !characters.IsOpen)
             {
-                // The native phone will be replaced by a doctor phone in a later step.
-                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 0, 27, true);
-                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 2, 27, true);
+                // Reserve the vanilla phone control for the custom phone only during a valid doctor session.
+                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 0, (int)GTA.Control.Phone, true);
+                GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 2, (int)GTA.Control.Phone, true);
                 DoctorWalletHud.SuppressStoryMoney();
             }
             if (!Game.IsPaused) { pauseHeaderLogged = false; pauseHeaderAttemptLogged = false; }

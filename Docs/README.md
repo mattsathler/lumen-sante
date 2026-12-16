@@ -1,8 +1,8 @@
 # Documentação do Lumen Santé
 
-Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. [Plugin Start](milestones/concluidas/plugin-start.md) e [Character Selection](milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026. A milestone [player-cellphone](milestones/em-andamento/player-cellphone.md) está em andamento.
+Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A direção de produto de 12/12/2026 foi distribuída por assunto; o [documento original](fontes/LUMEN_SANTE_V2.md) permanece preservado. [Plugin Start](milestones/concluidas/plugin-start.md), [Character Selection](milestones/concluidas/character-selection.md) e [player-cellphone](milestones/concluidas/player-cellphone.md) foram encerradas por aceite do usuário.
 
-[player-vehicle](milestones/concluidas/player-vehicle.md) e [Legacy Version](milestones/concluidas/legacy-version.md) foram encerradas por aceite do usuário em 13/12/2026. O [estudo de viabilidade Legacy](arquitetura/legacy-version-viabilidade.md) registra a matriz validada antes da milestone [player-cellphone](milestones/em-andamento/player-cellphone.md), agora em andamento pela tela navegável sem moldura. Consulte as [decisões de veículo/celular/Banco](decisoes/veiculo-e-celular-do-jogador.md) e o [plano de integração](arquitetura/veiculo-e-celular-do-jogador.md).
+[player-vehicle](milestones/concluidas/player-vehicle.md) e [Legacy Version](milestones/concluidas/legacy-version.md) foram encerradas em 13/12/2026; [player-cellphone](milestones/concluidas/player-cellphone.md) foi concluída em 15/12/2026 após validação ingame. Consulte o [guia de operação do celular](arquitetura/celular-proprio-operacao.md), as [decisões de veículo/celular/Banco](decisoes/veiculo-e-celular-do-jogador.md) e o [plano de integração](arquitetura/veiculo-e-celular-do-jogador.md).
 
 | Pasta | Uso |
 |---|---|

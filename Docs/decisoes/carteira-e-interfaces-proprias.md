@@ -15,7 +15,7 @@ O usuário determinou ocultar todos os blips externos durante o uso de um médic
 
 ## Planejamento do celular
 
-Em 13/12/2026, o usuário definiu a milestone [player-cellphone](../milestones/em-andamento/player-cellphone.md): substituir o telefone vanilla durante a sessão do médico por uma interface 2D com mouse, mantendo o mundo ativo. A primeira fatia em andamento é a tela sem moldura; o Banco consulta saldo e extrato da carteira existente em uma fatia posterior. Não haverá saldo bancário separado nem operações financeiras nessa entrega.
+Em 13/12/2026, o usuário definiu a milestone [player-cellphone](../milestones/concluidas/player-cellphone.md): substituir o telefone vanilla durante a sessão do médico por uma interface 2D com mouse, mantendo o mundo ativo. A entrega concluída consulta saldo e extrato da carteira existente pelo Maze Bank. Não há saldo bancário separado nem operações de transferência/pagamento nessa entrega.
 
 Em 15/12/2026, o usuário decidiu que a carteira será consultada no Maze Bank, removendo o saldo atual das HUDs de jogo e pausa. A tela inicial do telefone também exibirá somente o Maze Bank; Perfil, Horário e Ajuda foram removidos como apps de exemplo. A estrutura modular permanece preparada para apps futuros.
 

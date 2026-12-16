@@ -57,6 +57,9 @@ namespace LumenSante.Interface
             return localX >= x && localX <= x + width && localY >= y && localY <= y + height;
         }
 
+        internal bool IsMazeBankHomeShortcutHovered(float screenX, float screenY) =>
+            ContainsLocal(screenX, screenY, 0f, 186f, 116f, 118f);
+
         private static bool Inside(float x, float y, float left, float top, float width, float height) =>
             x >= left && x <= left + width && y >= top && y <= top + height;
     }
