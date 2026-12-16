@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Web.Script.Serialization;
+using LumenSante.Academics;
+
+namespace LumenSante.Persistence
+{
+    internal sealed class AcademicStore
+    {
+        private readonly string directory;
+        private readonly Action<string> log;
+        private readonly JavaScriptSerializer json = new JavaScriptSerializer();
+        internal University Current { get; private set; }
+        private string owner;
+        private string original;
+
+        internal AcademicStore(string root, Action<string> log)
+        {
+            // Keep the original data path so existing enrollments and earned credits survive the rebrand.
+            directory = Path.Combine(root, "lsu");
+            this.log = log;
+        }
+
+        private static bool ValidId(string id) => Guid.TryParseExact(id, "N", out var guid) && id == guid.ToString("N");
+        private string FileName(string id) => Path.Combine(directory, id + ".json");
+
+        internal University Select(string id, Func<DateTime> clock)
+        {
+            if (owner == id) return Current;
+            Current?.Invalidate();
+            Current = null;
+            original = null;
+            owner = id;
+            if (!ValidId(id)) return null;
+            try
+            {
+                string path = FileName(id);
+                var record = Read(path, id);
+                if (record == null)
+                {
+                    record = Read(path + ".bak", id);
+                    if (record != null)
+                    {
+                        if (File.Exists(path)) File.Move(path, path + ".invalid-" + Guid.NewGuid().ToString("N"));
+                        File.Copy(path + ".bak", path);
+                        log("ULSA recovered previous record from backup.");
+                    }
+                    else if (File.Exists(path) || File.Exists(path + ".bak"))
+                        throw new InvalidDataException("No valid ULSA record. Originals preserved.");
+                    else record = new AcademicRecord
+                    {
+                        Version = 2, DoctorId = id, Attendance = new Dictionary<string, string>(),
+                        Notices = new List<string>()
+                    };
+                }
+                Current = new University(record, Save, clock);
+            }
+            catch (Exception error) { log("ULSA unavailable: " + error.Message); }
+            return Current;
+        }
+
+        private AcademicRecord Read(string path, string id)
+        {
+            if (!File.Exists(path)) return null;
+            string text = File.ReadAllText(path);
+            try
+            {
+                var raw = json.DeserializeObject(text) as Dictionary<string, object>;
+                if (raw == null || !raw.ContainsKey("Version")) return null;
+                // A newer writer may own additional data. Never roll it back to an older backup.
+                if (!(raw["Version"] is int version) || (version != 1 && version != 2) ||
+                    raw.Keys.Any(key => typeof(AcademicRecord).GetProperty(key) == null))
+                    throw new InvalidDataException("Unknown ULSA schema. File preserved.");
+                if (version == 1 && (raw.ContainsKey("Paused") || raw.ContainsKey("Passives") || raw.ContainsKey("PastSessions")))
+                    throw new InvalidDataException("Unexpected ULSA v1 fields.");
+                if (raw.Count != (version == 1 ? 6 : 9)) return null;
+                if (version == 2)
+                {
+                    if (!(raw["Passives"] is object[] passives) || !(raw["Paused"] is object[]) ||
+                        !(raw["PastSessions"] is object[])) return null;
+                    foreach (var passive in passives)
+                        if (!(passive is Dictionary<string, object> fields) || fields.Count != 3 ||
+                            fields.Keys.Any(key => typeof(EarnedPassive).GetProperty(key) == null))
+                            throw new InvalidDataException("Unknown ULSA passive fields.");
+                }
+                if (!(raw["EnrolledTicks"] is long || raw["EnrolledTicks"] is int) ||
+                    !(raw["Attendance"] is Dictionary<string, object>) || !(raw["Notices"] is object[])) return null;
+                var record = json.Deserialize<AcademicRecord>(text);
+                record.Version = 2; // Upgrade v1 in memory only, until the next successful write.
+                if (!record.Valid(id)) return null;
+                original = text;
+                return record;
+            }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException ||
+                e is FormatException || e is OverflowException) { return null; }
+        }
+
+        private bool Save(AcademicRecord next)
+        {
+            if (!next.Valid(owner)) return false;
+            string path = FileName(owner);
+            string temp = path + ".tmp-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                Directory.CreateDirectory(directory);
+                string text = json.Serialize(next);
+                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    byte[] bytes = Encoding.UTF8.GetBytes(text);
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+                if (original == null) File.Move(temp, path);
+                else
+                {
+                    if (File.ReadAllText(path) != original) throw new IOException("ULSA file changed externally.");
+                    File.Replace(temp, path, path + ".bak");
+                }
+                original = text;
+                return true;
+            }
+            catch (Exception error) { log("ULSA save failed: " + error.Message); return false; }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); }
+                catch (Exception error) { log("ULSA temporary file cleanup failed: " + error.Message); }
+            }
+        }
+
+        internal void Delete(string id)
+        {
+            if (!ValidId(id)) return;
+            if (owner == id) Select(null, null);
+            try
+            {
+                if (Directory.Exists(directory))
+                    foreach (string file in Directory.GetFiles(directory, id + ".json*"))
+                        File.Delete(file);
+            }
+            catch (Exception error) { log("ULSA profile cleanup failed: " + error.Message); }
+        }
+    }
+}

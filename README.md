@@ -1,10 +1,22 @@
 # Lumen Santé
 
-Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atual implementa a abertura cinematográfica e o retorno ao personagem.
+Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atual integra a universidade ULSA ao celular e ao mundo aberto.
 
 A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) e [Character Selection](Docs/milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026.
 
 [player-vehicle](Docs/milestones/concluidas/player-vehicle.md), [Legacy Version](Docs/milestones/concluidas/legacy-version.md) e [player-cellphone](Docs/milestones/concluidas/player-cellphone.md) foram concluídas por aceite do usuário. O celular substitui o telefone durante a sessão do médico e inclui o Maze Bank; o [estudo de compatibilidade](Docs/arquitetura/legacy-version-viabilidade.md) registra a matriz Legacy/Enhanced validada.
+
+## Universidade ULSA
+
+A [milestone ULSA](Docs/milestones/em-andamento/medical-specialization.md) aguarda validação no Enhanced. Com o jogo fechado, copie `artifacts/Enhanced/LumenSante.dll` e `artifacts/Enhanced/LumenSante/assets` para `scripts/` e `scripts/LumenSante/assets/`, respectivamente. Preserve os dados existentes, inclusive a pasta `lsu/`. O pacote inclui o ícone, o cabeçalho e o banner do campus da ULSA.
+
+Abra o app ULSA, toque em **Cursos**, selecione um curso e confirme a matrícula. Localize a mochila azul da ULSA no mapa ou minimapa em Richman, aproxime-se a pé da porta e use **E** (ação de contexto). De segunda a sexta, a entrada abre das 07h30 às 08h30 e das 12h30 às 13h30. A aula das 13h é uma reprise da aula das 08h. Cada dia útil vale uma presença. A falta só é avisada depois das 13h30 se perder as duas oportunidades. Com dez, é possível escolher outro curso. Consulte o [guia técnico e de diagnóstico](Docs/arquitetura/universidade-ulsa.md).
+
+A barra de navegação também fica disponível dentro de cada curso. O app abre no **Início** da ULSA, com comunicados, atalhos e informações do campus. Com matrícula ativa, **Meu curso** leva diretamente ao resumo. Toque no cartão da próxima aula ou em **Agenda** para consultar as datas previstas. A aba **Habilidades** mostra as aquisições de todos os cursos. Em **Matrícula**, você pode trancar, retomar ou desistir após confirmar. Trancar preserva as presenças e libera outra matrícula. Desistir zera o progresso apenas daquele curso e mantém as habilidades. Use **Perfil** para consultar matrículas trancadas e cursos concluídos. Voltar navega dentro do app. A barra inferior do aparelho retorna ao celular.
+
+**F7** — Com os menus fechados, fique a pé na posição desejada para a porta da ULSA e pressione F7. A notificação mostra X, Y, Z e a orientação H em graus. A última linha com `ULSA F7` em `scripts/LumenSante/startup.log` contém os mesmos valores para copiar. O marcador permanece onde está.
+
+**Atalho de teste da ULSA** — Com matrícula ativa e menus fechados, pressione **Ctrl+Shift+F8** para avançar o relógio do jogo até o próximo horário disponível em um dia sem presença (08h ou 13h). O atalho pula fins de semana e pode mudar a data. Use **E** na entrada para assistir à aula normalmente.
 
 ## Estrutura e build
 

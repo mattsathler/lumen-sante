@@ -32,6 +32,8 @@ namespace LumenSante.Interface
         private PhonePage previousPage;
         private IPhoneApp activeApp;
         private string appError;
+        private Academics.IAcademicService academics;
+        private PhoneAcademics appAcademics;
         private string doctorId;
         private string doctorName;
         private DateTime? createdUtc;
@@ -41,14 +43,14 @@ namespace LumenSante.Interface
         internal PlayerPhoneScreen(string assetDirectory, string textureCache, Action<string> log)
         {
             this.log = log;
-            renderer = new PlayerPhoneRenderer(assetDirectory, textureCache, log);
+            renderer = new PlayerPhoneRenderer(assetDirectory, textureCache, log, appRegistry.Apps);
             pedPresentation = new NativePlayerPhonePresentation(log);
         }
 
         internal bool IsOpen => open;
 
         internal void Update(bool available, string activeDoctorId, string activeDoctor, DateTime? activeCreatedUtc,
-            Func<PhoneWalletSnapshot> activeWalletReader)
+            Func<PhoneWalletSnapshot> activeWalletReader, Academics.IAcademicService academicService)
         {
             // Called from the first plugin tick, including startup before a doctor is active.
             if (activeApp == null && page == PhonePage.Home)
@@ -84,9 +86,11 @@ namespace LumenSante.Interface
             pedPresentation.Update(open && !deviceClosing);
             if (!open) return;
 
+            academics = academicService;
             doctorName = activeDoctor ?? string.Empty;
             createdUtc = activeCreatedUtc;
-            if (activeApp != null) UpdateActiveApp(CreateAppContext(activeDoctorId, doctorName, activeWalletReader));
+            if (page == PhonePage.App && activeApp != null)
+                UpdateActiveApp(CreateAppContext(activeApp.Id, activeWalletReader));
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 2);
             foreach (Control direction in WalkingControls)
@@ -114,8 +118,7 @@ namespace LumenSante.Interface
             {
                 if (page != PhonePage.Home)
                 {
-                    if (page == PhonePage.App) SafeBack();
-                    Navigate(PhonePage.Home);
+                    if (!SafeBack()) Navigate(PhonePage.Home);
                 }
                 else BeginClose();
             }
@@ -134,13 +137,13 @@ namespace LumenSante.Interface
                 appView = new MazeBankView(doctorName, PhoneWalletSnapshot.Unavailable(appError), 0, 3);
             PhoneFrameLayout? renderedLayout = renderer.Draw(page, previousPage, doctorName, appView, appError,
                 DeviceScale(), DeviceOpacity(), pageProgress, pageAnimating, mouseX, mouseY);
-            if (!click || !renderedLayout.HasValue) return;
+            if (!click || pageAnimating || !renderedLayout.HasValue) return;
 
             PhoneFrameLayout layout = renderedLayout.Value;
             if (layout.IsCloseHovered(mouseX, mouseY))
             {
                 if (page == PhonePage.Home) BeginClose();
-                else Navigate(PhonePage.Home);
+                else { SafeBack(true); Navigate(PhonePage.Home); }
             }
             else if (page == PhonePage.Home)
                 HandleHomeClick(mouseX, mouseY, layout, activeWalletReader);
@@ -151,17 +154,22 @@ namespace LumenSante.Interface
         private void HandleHomeClick(float mouseX, float mouseY, PhoneFrameLayout layout,
             Func<PhoneWalletSnapshot> activeWalletReader)
         {
-            if (layout.IsMazeBankHomeShortcutHovered(mouseX, mouseY))
-                OpenApp(MazeBankApp.AppId, CreateAppContext(doctorId, doctorName, activeWalletReader));
+            for (int i = 0; i < appRegistry.Apps.Count; i++)
+            {
+                if (!layout.IsShortcutHovered(i, mouseX, mouseY)) continue;
+                string id = appRegistry.Apps[i].Id;
+                OpenApp(id, activeWalletReader);
+                break;
+            }
         }
 
-        private void OpenApp(string id, PhoneAppContext context)
+        private void OpenApp(string id, Func<PhoneWalletSnapshot> walletReader)
         {
             DisposeActiveApp();
             try
             {
                 activeApp = appRegistry.Create(id);
-                activeApp.Open(context);
+                activeApp.Open(CreateAppContext(id, walletReader));
                 appError = null;
             }
             catch (Exception error)
@@ -173,9 +181,14 @@ namespace LumenSante.Interface
             Navigate(PhonePage.App);
         }
 
-        private PhoneAppContext CreateAppContext(string id, string name,
+        private PhoneAppContext CreateAppContext(string appId,
             Func<PhoneWalletSnapshot> walletReader)
         {
+            if (appId != MazeBankApp.AppId)
+            {
+                if (appAcademics == null && academics != null) appAcademics = new PhoneAcademics(academics);
+                return new PhoneAppContext(doctorId, doctorName, null, createdUtc, appAcademics);
+            }
             PhoneWalletSnapshot wallet = null;
             try { wallet = walletReader == null ? null : walletReader(); }
             catch (Exception error)
@@ -184,7 +197,7 @@ namespace LumenSante.Interface
                 SafeLog("Phone wallet snapshot failed: " + error);
                 wallet = PhoneWalletSnapshot.Unavailable(appError);
             }
-            return new PhoneAppContext(id, name, wallet, createdUtc);
+            return new PhoneAppContext(doctorId, doctorName, wallet, createdUtc);
         }
 
         private void UpdateActiveApp(PhoneAppContext context)
@@ -203,7 +216,9 @@ namespace LumenSante.Interface
         {
             try
             {
-                var input = renderer.MapAppInput(layout.LocalX(mouseX), layout.LocalY(mouseY), direction);
+                var input = !(activeApp is MazeBankApp)
+                    ? new PhoneAppInput(layout.LocalX(mouseX), layout.LocalY(mouseY), direction)
+                    : renderer.MapAppInput(layout.LocalX(mouseX), layout.LocalY(mouseY), direction);
                 bool handled = activeApp.HandleInput(input);
                 if (direction == 0 && activeApp.View is MazeBankView bank)
                     SafeLog($"Maze Bank click ({input.X:F0}, {input.Y:F0}) handled={handled}, page={bank.Page}");
@@ -216,20 +231,27 @@ namespace LumenSante.Interface
             }
         }
 
-        private void SafeBack()
+        private bool SafeBack(bool exit = false)
         {
-            if (activeApp == null) return;
-            try { activeApp.Back(); }
+            if (activeApp == null) return false;
+            try
+            {
+                if (!exit && activeApp is IPhoneAppNavigation navigation && navigation.TryGoBack()) return true;
+                activeApp.Back();
+            }
             catch (Exception error)
             {
                 appError = "Este aplicativo encontrou um erro.";
                 SafeLog("Phone app " + activeApp.Id + " failed to handle back navigation: " + error);
                 DisposeActiveApp();
             }
+            return false;
         }
 
         private void DisposeActiveApp()
         {
+            appAcademics?.Revoke();
+            appAcademics = null;
             renderer.ResetAppTransition();
             if (activeApp == null) return;
             try { activeApp.Close(); }
@@ -248,6 +270,7 @@ namespace LumenSante.Interface
         private void Navigate(PhonePage target)
         {
             if (page == target) return;
+            if (target == PhonePage.Home) appAcademics?.Revoke();
             previousPage = page;
             page = target;
             pageAnimating = true;
@@ -310,6 +333,7 @@ namespace LumenSante.Interface
             DisposeActiveApp();
             open = false;
             pendingOpen = false;
+            academics = null;
             doctorId = null;
             page = PhonePage.Home;
             previousPage = PhonePage.Home;
@@ -324,6 +348,7 @@ namespace LumenSante.Interface
         {
             Close();
             pedPresentation.Dispose();
+            renderer.Dispose();
         }
     }
 }

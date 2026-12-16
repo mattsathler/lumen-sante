@@ -34,6 +34,25 @@ namespace LumenSante.Apps
         };
     }
 
+    // A retained phone context must lose write access as soon as its app exits.
+    internal sealed class PhoneAcademics : Academics.IAcademicService
+    {
+        private Academics.IAcademicService source;
+        internal PhoneAcademics(Academics.IAcademicService source) => this.source = source;
+        public string DoctorId => source?.DoctorId;
+        public string Active => source?.Active;
+        public int Count(string course) => source?.Count(course) ?? 0;
+        public bool Enroll(string course) => source?.Enroll(course) == true;
+        public bool Paused(string course) => source?.Paused(course) == true;
+        public bool Pause(string course) => source?.Pause(course) == true;
+        public bool Resume(string course) => source?.Resume(course) == true;
+        public bool Withdraw(string course) => source?.Withdraw(course) == true;
+        public DateTime Now => source?.Now ?? default;
+        public DateTime[] Remaining(DateTime now) => source?.Remaining(now) ?? Array.Empty<DateTime>();
+        public IReadOnlyList<Academics.EarnedPassive> Passives => source?.Passives;
+        internal void Revoke() => source = null;
+    }
+
     internal sealed class PhoneAppContext
     {
         internal string DoctorId { get; }
@@ -41,13 +60,22 @@ namespace LumenSante.Apps
         internal DateTime? CreatedUtc { get; }
         internal PhoneWalletSnapshot Wallet { get; }
 
-        internal PhoneAppContext(string doctorId, string doctorName, PhoneWalletSnapshot wallet, DateTime? createdUtc = null)
+        internal Academics.IAcademicService Academics { get; }
+
+        internal PhoneAppContext(string doctorId, string doctorName, PhoneWalletSnapshot wallet, DateTime? createdUtc = null,
+            Academics.IAcademicService academics = null)
         {
+            Academics = academics;
             CreatedUtc = createdUtc;
             DoctorId = doctorId ?? string.Empty;
             DoctorName = doctorName ?? string.Empty;
             Wallet = wallet ?? PhoneWalletSnapshot.Unavailable("Carteira indisponível.");
         }
+    }
+
+    internal interface IPhoneAppNavigation
+    {
+        bool TryGoBack();
     }
 
     internal interface IPhoneAppView { }

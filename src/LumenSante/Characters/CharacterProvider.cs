@@ -16,6 +16,7 @@ namespace LumenSante.Characters
         private enum Page { Closed, List, Profile, Editor, Heritage, Features, Appearance, Clothing, Props, Delete, Discard }
         private readonly CharacterProfileStore store;
         private readonly DoctorWalletStore wallets;
+        internal AcademicStore Academics { get; }
         private readonly CharacterMenu menu;
         private readonly Action<string> log;
         private CharacterEditorScene scene;
@@ -86,6 +87,7 @@ namespace LumenSante.Characters
             NativeCharacterAppearance.ConfigureHairCatalog(Path.GetDirectoryName(root), log);
             store = new CharacterProfileStore(root, log);
             wallets = new DoctorWalletStore(root, log);
+            Academics = new AcademicStore(root, log);
             menu = new CharacterMenu(root, log);
         }
         public bool Contains(string id) => store.Find(id) != null;
@@ -340,6 +342,7 @@ namespace LumenSante.Characters
                             log("Vehicle retirement rollback failed after doctor deletion refusal for " + picked.Id + ".");
                         throw new IOException(store.Error ?? "Não foi possível excluir.");
                     }
+                    Academics.Delete(picked.Id);
                     if (!wallets.Delete(picked.Id)) log("Wallet cleanup unavailable for " + picked.Id + ": " + wallets.Error);
                     if (activeId == picked.Id) activeId = null;
                     Navigate(Page.List);

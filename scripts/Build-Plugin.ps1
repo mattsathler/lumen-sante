@@ -31,6 +31,11 @@ Copy-Item -LiteralPath (Join-Path $output 'LumenSante.dll') -Destination $packag
 $packageAssets = Join-Path $package 'LumenSante\assets'
 New-Item -ItemType Directory -Path $packageAssets -Force | Out-Null
 Copy-Item -Path (Join-Path $assetSource '*') -Destination $packageAssets -Recurse -Force
+# Retire only the two obsolete generated phone assets from incremental packages.
+foreach ($obsolete in 'lsu_logo.png', 'lsu_logo_big.png') {
+    $oldAsset = Join-Path $packageAssets "phone\$obsolete"
+    if (Test-Path -LiteralPath $oldAsset -PathType Leaf) { Remove-Item -LiteralPath $oldAsset }
+}
 $pluginHash = (Get-FileHash -LiteralPath (Join-Path $package 'LumenSante.dll') -Algorithm SHA256).Hash
 $manifest = @(
     "Edition=$Edition"
@@ -47,6 +52,12 @@ Set-Content -LiteralPath (Join-Path $package 'BUILD-MANIFEST.txt') -Value $manif
 $install = @(
     "Lumen Sante package for GTA V $Edition (single-player)."
     'Copy LumenSante.dll and the LumenSante/assets folder into the game scripts folder.'
+    'ULSA requires assets/phone/ulsa_logo.png, ulsa_header.png and ulsa_campus.png. Back up the scripts/LumenSante/lsu folder with your profiles.'
+    'Enroll on the phone. Find the ULSA backpack on the main map or minimap and walk to the door in Richman and press Context (E) on weekdays at 07:30-08:30 or 12:30-13:30.'
+    'The afternoon class repeats the morning session. Attendance counts once per weekday.'
+    'F7 displays player coordinates and heading. Copy the latest ULSA F7 line from LumenSante/startup.log.'
+    'ULSA test only: with an active course and menus closed, Ctrl+Shift+F8 advances game time to the next uncredited weekday class.'
+    'Ctrl+F9 logs the entrance, clock and player position in LumenSante/startup.log. See characters.log for ULSA save errors.'
     'Preserve scripts/LumenSante data and logs. Back them up before copying between game installations.'
     'For a manual profile transfer, close the plugin/game and copy the data folder between installations; keep separate working copies afterward.'
     'Requires SHVDNE 1.1.0.6+ (ASI 3.9.0.6+, API v3.9+, MinHook.x64.dll 1.3.4.0+); ASI, API2, API3, INI, MinHook, and support files must come from one matching archive.'

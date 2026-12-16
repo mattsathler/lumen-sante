@@ -8,11 +8,11 @@
 - Validar endereços e interiores do protótipo antigo no GTA V Enhanced; a milestone player-vehicle documenta sua âncora de busca do ponto fixo e aguarda confirmar vaga/heading no jogo.
 - Definir seleção e troca entre médicos, limites de perfis, persistência por personagem e comportamento de plantões ou missões ativos durante a troca.
 - Definir atributos editáveis e regras de exclusão de médicos com carreira, agenda ou histórico existentes.
-- Definir estado inicial e ingresso em especializações: evento agendado, escolha livre ou requisito de nível.
-- Definir promoção, XP, recompensas, formação e se XP geral para passivas difere do XP de cada especialização.
+- Definir estado inicial e aquisição/progressão das especializações de carreira, independente da matrícula acadêmica na ULSA.
+- Definir promoções, XP e recompensas de carreira e se XP geral para passivas difere do XP de cada especialização. A ULSA não concede XP nem altera a carreira; consulte [decisão ULSA](../decisoes/universidade-ulsa.md).
 - Decidir se callouts de níveis anteriores continuam disponíveis e se o jogador pode ocupar várias chefias.
 - Definir seleção, concorrência, frequência, aceitação e recusa de callouts.
-- Definir horários, duração, tolerância a atrasos e consequências de compromissos perdidos.
+- Definir horários, duração, tolerância a atrasos e consequências dos compromissos de carreira. Os horários, frequência e formação acadêmica da ULSA estão definidos em [ULSA e formação acadêmica](../produto/universidade-ulsa.md).
 - Decidir escopo de perfil persistente, residência, veículo e histórico de carreira.
 
 ## Atendimento e build

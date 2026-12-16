@@ -21,6 +21,9 @@ namespace LumenSante
         private readonly StoryBlipVisibility storyBlips = new StoryBlipVisibility();
         private readonly DoctorVehicleCoordinator vehicles;
         private readonly PlayerPhoneScreen phone;
+        private readonly UniversityRuntime university;
+        private bool testClockHeld;
+        private bool locationHeld;
         private bool pauseHeaderLogged;
         private bool pauseHeaderAttemptLogged;
 
@@ -39,6 +42,7 @@ namespace LumenSante
                 return;
             }
             characters = new CharacterProvider(dataDirectory);
+            university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message));
             CharacterServices.Provider = characters;
             pluginStart = new PluginStart(dataDirectory);
             characters.ForgetSession = pluginStart.ForgetCharacter;
@@ -115,8 +119,10 @@ namespace LumenSante
             bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&
                 pluginStart.CanOpenCharacterMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
                 Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead;
-            phone.Update(doctorActive && !characters.IsOpen, characters.ActiveId,
-                characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet);
+            var academics = characters.Academics.Select(doctorActive ? vehicleOwner : null, UniversityRuntime.Now);
+            university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen);
+            phone.Update(doctorActive && !characters.IsOpen && !university.Busy, characters.ActiveId,
+                characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics);
             CharacterLocation vehiclePlayerPosition = null;
             if (doctorActive)
             {
@@ -138,6 +144,7 @@ namespace LumenSante
 
         private void OnAborted(object sender, EventArgs args)
         {
+            university.Dispose();
             try { vehicles?.Dispose(); }
             catch (Exception error) { LogVehicle("Vehicle unload failed: " + error); }
             phone.Dispose();
@@ -154,12 +161,32 @@ namespace LumenSante
         {
             // SHVDN does not dispatch Tick while the vanilla pause freezes the game.
             // Keyboard events still arrive, so refresh the header while navigating it.
+            if (Game.IsPaused || args.KeyCode == Keys.Escape || args.KeyCode == Keys.P || args.KeyCode == Keys.F6)
+                university.Cancel();
             UpdatePauseHeader("key down");
             if (args.KeyCode == Keys.F6 && !args.Control && !args.Alt && !args.Shift)
             {
                 if (pluginStart.CanOpenCharacterMenu && !characters.IsOpen && !Game.IsPaused && !Game.IsCutsceneActive && !Game.IsMissionActive &&
                     Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead)
                     characters.OpenManager();
+                return;
+            }
+            if (args.KeyCode == Keys.F7 && args.Modifiers == Keys.None)
+            {
+                if (locationHeld) return;
+                locationHeld = true;
+                if (!Game.IsPaused && !characters.IsOpen && !phone.IsOpen)
+                    university.ShowLocation();
+                return;
+            }
+            if (args.KeyCode == Keys.F8 && args.Control && args.Shift && !args.Alt)
+            {
+                if (testClockHeld) return;
+                testClockHeld = true;
+                if (pluginStart.CanOpenCharacterMenu && !characters.IsOpen && !phone.IsOpen &&
+                    !Game.IsPaused && !Game.IsCutsceneActive && !Game.IsMissionActive &&
+                    characters.ActiveId != null && characters.IsCurrent(characters.ActiveId) && !Game.Player.Character.IsDead)
+                    university.AdvanceTestClock(characters.ActiveId);
                 return;
             }
             if (args.KeyCode == Keys.F10 && args.Control && args.Shift && !args.Alt)
@@ -177,6 +204,7 @@ namespace LumenSante
             if (args.KeyCode != Keys.F9 || !args.Control || args.Alt || args.Shift) return;
             try
             {
+                university.LogLocation();
                 characterProbe.Capture(characters.ActiveId, characters.ActiveBalance,
                     vehicles?.CaptureDiagnostics(characters.ActiveId, characters.ActiveName));
                 GTA.UI.Notification.PostTicker("Lumen Santé: diagnóstico salvo em LumenSante/diagnostics.", false, false);
@@ -189,6 +217,8 @@ namespace LumenSante
 
         private void OnKeyUp(object sender, KeyEventArgs args)
         {
+            if (args.KeyCode == Keys.F7) locationHeld = false;
+            if (args.KeyCode == Keys.F8) testClockHeld = false;
             // Escape release happens after the frontend has opened on many setups.
             UpdatePauseHeader("key up");
         }

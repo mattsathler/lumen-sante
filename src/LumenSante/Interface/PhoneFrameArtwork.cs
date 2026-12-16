@@ -70,18 +70,23 @@ namespace LumenSante.Interface
                     else if (wallpaper != null) g.DrawImage(wallpaper, new Rectangle(0, 0, 360, 700));
                     g.ResetClip();
                 }
-                using (var island = Rounded(new RectangleF(130, 7, 100, 24), 12))
-                using (var outline = new Pen(Color.FromArgb(37, 39, 44), .7f))
-                using (var lens = new SolidBrush(Color.FromArgb(14, 18, 31)))
-                using (var glint = new SolidBrush(Color.FromArgb(49, 63, 99)))
-                {
-                    g.FillPath(Brushes.Black, island);
-                    g.DrawPath(outline, island);
-                    g.FillEllipse(lens, 208, 14, 10, 10);
-                    g.FillEllipse(glint, 211, 16, 3, 3);
-                }
+                DrawIsland(g);
             }
             return bitmap;
+        }
+
+        internal static void DrawIsland(Graphics g)
+        {
+            using (var island = Rounded(new RectangleF(130, 7, 100, 24), 12))
+            using (var outline = new Pen(Color.FromArgb(37, 39, 44), .7f))
+            using (var lens = new SolidBrush(Color.FromArgb(14, 18, 31)))
+            using (var glint = new SolidBrush(Color.FromArgb(49, 63, 99)))
+            {
+                g.FillPath(Brushes.Black, island);
+                g.DrawPath(outline, island);
+                g.FillEllipse(lens, 208, 14, 10, 10);
+                g.FillEllipse(glint, 211, 16, 3, 3);
+            }
         }
 
         private static void Button(Graphics g, int top, int height)

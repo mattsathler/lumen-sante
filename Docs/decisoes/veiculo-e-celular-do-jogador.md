@@ -13,6 +13,8 @@ Os bens e os dados permanecem vinculados ao ID estável de cada médico, conform
 
 O primeiro Blista é concedido gratuitamente, uma única vez por médico, incluindo perfis já existentes quando a funcionalidade for instalada. O saldo não é debitado. O primeiro aparecimento ocorre em uma vaga segura perto do médico. Nas sessões seguintes, o carro permanece no local salvo, sem ser trazido automaticamente para perto do jogador.
 
+Ao materializar novamente um carro disponível, tentar primeiro as coordenadas e o rumo salvos para aquele veículo. Procurar uma vaga segura próxima somente se o ponto salvo estiver bloqueado ou não puder receber o carro.
+
 Cada médico mantém uma coleção `vehicles` e um `activeVehicleId` que aponta para exatamente um veículo não aposentado. O Blista inicial começa ativo. O ativo determina o veículo exibido no blip, o nome das ações e qual carro o F6 chama ou recupera; trocar o veículo ativo não transfere propriedade entre médicos.
 
 Destruição ou perda permitem **recuperação gratuita pelo F6**, usando o mesmo fluxo de entrega por motorista: o mesmo veículo ativo é materializado reparado em uma via segura a algumas quadras do médico e um motorista dirige até deixá-lo próximo do jogador. Não há ponto fixo em Pillbox Hill. O veículo ativo disponível também pode ser chamado pelo F6, sem criar outra entidade. A ação é contextual e única: chamada quando disponível; recuperação quando perdido/destruído; materialização quando ainda reservado. Ao concluir a entrega, o motorista sai do carro e continua como ped ambient do mundo. Não depende de residência, garagem, app de celular, oficina ou seguro.

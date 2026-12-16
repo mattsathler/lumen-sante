@@ -233,10 +233,10 @@ namespace LumenSante.Runtime
             if (saved == null || !saved.IsValid) { error = "Invalid saved vehicle location."; return false; }
             if (player == null || !player.IsValid) { error = "Player location unavailable."; return false; }
 
-            // Keep the vehicle near where it was parked, but search adjacent road nodes if
-            // traffic or another entity now occupies the exact persisted parking spot.
+            // Called only after the exact saved position failed to materialize. Keep a small
+            // distance from the original point so this fallback does not repeat that attempt.
             return FindStreetSpot(new Vector3(saved.X, saved.Y, saved.Z), player, 12f, 40f, 35f,
-                out location, out error);
+                out location, out error, 5f);
         }
 
         public bool TryFindDeliverySpot(CharacterLocation near, out CharacterLocation location, out string error)
@@ -276,7 +276,8 @@ namespace LumenSante.Runtime
             if (!EnsureDecorator()) { error = "Registro de propriedade de veículo indisponível."; return false; }
             if (location == null || !location.IsValid) { error = "Coordenadas inválidas."; return false; }
             var candidate = new Vector3(location.X, location.Y, location.Z);
-            if (!SafePoint(candidate, CurrentPlayerLocation(), 6f, out candidate, out float heading, out error)) return false;
+            if (!SafePoint(candidate, CurrentPlayerLocation(), 6f, out candidate, out _, out error)) return false;
+            float heading = location.Heading;
             var model = new Model(Function.Call<int>(Hash.GET_HASH_KEY, record.Model));
             if (!model.IsInCdImage || !model.IsValid || !model.IsVehicle) { error = "Modelo " + record.Model + " indisponível."; return false; }
             if (!model.Request(0) || !model.IsLoaded) { error = "Modelo do veículo aguardando carregamento."; return false; }
@@ -606,10 +607,12 @@ namespace LumenSante.Runtime
         }
 
         private bool FindStreetSpot(Vector3 anchor, CharacterLocation avoidPlayer, float minPlayerDistance,
-            float maxAnchorDistance, float radius, out CharacterLocation location, out string error)
+            float maxAnchorDistance, float radius, out CharacterLocation location, out string error,
+            float minAnchorDistance = 0f)
         {
             location = null;
             error = "Nenhuma vaga segura foi encontrada.";
+            var anchorLocation = new CharacterLocation { X = anchor.X, Y = anchor.Y, Z = anchor.Z };
             var offsets = new[] { 0f, 5f, 9f, 14f, 20f, 27f, 35f };
             foreach (float offset in offsets)
             {
@@ -622,7 +625,8 @@ namespace LumenSante.Runtime
                         anchor.Y + (float)Math.Sin(angle) * offset, anchor.Z);
                     float heading = 0;
                     var road = World.GetNextPositionOnStreetWithHeading(probe, out heading, true);
-                    if (road == Vector3.Zero || Distance(road, new CharacterLocation { X = anchor.X, Y = anchor.Y, Z = anchor.Z }) > maxAnchorDistance)
+                    float anchorDistance = road == Vector3.Zero ? float.MaxValue : Distance(road, anchorLocation);
+                    if (anchorDistance > maxAnchorDistance || anchorDistance < minAnchorDistance)
                         continue;
                     if (!SafePoint(road, avoidPlayer, minPlayerDistance, out var safe, out heading, out _)) continue;
                     location = new CharacterLocation { X = safe.X, Y = safe.Y, Z = safe.Z, Heading = heading };

@@ -9,8 +9,8 @@ internal static partial class Program
     private static void PhoneAppChecks()
     {
         var registry = new PhoneAppRegistry();
-        Assert(registry.Apps.Count == 1 && registry.Apps[0].Id == MazeBankApp.AppId,
-            "production phone catalog contains only Maze Bank");
+        Assert(registry.Apps.Count == 2 && registry.Apps[0].Id == MazeBankApp.AppId && registry.Apps[1].Id == "ulsa",
+            "production phone catalog contains Maze Bank and ULSA");
 
         var fixture = new PhoneAppFixtureState();
         int factoryCalls = 0;
@@ -123,8 +123,8 @@ internal static partial class Program
             float shortcutX = layout.Left + 56f * layout.UnitX;
             float shortcutY = layout.Top + 220f * layout.UnitY;
             float centerX = layout.Left + 180f * layout.UnitX;
-            Assert(layout.IsMazeBankHomeShortcutHovered(shortcutX, shortcutY) &&
-                !layout.IsMazeBankHomeShortcutHovered(centerX, shortcutY),
+            Assert(layout.IsShortcutHovered(0, shortcutX, shortcutY) &&
+                !layout.IsShortcutHovered(0, centerX, shortcutY) && layout.IsShortcutHovered(1, centerX, shortcutY),
                 "left Maze Bank hit target matches the home layout at scale " + scale);
         }
     }

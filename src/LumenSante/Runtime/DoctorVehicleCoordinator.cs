@@ -241,14 +241,32 @@ namespace LumenSante.Runtime
                 runtime.IsNear(record.Location, playerLocation, 175f) && DateTime.UtcNow >= lastRestoreAttempt.AddSeconds(2))
             {
                 lastRestoreAttempt = DateTime.UtcNow;
-                bool foundRestoreSpot = runtime.TryFindRestoreSpot(record.Location, playerLocation, out var restoreLocation, out string restoreError);
-                if (foundRestoreSpot && runtime.TrySpawn(record, restoreLocation, false, out var restored, out restoreError))
+                CharacterLocation restoreLocation = record.Location.Copy();
+                bool usedFallback = false;
+                bool restoredSuccessfully = runtime.TrySpawn(record, restoreLocation, false, out var restored, out string restoreError);
+                if (!restoredSuccessfully)
+                {
+                    string savedPositionError = restoreError;
+                    if (runtime.TryFindRestoreSpot(record.Location, playerLocation, out var fallbackLocation, out string fallbackError))
+                    {
+                        usedFallback = true;
+                        restoreLocation = fallbackLocation;
+                        restoredSuccessfully = runtime.TrySpawn(record, restoreLocation, false, out restored, out string fallbackSpawnError);
+                        if (!restoredSuccessfully)
+                            restoreError = "Saved position failed (" + savedPositionError + "). Fallback failed (" + fallbackSpawnError + ").";
+                    }
+                    else restoreError = "Saved position failed (" + savedPositionError + "). Fallback search failed (" + fallbackError + ").";
+                }
+
+                if (restoredSuccessfully)
                 {
                     restored.State = DoctorVehicleStates.Available;
                     if (store.Save(restored))
                     {
                         record = restored; restoreAttempts = 0;
-                        log("Restored " + VehicleName(record) + " " + record.Id + " near its saved location at " + Format(restoreLocation) + ".");
+                        log("Restored " + VehicleName(record) + " " + record.Id +
+                            (usedFallback ? " at a safe fallback near its saved location at " : " at its saved location ") +
+                            Format(restoreLocation) + ".");
                     }
                     else log("Restored vehicle awaiting durable checkpoint: " + store.Error);
                 }

@@ -41,6 +41,8 @@ Cada especialização progride de forma independente e várias podem coexistir. 
 
 Esses títulos são níveis de jogo, não uma reprodução literal da formação médica. Especialização e nível direcionam callouts; não são apenas bônus numéricos.
 
+A formação acadêmica da ULSA é um sistema separado. Frequência nos cursos não concede XP de carreira nem altera níveis profissionais; ela pode liberar elegibilidade para passivas futuras conforme as aulas avançam. Consulte [ULSA e formação acadêmica](universidade-ulsa.md).
+
 ## Callouts e missões
 
 O sistema gera atividades no hospital e fora dele, considera especialização e nível, e concede XP por missões realizadas. As missões precisam variar além de consultas repetidas. A tabela de exemplos por área e nível da [fonte](../fontes/LUMEN_SANTE_V2.md) é ilustrativa e não constitui catálogo aprovado.

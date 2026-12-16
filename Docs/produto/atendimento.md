@@ -22,6 +22,8 @@ O projeto terá um grafo interconectado de escala menor que a referência Path o
 
 Exemplos expressos na fonte: melhorar a chance de descartar ou destacar doenças respiratórias ou oncológicas e reduzir a chance de falha na coleta sanguínea. Percentuais, custos, nós, conexões e fórmulas não foram definidos.
 
+A frequência em um curso da ULSA poderá liberar elegibilidade para passivas daquela área antes da formação completa. O registro acadêmico e os efeitos das habilidades são tratados em [ULSA e formação acadêmica](universidade-ulsa.md); o conteúdo e a implementação dos efeitos permanecem futuros.
+
 ## Cirurgias
 
 Procedimentos cirúrgicos estão fora do escopo atual. Uma formação e progressão próprias podem ser estudadas futuramente.

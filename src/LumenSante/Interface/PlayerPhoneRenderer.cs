@@ -11,6 +11,8 @@ using GTA.Chrono;
 using GTA.Native;
 using GTA.UI;
 using LumenSante.Apps;
+using LumenSante.Apps.Ulsa;
+using System.Collections.Generic;
 using LumenSante.Apps.MazeBank;
 
 namespace LumenSante.Interface
@@ -57,8 +59,8 @@ namespace LumenSante.Interface
             return localX >= x && localX <= x + width && localY >= y && localY <= y + height;
         }
 
-        internal bool IsMazeBankHomeShortcutHovered(float screenX, float screenY) =>
-            ContainsLocal(screenX, screenY, 0f, 186f, 116f, 118f);
+        internal bool IsShortcutHovered(int index, float screenX, float screenY) =>
+            ContainsLocal(screenX, screenY, 14f + 84f * index, 186f, 84f, 118f);
 
         private static bool Inside(float x, float y, float left, float top, float width, float height) =>
             x >= left && x <= left + width && y >= top && y <= top + height;
@@ -73,27 +75,50 @@ namespace LumenSante.Interface
         private readonly MazeBankRenderer mazeBankRenderer;
         private CustomSprite homeWallpaper;
         private CustomSprite appWallpaper;
-        private CustomSprite mazeBankHomeArtwork;
+        private readonly IReadOnlyList<PhoneAppRegistration> apps;
+        private readonly CustomSprite[] shortcuts;
+        private CustomSprite ulsaPage;
+        private readonly UlsaCalendarCache<CustomSprite> ulsaCache = new UlsaCalendarCache<CustomSprite>();
+        private CustomSprite ulsaIndicator;
+        private readonly System.Diagnostics.Stopwatch ulsaClock = new System.Diagnostics.Stopwatch();
+        private float previousTab;
+        private UlsaView lastUlsaView;
+        private Bitmap ulsaHeader;
+        private Bitmap ulsaCampus;
         private CustomSprite statusArtwork;
         private CustomSprite homeClockArtwork;
         private CustomSprite homeIndicatorArtwork;
         private CustomSprite pointer;
-        private bool mazeBankHomeArtworkAttempted;
         private bool statusArtworkAttempted;
         private bool pointerAttempted;
         private GameClockDate? homeClockDate;
         private bool homeIndicatorAttempted;
         private float opacity = 1f;
 
-        internal PlayerPhoneRenderer(string assetDirectory, string textureCache, Action<string> log)
+        internal PlayerPhoneRenderer(string assetDirectory, string textureCache, Action<string> log, IReadOnlyList<PhoneAppRegistration> apps)
         {
+            this.apps = apps;
+            shortcuts = new CustomSprite[apps.Count];
             this.assetDirectory = assetDirectory;
             this.textureCache = textureCache;
             this.log = log;
             mazeBankRenderer = new MazeBankRenderer(assetDirectory, textureCache, log);
         }
 
-        internal void ResetAppTransition() => mazeBankRenderer.ResetTransition();
+        internal void ResetAppTransition()
+        {
+            lastUlsaView = null;
+            ulsaPage = null;
+            ulsaCache.Clear();
+            ulsaClock.Reset();
+            mazeBankRenderer.ResetTransition();
+        }
+
+        internal void Dispose()
+        {
+            ulsaHeader?.Dispose();
+            ulsaCampus?.Dispose();
+        }
         internal PhoneAppInput MapAppInput(float x, float y, int scroll) => mazeBankRenderer.MapInput(x, y, scroll);
 
         internal PhoneFrameLayout? Draw(PhonePage page, PhonePage previousPage, string doctorName,
@@ -108,31 +133,39 @@ namespace LumenSante.Interface
             opacity = deviceOpacity;
             GameClockDateTime gameTime = GameClock.Now;
 
+            // Finish GDI and texture work before submitting any layers of this frame.
+            if (appView is UlsaView university && lastUlsaView != university)
+                PrepareUniversity(university);
+
             // Keep the resident device visible while the bank texture reaches the GPU.
             DrawDevice(homeWallpaper, layout);
-            if (page == PhonePage.App)
+            if (page == PhonePage.App && !(appView is UlsaView))
                 DrawDevice(appWallpaper, layout);
 
             float homeAlpha = pageProgress;
             if (page == PhonePage.Home)
             {
-                DrawMazeBankHomeShortcut(layout, homeAlpha);
+                for (int i = 0; i < shortcuts.Length; i++)
+                    DrawLiveText(shortcuts[i], layout.Left + i * 84f * layout.UnitX, layout.Top + 190f * layout.UnitY,
+                        112f * layout.UnitX, 112f * layout.UnitY, homeAlpha);
             }
 
-            DrawStatus(layout);
+            if (!(appView is UlsaView)) DrawStatus(layout);
 
             if (page != PhonePage.Home)
                 DrawPageContent(page, doctorName, appView, appError, layout, pageProgress);
             if (pageAnimating && previousPage != PhonePage.Home)
                 DrawPageContent(previousPage, doctorName, appView, appError, layout, 1f - pageProgress);
 
+            if (appView is UlsaView) DrawStatus(layout);
             if (page != PhonePage.Home) DrawTime(gameTime, layout, 44f, 19f, .25f, 1f);
             if (page == PhonePage.Home)
                 DrawHomeClock(gameTime, layout, homeAlpha);
 
             float closeX = layout.Left + layout.Width / 2f;
             float closeY = layout.Top + layout.Height - 12f * layout.UnitY;
-            DrawHomeIndicator(layout, closeY, mouseX, mouseY, page == PhonePage.App);
+            bool darkFooter = appView is UlsaView;
+            DrawHomeIndicator(layout, closeY, mouseX, mouseY, page == PhonePage.App && !darkFooter);
 
             DrawPointer(mouseX, mouseY, layout);
             opacity = 1f;
@@ -144,6 +177,11 @@ namespace LumenSante.Interface
         {
             if (page != PhonePage.App) return;
             float alpha = Math.Max(0f, Math.Min(1f, pageOpacity));
+            if (appView is UlsaView)
+            {
+                DrawUniversity(layout, alpha);
+                return;
+            }
             var bankView = appView as MazeBankView;
             if (bankView == null)
                 bankView = new MazeBankView(doctorName,
@@ -152,18 +190,71 @@ namespace LumenSante.Interface
             mazeBankRenderer.Draw(bankView, layout, opacity * alpha, DateTime.UtcNow);
         }
 
-        private void EnsureShortcut()
+        private CustomSprite CreateUniversityPage(UlsaView view)
         {
-            if (!mazeBankHomeArtworkAttempted)
+            using (var bitmap = UlsaArtwork.Render(view, ulsaHeader, ulsaCampus, ulsaIndicator == null))
+                return CreateArtwork(bitmap);
+        }
+
+        private void PrepareUniversity(UlsaView view)
+        {
+            var image = ulsaCache.Get(view, CreateUniversityPage);
+            bool animate = lastUlsaView != null && ulsaPage != null &&
+                (lastUlsaView.Screen != view.Screen || lastUlsaView.Tab != view.Tab ||
+                 lastUlsaView.Page != view.Page || lastUlsaView.Notice != view.Notice ||
+                 lastUlsaView.Pending != view.Pending);
+            if (animate)
             {
-                mazeBankHomeArtworkAttempted = true;
+                previousTab = IndicatorPosition(UlsaView.Transition(ulsaClock.ElapsedMilliseconds));
+                ulsaClock.Restart();
+            }
+            else if (lastUlsaView == null)
+            {
+                previousTab = view.NavIndex;
+                ulsaClock.Reset();
+            }
+            lastUlsaView = view;
+            ulsaPage = image;
+        }
+
+        private void DrawUniversity(PhoneFrameLayout layout, float alpha)
+        {
+            // Submit exactly one opaque app page. Only the underline moves between destinations.
+            DrawLiveText(ulsaPage, layout.Left, layout.Top, layout.Width, layout.Height, alpha);
+            float t = ulsaClock.IsRunning ? UlsaView.Transition(ulsaClock.ElapsedMilliseconds) : 1f;
+            float width = 26f + 4f * t * (1f - t) * 20f;
+            float left = 36f + 72f * IndicatorPosition(t) - width / 2f;
+            DrawLiveText(ulsaIndicator, layout.Left + left * layout.UnitX, layout.Top + 669f * layout.UnitY,
+                width * layout.UnitX, 3f * layout.UnitY, alpha);
+        }
+
+        private float IndicatorPosition(float t) => previousTab + (lastUlsaView.NavIndex - previousTab) * t;
+
+        private void EnsureShortcuts()
+        {
+            try
+            {
+                using (var header = Image.FromFile(Path.Combine(assetDirectory, "phone", "ulsa_header.png")))
+                    ulsaHeader = new Bitmap(header, 756, 252);
+            }
+            catch (Exception error) { log?.Invoke("ULSA header unavailable: " + error.Message); }
+            try
+            {
+                using (var bar = new Bitmap(32, 4, PixelFormat.Format32bppArgb))
+                {
+                    using (var graphics = Graphics.FromImage(bar)) graphics.Clear(Color.FromArgb(255, 193, 48));
+                    ulsaIndicator = CreateArtwork(bar);
+                }
+                using (var campus = Image.FromFile(Path.Combine(assetDirectory, "phone", "ulsa_campus.png")))
+                    ulsaCampus = new Bitmap(campus, 900, 300);
+            }
+            catch (Exception error) { log?.Invoke("ULSA campus unavailable: " + error.Message); }
+            for (int i = 0; i < apps.Count; i++)
+            {
+                var app = apps[i];
                 try
                 {
-                    string source = Path.Combine(assetDirectory, "phone", "mazebank.png");
-                    if (!File.Exists(source)) throw new FileNotFoundException("Maze Bank logo is missing.", source);
-                    string sourceArtwork = Path.Combine(textureCache, "maze-bank-home.source.png");
-                    string texturePath = Path.Combine(textureCache, "maze-bank-home.png");
-                    Directory.CreateDirectory(textureCache);
+                    string source = Path.Combine(assetDirectory, "phone", app.Icon);
                     using (var bitmap = new Bitmap(128, 128, PixelFormat.Format32bppArgb))
                     {
                         using (var graphics = Graphics.FromImage(bitmap))
@@ -176,6 +267,7 @@ namespace LumenSante.Interface
                         using (var labelFormat = new StringFormat { Alignment = StringAlignment.Center })
                         {
                             graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
                             graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                             graphics.Clear(Color.Transparent);
                             using (var shadowPath = PhoneFrameArtwork.Rounded(new RectangleF(29f, 4f, 72f, 72f), 13f))
@@ -183,35 +275,20 @@ namespace LumenSante.Interface
                             using (var tilePath = PhoneFrameArtwork.Rounded(new RectangleF(28f, 2f, 72f, 72f), 13f))
                             {
                                 graphics.FillPath(tile, tilePath);
+                                var state = graphics.Save();
+                                graphics.SetClip(tilePath);
+                                graphics.DrawImage(logoImage, new Rectangle(28, 2, 72, 72));
+                                graphics.Restore(state);
                                 graphics.DrawPath(border, tilePath);
                             }
-                            // Keep the logo comfortably inset within the white app tile.
-                            graphics.DrawImage(logoImage, new Rectangle(39, 12, 50, 50));
-                            graphics.DrawString("Maze Bank", labelFont, labelBrush,
+                            graphics.DrawString(app.Name, labelFont, labelBrush,
                                 new RectangleF(0f, 81f, 128f, 26f), labelFormat);
                         }
-                        bitmap.Save(sourceArtwork, ImageFormat.Png);
+                        shortcuts[i] = CreateArtwork(bitmap);
                     }
-                    string prepared = HudTextureFiles.Prepare(sourceArtwork, Path.Combine(textureCache, "maze-bank-home-texture"));
-                    File.Copy(prepared, texturePath, true);
-                    mazeBankHomeArtwork = new CustomSprite(texturePath, SizeF.Empty, PointF.Empty, Color.White);
                 }
-                catch (Exception error) when (error is IOException || error is ArgumentException ||
-                    error is UnauthorizedAccessException || error is System.Runtime.InteropServices.ExternalException ||
-                    error is OutOfMemoryException)
-                { try { log?.Invoke("Maze Bank home icon unavailable: " + error.Message); } catch { } }
+                catch (Exception error) { log?.Invoke(app.Name + " icon unavailable: " + error.Message); }
             }
-        }
-
-        private void DrawMazeBankHomeShortcut(PhoneFrameLayout layout, float layerOpacity)
-        {
-            if (mazeBankHomeArtwork == null) return;
-            mazeBankHomeArtwork.Position = new PointF(
-                layout.Left * 1280f,
-                (layout.Top + 190f * layout.UnitY) * 720f);
-            mazeBankHomeArtwork.Size = new SizeF(112f * layout.UnitX * 1280f, 112f * layout.UnitY * 720f);
-            mazeBankHomeArtwork.Color = Color.FromArgb(ScaleAlpha(255, opacity * layerOpacity), 255, 255, 255);
-            mazeBankHomeArtwork.Draw();
         }
 
         private Task<string> deviceJob;
@@ -250,7 +327,7 @@ namespace LumenSante.Interface
             {
                 switch (preloadStep++)
                 {
-                    case 2: EnsureShortcut(); break;
+                    case 2: EnsureShortcuts(); break;
                     case 3: EnsurePointer(); break;
                     case 4: EnsureIndicator(); break;
                     case 5: EnsureStatus(); break;

@@ -10,6 +10,7 @@
     <ScriptHookVDotNetApiPath Condition="'$(ScriptHookVDotNetApiPath)' == ''">..\..\Dependencies\ScriptHookVDotNet3.dll</ScriptHookVDotNetApiPath>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\..\Docs\produto\universidade-ulsa-cronograma.md" LogicalName="ULSA.Curriculum.md" />
     <Reference Include="ScriptHookVDotNet3">
       <HintPath>$(ScriptHookVDotNetApiPath)</HintPath>
       <Private>false</Private>
@@ -37,6 +38,10 @@
     </Content>
     <Content Include="..\..\assets\phone\status-icons.png">
       <Link>LumenSante\assets\phone\status-icons.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\ulsa_*.png">
+      <Link>LumenSante\assets\phone\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="..\..\assets\phone\mazebank.png">

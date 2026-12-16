@@ -8,13 +8,15 @@ namespace LumenSante.Apps
     {
         internal string Id { get; }
         internal string Name { get; }
+        internal string Icon { get; }
         internal Func<IPhoneApp> Create { get; }
 
-        internal PhoneAppRegistration(string id, string name, Func<IPhoneApp> create)
+        internal PhoneAppRegistration(string id, string name, Func<IPhoneApp> create, string icon = null)
         {
             Id = id;
             Name = name;
             Create = create;
+            Icon = icon;
         }
     }
 
@@ -25,7 +27,8 @@ namespace LumenSante.Apps
         internal PhoneAppRegistry()
         {
             Register(new PhoneAppRegistration(MazeBank.MazeBankApp.AppId, MazeBank.MazeBankApp.AppName,
-                () => new MazeBank.MazeBankApp()));
+                () => new MazeBank.MazeBankApp(), "mazebank.png"));
+            Register(new PhoneAppRegistration("ulsa", "ULSA", () => new Ulsa.UlsaApp(), "ulsa_logo.png"));
         }
 
         internal IReadOnlyList<PhoneAppRegistration> Apps => apps.AsReadOnly();
