@@ -44,12 +44,19 @@ namespace LumenSante.Persistence
 
         internal CharacterProfile Copy(CharacterProfile value) => value == null ? null : json.Deserialize<CharacterProfile>(json.Serialize(value));
         internal CharacterProfile Find(string id) => Copy(data.Profiles.FirstOrDefault(x => x.Id == id));
+        internal DateTime? CreatedUtc(string id)
+        {
+            long ticks = data.Profiles.FirstOrDefault(x => x.Id == id)?.CreatedUtcTicks ?? 0;
+            return ticks > 0 && ticks <= DateTime.MaxValue.Ticks ? new DateTime(ticks, DateTimeKind.Utc) : (DateTime?)null;
+        }
         internal CharacterProfile[] All() => data.Profiles.Select(Copy).ToArray();
         internal bool Save(CharacterProfile profile)
         {
             if (profile == null || !profile.Valid()) { Error = "Nome ou aparência inválidos."; return false; }
             var next = new Document { Version = 1, Profiles = data.Profiles.Where(x => x.Id != profile.Id).Select(Copy).ToList() };
-            next.Profiles.Add(Copy(profile));
+            var saved = Copy(profile);
+            saved.CreatedUtcTicks = data.Profiles.FirstOrDefault(x => x.Id == profile.Id)?.CreatedUtcTicks ?? DateTime.UtcNow.Ticks;
+            next.Profiles.Add(saved);
             return Commit(next);
         }
         internal bool Delete(string id)

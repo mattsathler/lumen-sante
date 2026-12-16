@@ -1,6 +1,6 @@
 # Milestone 4 — player-cellphone
 
-**Status:** em andamento — primeira fatia: tela navegável sem moldura. **Definida pelo usuário:** 13/12/2026; início da implementação em 13/12/2026. **Ordem:** depois de [Legacy Version](../concluidas/legacy-version.md), inserida após [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8; preservar as edições qualificadas em [Legacy Version](../concluidas/legacy-version.md).
+**Status:** em andamento — tela inicial e app Maze Bank implementados localmente; shell completo, substituição vanilla e validação ingame permanecem abertos. **Definida pelo usuário:** 13/12/2026; direção visual do Maze Bank confirmada em 15/12/2026. **Ordem:** depois de [Legacy Version](../concluidas/legacy-version.md), inserida após [player-vehicle](../concluidas/player-vehicle.md). **Alvo:** modo história, ScriptHookVDotNet Enhanced API v3 e .NET Framework 4.8; preservar as edições qualificadas em [Legacy Version](../concluidas/legacy-version.md).
 
 ## Objetivo
 
@@ -13,7 +13,7 @@ Plano técnico: [integração e contrato modular dos apps](../../arquitetura/vei
 ## Dependências e base atual
 
 - Character Selection fornece identidade ativa, seleção/exclusão, editor e transições. O telefone só opera com contexto válido de médico e deve fechar ao perder esse contexto.
-- `DoctorWalletStore` já fornece $1.000 iniciais por ID e crédito/débito duráveis. Sua versão atual mantém somente saldos, sem extrato. A criação do histórico e a migração compatível pertencem a esta milestone, sem reabrir a milestone concluída.
+- `DoctorWalletStore` fornece $1.000 iniciais por ID e crédito/débito duráveis. O app Maze Bank adicionou ledger v2 e migração dos arquivos v1, preservando saldos; a verificação de migração e compatibilidade ainda precisa de regressões locais.
 - O plugin atualmente bloqueia o controle de abertura vanilla; isso não equivale à substituição completa solicitada. Será necessário conferir entradas por scripts e os demais elementos nativos conflitantes no Enhanced.
 - player-vehicle precede esta entrega no roadmap, mas o celular não deve ser necessário para usar/recuperar o Blista. Não adicionar app de veículos nesta etapa.
 - Renderizador, mecanismo de mouse e estratégia de supressão vanilla exigem prova técnica. Nenhum motor de UI, navegador/CEF ou dependência externa está escolhido apenas por este documento.
@@ -22,8 +22,10 @@ Plano técnico: [integração e contrato modular dos apps](../../arquitetura/vei
 
 ### Celular próprio e tempo real
 
-- **Fatia 1 — tela navegável (escopo atual):** renderizar uma interface vertical de telefone sem moldura, com status, home screen e grade; abrir/fechar pelo controle de telefone; navegar com mouse entre Perfil, Horário e Ajuda e voltar. Não pausar o mundo nem adicionar dependências de instalação. Esta fatia não declara Banco nem substituição completa de todos os caminhos vanilla como entregues.
-- **Futuras fatias da milestone:** ampliar o shell modular, incluir Banco com saldo/extrato e comprovar supressão completa das interfaces nativas conforme os critérios restantes abaixo.
+- **Fatia inicial — tela navegável:** renderizar uma interface vertical de telefone sem moldura, com status, relógio e Home; abrir/fechar pelo controle de telefone; abrir o único app disponível, Maze Bank, e voltar à Home. Implementada localmente; a validação visual ingame continua pendente.
+- **Fatia atual — Maze Bank:** abrir pelo ícone na tela inicial e consultar saldo e lançamentos reais da carteira ativa. O app está implementado localmente; shell completo, prova de escala/entrada, regressões financeiras e validação ingame continuam pendentes.
+- **Moldura 2D:** acabamento metálico grafite, vidro arredondado, Dynamic Island decorativa no centro superior e três botões decorativos à esquerda. A caminhada permanece disponível com a interface aberta.
+- **Escopo restante da milestone:** completar modularidade e ciclo de vida do shell, comprovar supressão completa das interfaces nativas e executar as validações especificadas abaixo.
 - Abrir/fechar um celular 2D pelo controle de telefone/configuração documentada, com identidade visual do projeto, tela inicial, navegação de voltar/início e área de conteúdo dos apps.
 - Enquanto o celular 2D estiver aberto, reproduzir no personagem a animação nativa de leitura do celular e mostrar o prop do jogo preso à mão direita; usar variantes feminina e de motorista/passageiro quando aplicável. Encerrar a animação e remover o prop ao fechar ou interromper a sessão.
 - A interface moderna deve ser legível e usável no mouse, com foco/seleção/estado de carregamento claros e alvos de clique consistentes. A composição deve funcionar nas resoluções e proporções suportadas; validar escala, área segura e correspondência entre desenho e hit testing.
@@ -45,14 +47,17 @@ Plano técnico: [integração e contrato modular dos apps](../../arquitetura/vei
 
 ### Banco: consulta de saldo e extrato
 
-- Consultar a mesma carteira usada pela HUD: moeda `$`, saldo separado por médico, inicial de $1.000 somente na criação real da carteira. O app não concede dinheiro por abrir/reabrir e não cria um segundo saldo bancário.
-- Mostrar identificação do titular, saldo atual e extrato com data/hora, descrição, valor e direção de cada lançamento, com ordenação e paginação/rolagem. Permitir estado vazio e indisponibilidade/erro claros, sem mostrar saldo zero como substituto de uma falha de leitura.
-- Atualizar saldo/extrato de forma consistente quando uma operação da carteira for confirmada, inclusive com o app aberto. A HUD e o app leem a mesma fonte de verdade, sem cópias financeiras divergentes.
+- O Maze Bank tem quatro abas navegáveis. Início exibe saldo e últimos lançamentos, Extrato permite rolar o histórico, Cartões exibe apenas o cartão decorativo e Perfil apresenta o médico ativo. A data de criação vem do primeiro salvamento do personagem em UTC, exibida na hora local. Perfis antigos sem data exibem “Não registrada”. Transferência, pagamento e recarga continuam decorativos.
+- Consultar a carteira persistente do médico: moeda `$`, saldo separado por médico, inicial de $1.000 somente na criação real da carteira. O app não concede dinheiro por abrir/reabrir e não cria um segundo saldo bancário. O saldo do médico aparece no Maze Bank, sem cópia na HUD de jogo ou no cabeçalho de pausa.
+- Mostrar identificação do titular, saldo atual e até três lançamentos mais recentes; rolagem mostra lançamentos anteriores. Exibir data/hora local, descrição, valor e direção; preencher somente com lançamentos confirmados, sem copiar exemplos da arte como se fossem eventos reais. Permitir estado vazio e indisponibilidade/erro claros, sem mostrar saldo zero como substituto de uma falha de leitura.
+- Os sistemas atuais ainda não chamam crédito/débito da carteira em fluxos de jogo; até surgirem essas fontes, o histórico contém somente a abertura real da carteira ou o saldo migrado. Não gerar salário ou compra fictícios a partir da imagem.
+- Atualizar saldo/extrato de forma consistente quando uma operação da carteira for confirmada, inclusive com o app aberto. O app lê a fonte de verdade da carteira sem cópias financeiras divergentes.
 - Evoluir o armazenamento da carteira para saldo e lançamentos confirmados coerentes, com IDs de transação, timestamps UTC e metadados mínimos de origem/descrição. Exibir datas no contexto local escolhido e documentado; não usar o relógio do jogo para garantir ordem durável de transações.
 - Novas carteiras registram a concessão inicial uma vez. Carteiras existentes conservam exatamente o saldo atual, com lançamento de abertura explicitamente identificado como saldo migrado; histórico anterior não pode ser reconstruído/inventado.
 - Crédito/débito publica saldo e lançamento somente após gravação durável conjunta. Falha não pode deixar saldo confirmado sem extrato ou extrato confirmado sem saldo. Impedir estouro, saldo negativo e repetição da mesma operação quando houver um ID de comando idempotente; operações legítimas de mesmo valor continuam distintas.
 - Manter compatibilidade dos consumidores financeiros existentes ou migrá-los de forma explícita. Proteger versões futuras, recuperar backup e manter os originais corrompidos para diagnóstico, sem resetar carteiras silenciosamente.
 - O primeiro app é somente consulta. Não oferecer botões de depósito, saque, transferência, pagamento, empréstimo ou compra não implementados.
+- Os controles ilustrados na referência não navegam para fluxos adicionais. Escape e o indicador de início do shell continuam sendo os caminhos para voltar/sair do app.
 
 ## Fora do escopo
 
@@ -61,7 +66,10 @@ Aparelho 3D como moldura/tela substituta, contatos/chamadas/mensagens, navegador
 ## Checklist de implementação — Codex
 
 - [x] Inspecionar o host Enhanced, as entradas atuais, persistência da carteira e ciclo de personagens/transições.
-- [x] Implementar home screen navegável sem moldura com desenho SHVDN/CustomSprite, assets PNG, status/grade, abertura pelo controle de telefone e navegação mouse em Perfil, Horário e Ajuda; sem navegador ou runtime externo.
+- [x] Renderizar moldura e adornos fora do mapa de cliques e recortar wallpaper e Banco pelo mesmo contorno. A transição do Banco usa opacidade sem deslocar o recorte.
+- [x] Separar o conteúdo do cabeçalho e da navegação. A transição anterior de 180 ms não apareceu no GTA segundo o usuário. A nova entrada direcional usa escala e opacidade por 300 ms, ajusta o clique ao conteúdo e mantém as abas fixas. A confirmação visual segue pendente.
+- [x] Implementar Home sem moldura com status, relógio e somente o atalho Maze Bank; abrir e voltar do app pelo shell, sem navegador ou runtime externo.
+- [x] Remover Perfil, Horário, Ajuda e dock do telefone; a Home e o pacote exibem somente Maze Bank como app.
 - [ ] Confirmar visualmente no Enhanced a tela, cursor, clique, hit testing e navegação; execução local não comprova comportamento ingame.
 - [ ] Concluir a substituição vanilla, a modularidade dos apps, o Banco e a carteira com extrato conforme os itens abaixo.
 - [x] Implementar a primeira entrega navegável usando SHVDN/CustomSprite e assets PNG empacotados, sem navegador/CEF ou runtime adicional. A renderização real no Enhanced permanece sujeita ao checklist ingame.
@@ -71,14 +79,19 @@ Aparelho 3D como moldura/tela substituta, contatos/chamadas/mensagens, navegador
 - [ ] Implementar shell visual, tela inicial, voltar/início, fechamento e escalonamento/hit testing para resoluções suportadas.
 - [ ] Implementar supressão/restauração do telefone vanilla no contexto do médico, incluindo caminhos por scripts encontrados na prova.
 - [ ] Integrar disponibilidade e fechamento ao editor, cutscene, morte, seleção/exclusão e unload, sem pausar o mundo.
-- [ ] Implementar contratos, registro por ID, criação/ciclo de vida e isolamento de erros dos apps.
-- [ ] Implementar contexto de médico e interfaces de serviços com invalidação de assinaturas/respostas antigas.
-- [ ] Implementar o módulo Banco, sem dependência direta dos arquivos ou da classe principal do script.
-- [ ] Evoluir o armazenamento financeiro para saldo e lançamentos duráveis, com migração da versão de saldos e sem inventar histórico.
-- [ ] Registrar abertura de carteiras novas/migradas uma única vez e adaptar os caminhos existentes de crédito, débito e exclusão.
-- [ ] Implementar consulta consistente de saldo/extrato, ordenação/paginação e atualização após commit, compartilhada com a HUD.
-- [ ] Implementar tratamento de leitura indisponível, escrita recusada, corrupção, backup, versão futura e reversão de operação não confirmada.
-- [ ] Tratar IDs de transação/comando para reexecução segura, validando dono, valor e contexto antes de confirmar comandos financeiros.
+- [x] Implementar contratos, registro por ID, criação/ciclo de vida e isolamento de erros dos apps.
+- [x] Implementar contexto de médico e interfaces de serviço; a sessão fecha quando o ID do perfil muda e a consulta não usa respostas assíncronas.
+- [x] Implementar o módulo Banco, sem dependência direta dos arquivos ou da classe principal do script.
+- [x] Implementar o ícone e a tela Maze Bank com a logo fornecida, saldo da carteira ativa e três transações recentes; manter os outros controles da referência visuais e sem ação.
+- [x] Refinar a tela a partir das capturas: aumentar a margem interna da logo home, centralizar a marca e os rótulos/ícones das ações, usar símbolos no estilo Material na barra inferior e ampliar o cartão decorativo atrás dela.
+- [x] Separar o subtítulo do cabeçalho, dimensionar o painel do extrato pela quantidade de lançamentos e reposicionar o número do cartão para evitar que a navbar o corte.
+- [x] Usar `mazebank_header.png` no cabeçalho com contraste adequado, remover o sino e desenhar os cinco itens da bottom navbar em botões quadrados.
+- [x] Manter o saldo fora da HUD de jogo e do detalhe financeiro da pausa, preservando a supressão do dinheiro vanilla durante a sessão do médico.
+- [x] Evoluir o armazenamento financeiro para saldo e lançamentos duráveis, com migração da versão de saldos e sem inventar histórico.
+- [x] Registrar abertura de carteiras novas/migradas uma única vez e adaptar crédito, débito e exclusão para manter o extrato junto ao saldo.
+- [x] Implementar consulta de saldo/extrato com ordenação por sequência persistida, rolagem e atualização após commit, compartilhada com a mesma carteira persistente.
+- [x] Implementar tratamento de leitura indisponível, corrupção, backup, versão futura e falha de escrita sem publicar saldo ou lançamento parcialmente.
+- [x] Tratar IDs únicos de transação e comandos idempotentes, rejeitando repetição com dono, valor ou metadados divergentes.
 - [ ] Preparar fixtures/comandos de diagnóstico para crédito/débito de teste por médico e falhas controladas, sem editar JSON ou depender de uma compra futura.
 - [ ] Documentar como adicionar um app e fornecer módulo de teste/fixture que comprove integração sem alterar o shell/Banco.
 - [ ] Documentar instalação, assets/licenças, controles, requisitos do renderizador, dados/migração, diagnóstico e limites comprovados.
@@ -90,6 +103,7 @@ Aparelho 3D como moldura/tela substituta, contatos/chamadas/mensagens, navegador
 - [x] Revisar os estados e transições da tela no código; verificação visual e de mouse real dependem do Enhanced.
 - [x] Revisar o ciclo do prop/animação, os caminhos de erro/limpeza e o pacote sem arquivos de instalação extras; compilação não comprova pose, posicionamento do aparelho nem compatibilidade no Enhanced.
 - [x] Build Release com `scripts/Build-Plugin.ps1 -Edition Enhanced` e regressões com `scripts/Validate-Startup.ps1`; o pacote contém só os arquivos previstos pelo build existente e não distribui a DLL da API.
+- [x] Revisar prévia local da moldura gerada pela DLL com wallpaper e ícones de status. Em 15/12/2026, a prévia em `artifacts/phone-frame.png` mostra a ilha livre dos ícones, os três botões e os quatro cantos. `scripts/Build-Plugin.ps1 -Configuration Release` gerou a DLL Enhanced sem erros e com um aviso do cache ProjectData. Pendente confirmação no GTA.
 - [ ] Verificar registro único, ordenação, instâncias, abrir/voltar/fechar e liberação de recursos/subscrições dos apps.
 - [ ] Verificar com o módulo de teste que um novo app acessa um serviço por contrato sem modificar shell ou Banco.
 - [ ] Verificar erro de app/renderizador e entradas indisponíveis sem vazamento de foco nem bloqueio do plugin.
@@ -98,19 +112,30 @@ Aparelho 3D como moldura/tela substituta, contatos/chamadas/mensagens, navegador
 - [ ] Verificar migração da carteira atual preservando saldos, abertura única e ausência de histórico fictício.
 - [ ] Verificar crédito/débito com saldo/lançamento no mesmo commit, repetição de comando, erro de gravação, negativos e overflow.
 - [ ] Verificar backup, corrupção, versão futura, arquivo ausente e exclusão de carteira/histórico isolada por ID.
-- [ ] Verificar snapshots de consulta, paginação e atualização do app/HUD após commit sem leituras de disco por frame.
+- [x] Revisar o caminho de snapshots: ledger ordenado em memória, cache invalidado após commit e sem leitura de disco por frame.
+- [ ] Verificar que a tela Maze Bank atualiza somente com lançamentos confirmados, mostra estado vazio/erro sem saldo falso e não atribui ações aos controles decorativos.
+- [x] Compilar a versão Enhanced após os refinamentos visuais e revisar no código a camada da barra sobre o cartão decorativo.
+- [x] Compilar a versão Enhanced após o ajuste dinâmico do extrato e inspecionar os limites do cartão com uma e três movimentações visíveis.
+- [x] Compilar e conferir o pacote Enhanced com a nova arte horizontal do cabeçalho incluída.
+- [x] Revisar os caminhos de renderização e hit testing para apenas Maze Bank; confirmar que a sprite do atalho usa a opacidade do fechamento e que não há desenho do saldo fora do app.
 - [ ] Verificar por inspeção que nenhuma operação usa dinheiro nativo ou pausa o mundo, e que a integração de GTA respeita a thread do host.
 - [ ] Registrar prova do renderizador e dos caminhos vanilla, com limitações reais; não inferir sucesso no Enhanced por simulação.
 
 ## Checklist ingame — usuário
 
-- [ ] Com médico ativo e mundo em execução, abrir pelo controle de telefone: aparece a tela vertical sem moldura, com status e grade compacta, sem pause; clicar em Perfil e conferir o nome, abrir Horário e Ajuda, voltar a Início e fechar.
+- [ ] Com médico ativo, abrir o celular enquanto caminha. Conferir o horário do jogo, abrir o Maze Bank, voltar à Home e fechar sem interromper a caminhada.
+- [ ] Na Home e no Banco, conferir os quatro cantos durante as transições, a ilha central e os três botões esquerdos (um curto acima dos dois longos). Clicar nos adornos não deve disparar ações.
 - [ ] Repetir em resolução/proporção habitual e durante movimento de pedestres/trânsito; conferir cursor/hit testing e que o mundo continua rodando.
 - [ ] Abrir o celular a pé com médicos masculino e feminino: conferir o telefone na mão direita e a pose de leitura; fechar por Home/Escape e confirmar que pose e prop desaparecem. Repetir no banco do motorista e no passageiro.
 - [ ] Com médico ativo, abrir/fechar pelo controle documentado: aparecer somente o celular próprio, com mouse, sem telefone vanilla concorrente.
 - [ ] Observar trânsito/NPCs/tempo enquanto navega e rola o extrato: o mundo continua ativo, sem pause ou congelamento global.
 - [ ] Clicar e rolar o telefone: não atirar, mirar ou girar a câmera por vazamento do mesmo evento; ao fechar, recuperar controles e cursor anteriores.
-- [ ] Abrir Banco: conferir titular e mesmo saldo da HUD. Reabrir e reiniciar o jogo sem ganhar outros $1.000.
+- [ ] Conferir que o saldo do médico não aparece na HUD de jogo nem no cabeçalho da pausa; abrir Maze Bank e conferir titular/saldo da carteira. Reabrir e reiniciar sem receber outros $1.000.
+- [ ] Alternar entre Início, Extrato, Cartões e Perfil. Conferir a rolagem do histórico, o cartão único sem ações, a ausência de Serviços e do olho no saldo.
+- [ ] Alternar rapidamente entre abas, rolar o extrato e sair durante a transição. Conferir que a última aba selecionada aparece, a barra permanece alinhada e a reabertura começa em Início sem exibir a página anterior.
+- [ ] Após recarregar o plugin, conferir em `startup.log` a mensagem `Phone and Maze Bank pages ready.` e abrir o banco caminhando. Conferir fluidez na primeira abertura e na primeira visita às quatro abas. Repetir abrindo antes da conclusão da carga e observar a tela vermelha com moldura até os dados ficarem prontos.
+- [ ] Trocar de médico durante a preparação e conferir que o banco exibe somente dados do perfil atual.
+- [ ] Conferir a data do personagem novo após edição e reinício, e “Não registrada” para perfis antigos sem data.
 - [ ] Carregar uma carteira anterior à migração: confirmar saldo preservado e lançamento explícito de saldo migrado, sem movimentações inventadas.
 - [ ] Usar os diagnósticos preparados de crédito/débito: conferir saldo/extrato ao vivo, uma única movimentação por comando e persistência após reiniciar.
 - [ ] Trocar entre dois médicos e excluir um perfil: conferir conta/extrato isolados e ausência de dados antigos na nova sessão.
@@ -149,3 +174,11 @@ Os checklists mapeiam UI/entrada, substituição, modularidade, integração fin
 - 14/12/2026: o usuário autorizou adicionar a pose nativa do personagem com o telefone na mão enquanto a UI estiver ativa. `NativePlayerPhonePresentation` usa dicionários base de leitura, variantes por sexo/assento e `prop_amb_phone`, carrega os recursos de forma assíncrona e limpa animação/prop no fechamento e em interrupções; não adiciona OIV ou asset externo. Build local concluído; confirmar alinhamento visual e comportamento no Enhanced permanece pendente.
 - Build desta integração: `scripts/Build-Plugin.ps1 -Edition Enhanced` concluiu sem erros (um aviso do cache ProjectData do VS Code fora do workspace). Inspecionei `artifacts/Enhanced`: contém a DLL e os assets já existentes, sem `.oiv` nem novo asset. A animação, o encaixe do prop e as variantes continuam aguardando observação no Enhanced.
 - O usuário reportou crash do jogo ao fechar o celular. A limpeza do prop foi alterada para `Entity.Delete()` do SHVDN, e as etapas de parada da animação, remoção do prop e liberação dos dicionários/modelos agora deixam marcações em `LumenSante/startup.log`. O build Enhanced após a correção passou; a correção só pode ser confirmada repetindo o fechamento no jogo.
+- 15/12/2026: usuário definiu Maze Bank como primeiro app de consulta e forneceu `Assets/phone/mazebank.png`. A tela mostra o saldo e o titular da carteira ativa, três lançamentos recentes com direção/valor/data local e rolagem; as ações e abas da referência são visuais sem hit targets. O armazenamento v2 registra concessões, créditos/débitos e migra v1 preservando o saldo com um evento explícito, em gravação conjunta e idempotente. `scripts/Build-Plugin.ps1 -Edition Enhanced` passou e o pacote inclui a logo; houve um aviso do cache ProjectData do VS Code fora do workspace. A exportação `Export-PhoneArtwork.ps1` falhou ao iniciar o Edge headless, então o ícone Maze Bank é sobreposto pelo renderizador e o PNG estático existente foi preservado. Não rodei regressões locais neste passo. A validação visual e financeira no Enhanced continua pendente.
+- Capturas ingame enviadas em 15/12 mostraram o logo home sem fundo e a página bancária escondida atrás do wallpaper, pois o desenho nativo ficava abaixo das camadas CustomSprite. A tela completa do Banco e o ícone home agora são rasterizados como sprites, com a logo composta sobre superfícies claras; build Enhanced passou. Repetir no jogo e confirmar a composição permanece pendente.
+- Capturas ingame de 15/12 mostraram a logo home sem margem, letras no lugar dos ícones da barra, cabeçalho deslocado, ações desalinhadas e cartão decorativo baixo. A logo foi reduzida dentro do tile, marca e ações foram centralizadas, a barra recebeu símbolos vetoriais no estilo Material e o cartão foi ampliado para ficar parcialmente sob a barra. Preview HTML atualizado para refletir a margem da logo e o alinhamento do cabeçalho. `scripts/Build-Plugin.ps1 -Edition Enhanced` passou sem erros; o único aviso foi a escrita bloqueada no cache ProjectData do VS Code fora do workspace. Confirmar o resultado visual e o recorte do cartão no jogo continua pendente.
+- Captura ingame de 15/12 mostrou as linhas do cabeçalho muito próximas, espaço vazio excessivo no extrato com um lançamento e o número decorativo cortado pela navbar. O subtítulo foi deslocado para baixo; o painel do extrato agora cresce conforme 1–3 lançamentos e move o bloco de cartões junto; o número foi elevado para permanecer legível antes do recorte. Build Enhanced passou com zero erros e um aviso de acesso ao cache ProjectData do VS Code fora do workspace. A comparação ingame entre uma e três movimentações permanece pendente.
+- Captura ingame de 15/12 mostrou o conteúdo do cartão sobreposto e o pedido do usuário substituiu o logo antigo por `Assets/phone/mazebank_header.png`, removeu o sino e pediu botões quadrados na bottom navbar. O cabeçalho agora usa a arte horizontal tintada de branco para contrastar no fundo vermelho, o sino foi retirado, o número do cartão fica à direita do chip/contactless e cada item da navbar usa uma superfície quadrada. O novo PNG foi incluído no pacote Enhanced; `scripts/Build-Plugin.ps1 -Edition Enhanced` passou com zero avisos e zero erros, e `git diff --check` passou. A inspeção desses detalhes no GTA continua pendente.
+- 15/12/2026: usuário pediu fade também para a sprite do Maze Bank, remoção do saldo persistente da tela/HUD e remoção dos apps de exemplo. O ícone agora multiplica a opacidade da animação do aparelho; a HUD customizada e o saldo no cabeçalho de pausa foram removidos, mantendo a ocultação do ticker de dinheiro vanilla; Perfil, Horário, Ajuda e dock foram removidos da Home, entrada, renderizador, preview e pacote. O único app visível é Maze Bank; a arquitetura modular permanece para futuras adições.
+- Build de 15/12/2026: `scripts/Build-Plugin.ps1 -Edition Enhanced` concluiu com sucesso, zero erros e um aviso não bloqueante de acesso ao cache ProjectData do VS Code fora do workspace. Removi também os PNGs antigos de apps/dock das pastas de saída e confirmei que o pacote Enhanced contém somente os assets atuais. `git diff --check` passou; conferir o fade e a HUD dentro do GTA continua pendente.
+- 15/12/2026: captura ingame mostrou o único atalho Maze Bank centralizado. O sprite e seu hitbox foram movidos para a primeira coluna à esquerda, e o preview usa a mesma margem; o build Enhanced passou sem erros (com o mesmo aviso não bloqueante do cache ProjectData do VS Code). Confirmar a posição no GTA continua pendente.

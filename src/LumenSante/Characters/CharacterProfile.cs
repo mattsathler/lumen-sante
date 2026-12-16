@@ -51,6 +51,7 @@ namespace LumenSante.Characters
     {
         public string Id { get; set; }
         public string Name { get; set; }
+        public long CreatedUtcTicks { get; set; }
         public CharacterAppearance Appearance { get; set; }
         public CharacterLocation Spawn { get; set; }
 

@@ -10,4 +10,4 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Milestone 2 — Character Selection](concluidas/character-selection.md)
 - [Milestone 3 — player-vehicle](concluidas/player-vehicle.md): Blista próprio, permanente, blip e recuperação gratuita.
 - [Legacy Version](concluidas/legacy-version.md): port com paridade funcional validada nas instalações locais; [estudo de viabilidade](../arquitetura/legacy-version-viabilidade.md).
-- [Milestone 4 — player-cellphone](em-andamento/player-cellphone.md): em andamento; primeira fatia é a tela navegável sem moldura, seguida de shell modular e Banco.
+- [Milestone 4 — player-cellphone](em-andamento/player-cellphone.md): em andamento; tela inicial e app Maze Bank implementados localmente, com validação no Enhanced pendente; shell modular e substituição vanilla seguem em trabalho.

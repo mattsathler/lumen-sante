@@ -115,7 +115,8 @@ namespace LumenSante
             bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&
                 pluginStart.CanOpenCharacterMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
                 Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead;
-            phone.Update(doctorActive && !characters.IsOpen, characters.ActiveName);
+            phone.Update(doctorActive && !characters.IsOpen, characters.ActiveId,
+                characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet);
             CharacterLocation vehiclePlayerPosition = null;
             if (doctorActive)
             {
@@ -129,7 +130,7 @@ namespace LumenSante
                 // The native phone will be replaced by a doctor phone in a later step.
                 GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 0, 27, true);
                 GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 2, 27, true);
-                if (!phone.IsOpen && characters.ActiveBalance is int doctorBalance) DoctorWalletHud.Draw(doctorBalance);
+                DoctorWalletHud.SuppressStoryMoney();
             }
             if (!Game.IsPaused) { pauseHeaderLogged = false; pauseHeaderAttemptLogged = false; }
             UpdatePauseHeader("tick");
@@ -218,7 +219,7 @@ namespace LumenSante
             if (pauseHeaderUnavailable || string.IsNullOrWhiteSpace(characters.ActiveName)) return;
             try
             {
-                if (!PauseIdentityHeader.Update(characters.ActiveName, characters.ActiveBalance))
+                if (!PauseIdentityHeader.Update(characters.ActiveName))
                 {
                     if (!pauseHeaderAttemptLogged && Game.IsPaused)
                     {

@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="phone.css">
 
 <body>
+  <div class="phone-frame" aria-hidden="true"><i></i><i></i><i></i></div>
   <main class="phone">
     <header class="status-bar">
       <time id="time"></time>
@@ -25,83 +26,20 @@
         <p id="home-date"></p>
       </div>
       <div class="apps" aria-label="Aplicativos">
-        <button class="ios-app-button" data-page="profile" type="button">
-          <span class="app-icon app-icon--blue" aria-hidden="true"><svg viewBox="0 0 24 24">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
-            </svg></span>
-          <span class="app-label">Perfil</span>
-        </button>
-        <button class="ios-app-button" data-page="clock" type="button">
-          <span class="app-icon app-icon--amber" aria-hidden="true"><svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 6v6l4 2" />
-            </svg></span>
-          <span class="app-label">Horário</span>
-        </button>
-        <button class="ios-app-button" data-page="help" type="button">
-          <span class="app-icon app-icon--mint" aria-hidden="true"><svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9.8 9a2.3 2.3 0 1 1 3.9 1.6c-1.1 1-1.7 1.3-1.7 2.9M12 17h.01" />
-            </svg></span>
-          <span class="app-label">Ajuda</span>
+        <button class="ios-app-button" data-page="bank" type="button">
+          <span class="app-icon app-icon--bank" aria-hidden="true"><img src="mazebank.png" alt=""></span>
+          <span class="app-label">Maze Bank</span>
         </button>
       </div>
     </section>
-    <section id="profile" class="page page-content" aria-label="Perfil" hidden>
+    <section id="bank" class="page page-content" aria-label="Maze Bank" hidden>
       <button class="back-button" data-page="home" type="button"><img class="back-icon"
           src="../material-icons/arrow_back.png" alt=""> Início</button>
-      <p class="eyebrow">CONTA PESSOAL</p>
-      <h2>Meu perfil</h2>
-      <p>A identidade do médico é fornecida pelo plugin no jogo.</p>
-      <div class="info-card"><span class="app-icon app-icon--blue" aria-hidden="true"><svg viewBox="0 0 24 24">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
-          </svg></span><span><small>MÉDICO ATIVO</small><strong id="profile-name">médico</strong></span></div>
+      <div class="bank-preview-brand"><img src="mazebank_header.png" alt="Maze Bank"></div>
+      <div class="bank-preview-card"><small>SALDO EM CONTA</small><strong>Dados carregados no jogo</strong><span>Carteira do médico ativo</span></div>
+      <p class="eyebrow">ÚLTIMAS TRANSAÇÕES</p>
+      <div class="bank-preview-empty">O extrato mostra apenas lançamentos confirmados da carteira.</div>
     </section>
-    <section id="clock" class="page page-content" aria-label="Horário" hidden>
-      <button class="back-button" data-page="home" type="button"><img class="back-icon"
-          src="../material-icons/arrow_back.png" alt=""> Início</button>
-      <p class="eyebrow">AGORA</p>
-      <h2 class="clock-large" id="clock-time"></h2>
-      <p class="date-copy" id="date"></p>
-      <div class="info-card"><span class="app-icon app-icon--amber" aria-hidden="true"><svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 6v6l4 2" />
-          </svg></span><span><small>HORA LOCAL</small><strong>Los Santos</strong></span></div>
-    </section>
-    <section id="help" class="page page-content" aria-label="Ajuda" hidden>
-      <button class="back-button" data-page="home" type="button"><img class="back-icon"
-          src="../material-icons/arrow_back.png" alt=""> Início</button>
-      <p class="eyebrow">GUIA RÁPIDO</p>
-      <h2>Seu celular</h2>
-      <div class="help-list">
-        <p><b>Telefone</b><span>Abre ou fecha a tela</span></p>
-        <p><b>Esc</b><span>Volta ou fecha o celular</span></p>
-        <p><b>Clique</b><span>Seleciona um app</span></p>
-      </div>
-    </section>
-
-    <nav class="dock" aria-label="Atalhos principais">
-      <button class="dock-button" data-page="profile" type="button" aria-label="Perfil">
-        <span class="app-icon app-icon--blue" aria-hidden="true"><svg viewBox="0 0 24 24">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
-          </svg></span>
-      </button>
-      <button class="dock-button" data-page="clock" type="button" aria-label="Horário">
-        <span class="app-icon app-icon--amber" aria-hidden="true"><svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 6v6l4 2" />
-          </svg></span>
-      </button>
-      <button class="dock-button" data-page="help" type="button" aria-label="Ajuda">
-        <span class="app-icon app-icon--mint" aria-hidden="true"><svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9.8 9a2.3 2.3 0 1 1 3.9 1.6c-1.1 1-1.7 1.3-1.7 2.9M12 17h.01" />
-          </svg></span>
-      </button>
-    </nav>
     <button class="home-indicator" aria-label="Voltar à tela inicial" type="button"></button>
   </main>
   <script src="phone.js"></script>

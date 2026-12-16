@@ -11,7 +11,6 @@ function show(id) {
   if (!target || target === current) return;
 
   clearTimeout(pendingHide);
-  document.querySelector('.phone').classList.toggle('is-app-open', id !== 'home');
   target.hidden = false;
   target.classList.remove('is-leaving');
   void target.offsetWidth;
@@ -41,8 +40,6 @@ function tick() {
   document.getElementById('time').textContent = time;
   document.getElementById('home-time').textContent = time;
   document.getElementById('home-date').textContent = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  document.getElementById('clock-time').textContent = time;
-  document.getElementById('date').textContent = now.toLocaleDateString('pt-BR', { dateStyle: 'full' });
 }
 
 tick();

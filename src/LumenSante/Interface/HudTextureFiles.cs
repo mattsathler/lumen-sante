@@ -51,6 +51,27 @@ namespace LumenSante.Interface
             return target;
         }
 
+        // Generated phone artwork is already rasterized in a power-of-two RGBA surface.
+        internal static string SaveGenerated(Bitmap bitmap, string directory)
+        {
+            if (bitmap.PixelFormat != PixelFormat.Format32bppArgb ||
+                bitmap.Width > 4096 || bitmap.Height > 4096 ||
+                bitmap.Width != PowerOfTwo(bitmap.Width) || bitmap.Height != PowerOfTwo(bitmap.Height))
+                throw new ArgumentException("Invalid generated HUD texture.");
+            using (var encoded = new MemoryStream())
+            using (var sha = SHA256.Create())
+            {
+                bitmap.Save(encoded, ImageFormat.Png);
+                byte[] png = encoded.ToArray();
+                if (!IsRgba(png)) throw new InvalidDataException("Expected an RGBA8 HUD texture.");
+                string key = BitConverter.ToString(sha.ComputeHash(png)).Replace("-", "");
+                Directory.CreateDirectory(directory);
+                string path = Path.Combine(directory, "generated-" + key + ".png");
+                File.WriteAllBytes(path, png);
+                return path;
+            }
+        }
+
         private static Rectangle VisibleBounds(Bitmap image)
         {
             int left = image.Width, top = image.Height, right = -1, bottom = -1;

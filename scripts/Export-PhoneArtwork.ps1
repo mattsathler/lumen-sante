@@ -44,8 +44,6 @@ function Export-WallpaperOverlay([string]$FileName) {
     $bitmap.Dispose()
 }
 
-Export-Mode 'home' 'home-apps.png'
-Export-Mode 'dock' 'dock.png'
 Export-Mode 'status' 'status-icons.png'
 Export-WallpaperOverlay 'wallpaper-home-overlay.png'
 Export-WallpaperOverlay 'wallpaper-app-overlay.png'
