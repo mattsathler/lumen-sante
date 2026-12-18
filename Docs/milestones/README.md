@@ -12,4 +12,10 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Legacy Version](concluidas/legacy-version.md): port com paridade funcional validada nas instalações locais; [estudo de viabilidade](../arquitetura/legacy-version-viabilidade.md).
 - [Milestone 4 — player-cellphone](concluidas/player-cellphone.md): concluída por aceite do usuário em 15/12/2026, com Maze Bank, substituição vanilla e validação ingame confirmada.
 - [Medical Specialization — ULSA](concluidas/medical-specialization.md): encerrada por solicitação do usuário em 16/12/2026; validações ingame seguem documentadas sem confirmação.
-- [Phone Notifications](planejadas/phone-notifications.md): planejada como próxima extensão modular do celular.
+- [ULSA Rating](planejadas/ulsa-rating.md): rating, provas periódicas/final e recuperação nos cinco cursos.
+- [ULSA Events](planejadas/ulsa-events.md): eventos acadêmicos opcionais distribuídos pelo mapa e integrados ao rating e Maze Bank.
+- [Ride4U](planejadas/ride4u.md): app de compra/venda e gestão da frota, com mecânica e modificações pelo celular.
+- [LS Real Estate](planejadas/ls-real-estate.md): app imobiliário, imóveis acessíveis no jogo e sono com horário escolhido.
+- [Time Adjustments](planejadas/time-adjustments.md): dias e noites quatro vezes mais longos sem desacelerar a simulação.
+- [phone-agenda](planejadas/phone-agenda.md): agenda pessoal do médico com eventos oficiais e plantões futuros.
+- [Phone Notifications](planejadas/phone-notifications.md): extensão planejada do shell modular do celular.
