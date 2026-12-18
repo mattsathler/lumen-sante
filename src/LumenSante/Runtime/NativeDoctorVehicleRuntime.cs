@@ -25,6 +25,7 @@ namespace LumenSante.Runtime
         private bool decoratorReady;
         private bool decoratorFailed;
         private DateTime nextEntityScan;
+        private bool latestEntityScanComplete;
         private CharacterLocation playerPosition;
         private Ped deliveryDriver;
         private Vehicle deliveryVehicle;
@@ -144,8 +145,13 @@ namespace LumenSante.Runtime
             }
             if (vehicle == null)
             {
-                if (DateTime.UtcNow < nextEntityScan) return false;
+                if (DateTime.UtcNow < nextEntityScan)
+                {
+                    scanComplete = latestEntityScanComplete;
+                    return false;
+                }
                 nextEntityScan = DateTime.UtcNow.AddSeconds(1);
+                latestEntityScanComplete = false;
                 TraceStage("entity scan begin");
                 var candidates = World.GetAllVehicles();
                 TraceStage("entity scan returned");
@@ -156,6 +162,7 @@ namespace LumenSante.Runtime
                     entityHandles[record.OwnershipToken] = candidate;
                     break;
                 }
+                latestEntityScanComplete = true;
             }
             scanComplete = true;
             if (vehicle == null) return false;

@@ -52,8 +52,8 @@ namespace LumenSante.Persistence
                         throw new InvalidDataException("No valid ULSA record. Originals preserved.");
                     else record = new AcademicRecord
                     {
-                        Version = 2, DoctorId = id, Attendance = new Dictionary<string, string>(),
-                        Notices = new List<string>()
+                        Version = 3, DoctorId = id, Attendance = new Dictionary<string, string>(),
+                        Notices = new List<string>(), Evaluations = Course.Catalog.ToDictionary(c => c.Id, c => new AcademicCourseState())
                     };
                 }
                 Current = new University(record, Save, clock);
@@ -71,13 +71,13 @@ namespace LumenSante.Persistence
                 var raw = json.DeserializeObject(text) as Dictionary<string, object>;
                 if (raw == null || !raw.ContainsKey("Version")) return null;
                 // A newer writer may own additional data. Never roll it back to an older backup.
-                if (!(raw["Version"] is int version) || (version != 1 && version != 2) ||
+                if (!(raw["Version"] is int version) || (version != 1 && version != 2 && version != 3) ||
                     raw.Keys.Any(key => typeof(AcademicRecord).GetProperty(key) == null))
                     throw new InvalidDataException("Unknown ULSA schema. File preserved.");
-                if (version == 1 && (raw.ContainsKey("Paused") || raw.ContainsKey("Passives") || raw.ContainsKey("PastSessions")))
+                if (version == 1 && (raw.ContainsKey("Paused") || raw.ContainsKey("Passives") || raw.ContainsKey("PastSessions") || raw.ContainsKey("Evaluations")))
                     throw new InvalidDataException("Unexpected ULSA v1 fields.");
-                if (raw.Count != (version == 1 ? 6 : 9)) return null;
-                if (version == 2)
+                if (raw.Count != (version == 1 ? 6 : version == 2 ? 9 : 10)) return null;
+                if (version >= 2)
                 {
                     if (!(raw["Passives"] is object[] passives) || !(raw["Paused"] is object[]) ||
                         !(raw["PastSessions"] is object[])) return null;
@@ -86,10 +86,25 @@ namespace LumenSante.Persistence
                             fields.Keys.Any(key => typeof(EarnedPassive).GetProperty(key) == null))
                             throw new InvalidDataException("Unknown ULSA passive fields.");
                 }
+                if (version == 3 && !(raw["Evaluations"] is Dictionary<string, object> evaluations)) return null;
+                if (version == 3)
+                {
+                    var evals = (Dictionary<string, object>)raw["Evaluations"];
+                    if (evals.Any(p => Course.Find(p.Key) == null || !(p.Value is Dictionary<string, object> fields) ||
+                        fields.Any(field => typeof(AcademicCourseState).GetProperty(field.Key) == null)))
+                        throw new InvalidDataException("Unknown ULSA evaluation fields.");
+                }
                 if (!(raw["EnrolledTicks"] is long || raw["EnrolledTicks"] is int) ||
                     !(raw["Attendance"] is Dictionary<string, object>) || !(raw["Notices"] is object[])) return null;
                 var record = json.Deserialize<AcademicRecord>(text);
-                record.Version = 2; // Upgrade v1 in memory only, until the next successful write.
+                if (version < 3)
+                {
+                    record.Evaluations = Course.Catalog.ToDictionary(c => c.Id, c => new AcademicCourseState());
+                    foreach (var course in Course.Catalog)
+                        if (record.Count(course.Id) >= course.Duration)
+                            record.Evaluations[course.Id] = new AcademicCourseState { AssessedLessons = 10, Completed = true };
+                }
+                record.Version = 3; // Upgrade older records in memory; write only after a successful operation.
                 if (!record.Valid(id)) return null;
                 original = text;
                 return record;
@@ -100,6 +115,8 @@ namespace LumenSante.Persistence
 
         private bool Save(AcademicRecord next)
         {
+            if (next == null) return false;
+            next.Version = 3;
             if (!next.Valid(owner)) return false;
             string path = FileName(owner);
             string temp = path + ".tmp-" + Guid.NewGuid().ToString("N");

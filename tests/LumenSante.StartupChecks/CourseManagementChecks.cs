@@ -16,6 +16,17 @@ internal static partial class Program
         const string other = "oncology";
         var monday = new DateTime(2026, 12, 14);
         var now = monday.AddHours(8).AddMinutes(30);
+        string v2Id = Guid.NewGuid().ToString("N");
+        string v2Path = Path.Combine(folder, "lsu", v2Id + ".json");
+        string v2 = "{\"Version\":2,\"DoctorId\":\"" + v2Id + "\",\"Active\":\"cardiology\",\"EnrolledTicks\":1," +
+            "\"Attendance\":{\"20261214-8\":\"cardiology\"},\"Notices\":[],\"Paused\":[],\"PastSessions\":[],\"Passives\":[]}";
+        Directory.CreateDirectory(Path.GetDirectoryName(v2Path));
+        File.WriteAllText(v2Path, v2);
+        var v2University = new AcademicStore(folder, Console.WriteLine).Select(v2Id, () => now);
+        Assert(v2University != null && v2University.Count(cardio) == 1 && v2University.Grade(cardio) == "B" &&
+            File.ReadAllText(v2Path) == v2 && v2University.Finish(cardio, Shift.Schedule[0], monday.AddDays(1).AddHours(8), monday.AddDays(1).AddHours(12)) &&
+            File.ReadAllText(v2Path).Contains("\"Version\":3") && File.ReadAllText(v2Path).Contains("\"Evaluations\""),
+            "ULSA v2 migration keeps existing lessons and writes v3 evaluation state on the next commit");
         string id = Guid.NewGuid().ToString("N");
         string path = Path.Combine(folder, "lsu", id + ".json");
         string v1 = "{\"Version\":1,\"DoctorId\":\"" + id + "\",\"Active\":\"cardiology\",\"EnrolledTicks\":1," +
@@ -55,7 +66,7 @@ internal static partial class Program
         Assert(Course.Catalog.All(c => c.Duration == 10 && !string.IsNullOrWhiteSpace(c.Summary) &&
             c.Lessons.Select(l => l.Title).Distinct().Count() == 10), "ULSA five course summaries with ten distinct lesson topics each");
         Assert(File.ReadAllText(path) == v1 && View().Progress == 1 && View().Dates.Length == 9 &&
-            View().Dates[0] == monday.AddHours(8) && View().Dates[5] == monday.AddDays(7).AddHours(8),
+            View().Dates[0] == monday.AddHours(8) && View().Dates[5] == monday.AddDays(9).AddHours(8),
             "ULSA v1 opens without rewrite, agenda keeps grace period and skips weekends");
         Preview("home");
         var cache = new UlsaCalendarCache<object>();

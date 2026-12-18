@@ -116,7 +116,7 @@ namespace LumenSante.Runtime
                 foreach (var shift in Shift.Schedule)
                 {
                     if (!current.CanEnter(shift, now, true)) continue;
-                    Screen.ShowHelpTextThisFrame("Pressione ~INPUT_CONTEXT~ para assistir à aula da ULSA.");
+                    Screen.ShowHelpTextThisFrame("Pressione ~INPUT_CONTEXT~ para iniciar " + current.SessionTitle(now) + " na ULSA.");
                     if (Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, (int)Control.Context) &&
                         !player.IsPositionFrozen && Function.Call<bool>(Hash.IS_GAMEPLAY_CAM_RENDERING))
                         Begin(player, shift, now);
@@ -227,13 +227,17 @@ namespace LumenSante.Runtime
                     break;
             }
             var completed = lesson;
+            string sessionTitle = student.SessionTitle(entered);
             lesson = null;
             Release();
             if (Busy) return;
             bool saved = student.Finish(course, completed, entered, now);
             log("ULSA transition finished, attendance saved=" + saved);
-            Notify(!saved ? "Não foi possível salvar a presença." :
-                student.Active == null ? "Curso concluído! Consulte o app ULSA." : "Presença registrada.");
+            Notify(!saved ? "Não foi possível salvar o registro acadêmico." : student.NeedsRestart(course) ?
+                "Reprovação em " + sessionTitle + ". Reinicie o curso no app ULSA." : student.Active == null ?
+                "Curso concluído! Nota final " + student.Grade(course) + "." :
+                sessionTitle.StartsWith("prova", StringComparison.Ordinal) ? "Resultado da " + sessionTitle + ": nota " + student.Grade(course) + "." :
+                sessionTitle == "aula de reforço" ? "Aula de reforço registrada." : "Presença registrada.");
         }
 
         internal void AdvanceTestClock(string doctorId)
@@ -245,7 +249,7 @@ namespace LumenSante.Runtime
             }
             try
             {
-                var target = student.NextTestLesson(Now());
+                var target = student.NextTestReminder(Now());
                 GameClock.Now = GameClockDateTime.FromSystemDateTime(target);
                 if (Now().Ticks / TimeSpan.TicksPerMinute != target.Ticks / TimeSpan.TicksPerMinute)
                     throw new InvalidOperationException("Game clock did not reach the requested lesson.");

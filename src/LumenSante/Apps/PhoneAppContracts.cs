@@ -49,7 +49,12 @@ namespace LumenSante.Apps
         public bool Withdraw(string course) => source?.Withdraw(course) == true;
         public DateTime Now => source?.Now ?? default;
         public DateTime[] Remaining(DateTime now) => source?.Remaining(now) ?? Array.Empty<DateTime>();
+        public DateTime NextEvent(DateTime now) => source?.NextEvent(now) ?? default;
         public IReadOnlyList<Academics.EarnedPassive> Passives => source?.Passives;
+        public string Grade(string course) => source?.Grade(course) ?? "B";
+        public string NextAssessment(string course) => source?.NextAssessment(course);
+        public bool NeedsRestart(string course) => source?.NeedsRestart(course) == true;
+        public bool Restart(string course) => source?.Restart(course) == true;
         internal void Revoke() => source = null;
     }
 

@@ -6,7 +6,7 @@ namespace LumenSante.Apps.Ulsa
 {
     internal enum Portal { Home, Catalog, Course, Profile, Notices, Campus, Hours, Menu, History }
     internal enum UlsaTab { Summary, Schedule, Passives, Enrollment }
-    internal enum EnrollmentAction { None, Pause, Resume, Withdraw }
+    internal enum EnrollmentAction { None, Pause, Resume, Withdraw, Restart }
 
     internal sealed class UlsaView : IPhoneAppView
     {
@@ -42,8 +42,8 @@ namespace LumenSante.Apps.Ulsa
         internal bool MatchesCalendar(UlsaView other) => other != null &&
             Screen == other.Screen && Tab == other.Tab &&
             Active == other.Active && Course == other.Course && Error == other.Error &&
-            Page == other.Page && EntryOpen == other.EntryOpen &&
-            Counts.SequenceEqual(other.Counts) && Paused.SequenceEqual(other.Paused) &&
+            Page == other.Page && EntryOpen == other.EntryOpen && NextEvent == other.NextEvent &&
+            Counts.SequenceEqual(other.Counts) && Grades.SequenceEqual(other.Grades) && Assessments.SequenceEqual(other.Assessments) && Paused.SequenceEqual(other.Paused) && FailedCourses.SequenceEqual(other.FailedCourses) &&
             Dates.SequenceEqual(other.Dates);
 
         internal const int PassivePageSize = 4;
@@ -51,13 +51,17 @@ namespace LumenSante.Apps.Ulsa
         internal string Active { get; }
         internal string Selected { get; }
         internal int[] Counts { get; }
+        internal string[] Grades { get; }
+        internal string[] Assessments { get; }
         internal bool[] Paused { get; }
+        internal bool[] FailedCourses { get; }
         internal string Error { get; }
         internal Course Course { get; }
         internal int Progress { get; }
         internal bool OnHold { get; }
         internal DateTime Now { get; }
         internal DateTime[] Dates { get; }
+        internal DateTime NextEvent { get; }
         internal UlsaTab Tab { get; }
         internal EnrollmentAction Pending { get; }
         internal EarnedPassive[] Passives { get; }
@@ -66,6 +70,7 @@ namespace LumenSante.Apps.Ulsa
         internal string Doctor { get; }
         internal int Notice { get; }
         internal int[] Enrollments { get; }
+        internal bool Failed { get; }
 
         internal UlsaView(IAcademicService service, string selected, string error, string courseId,
             UlsaTab tab = UlsaTab.Summary, EnrollmentAction pending = EnrollmentAction.None, int page = 0,
@@ -77,7 +82,10 @@ namespace LumenSante.Apps.Ulsa
             Active = service?.Active;
             Selected = selected;
             Counts = Course.Catalog.Select(course => service?.Count(course.Id) ?? 0).ToArray();
+            Grades = Course.Catalog.Select(course => service?.Grade(course.Id) ?? "B").ToArray();
+            Assessments = Course.Catalog.Select(course => service?.NextAssessment(course.Id)).ToArray();
             Paused = Course.Catalog.Select(course => service?.Paused(course.Id) == true).ToArray();
+            FailedCourses = Course.Catalog.Select(course => service?.NeedsRestart(course.Id) == true).ToArray();
             Error = error;
             Enrollments = Enumerable.Range(0, Counts.Length)
                 .Where(i => Course.Catalog[i].Id == Active || Paused[i] || Counts[i] > 0)
@@ -85,8 +93,10 @@ namespace LumenSante.Apps.Ulsa
             if (screen == Portal.Home) courseId = Active;
             Course = Course.Find(courseId);
             Now = service?.Now ?? default;
+            NextEvent = service?.NextEvent(Now) ?? default;
             Progress = Course == null ? 0 : service.Count(courseId);
             OnHold = Course != null && service.Paused(courseId);
+            Failed = Course != null && service.NeedsRestart(courseId);
             Dates = Course != null && !OnHold ? service.Remaining(Now) : Array.Empty<DateTime>();
             Tab = tab;
             Pending = pending;
@@ -245,18 +255,30 @@ namespace LumenSante.Apps.Ulsa
                 if (y < UlsaView.Confirm || y > UlsaView.Confirm + 50 || (x > 171 && x < 189)) return false;
                 if (x < 180) { Navigate(course, tab); return true; }
                 bool saved = pending == EnrollmentAction.Pause ? service.Pause(course) :
-                    pending == EnrollmentAction.Resume ? service.Resume(course) : service.Withdraw(course);
+                    pending == EnrollmentAction.Resume ? service.Resume(course) :
+                    pending == EnrollmentAction.Restart ? service.Restart(course) : service.Withdraw(course);
                 if (saved) Navigate(service.Active);
                 else { pending = EnrollmentAction.None; Refresh("Falha ao salvar. Tente novamente."); }
                 return true;
             }
             if (y >= UlsaView.FirstAction && y <= UlsaView.FirstAction + 53)
             {
-                if (view.OnHold && service.Active != null) return false;
-                pending = view.OnHold ? EnrollmentAction.Resume : EnrollmentAction.Pause;
+                if (view.Failed)
+                {
+                    if (service.Active != null && service.Active != course) return false;
+                    pending = EnrollmentAction.Restart;
+                }
+                else
+                {
+                    if (view.OnHold && service.Active != null) return false;
+                    pending = view.OnHold ? EnrollmentAction.Resume : EnrollmentAction.Pause;
+                }
             }
             else if (y >= UlsaView.SecondAction && y <= UlsaView.SecondAction + 53)
+            {
+                if (view.Failed) return false;
                 pending = EnrollmentAction.Withdraw;
+            }
             else return false;
             Refresh();
             return true;
@@ -342,7 +364,7 @@ namespace LumenSante.Apps.Ulsa
                     if (y < 218 || y >= 218 + 60 * view.Enrollments.Length) return false;
                     int index = view.Enrollments[(int)((y - 218) / 60)];
                     string id = Course.Catalog[index].Id;
-                    if (id != service.Active && !service.Paused(id)) return false;
+                    if (id != service.Active && !service.Paused(id) && !service.NeedsRestart(id)) return false;
                     Navigate(id);
                     return true;
                 case Portal.Notices:
@@ -369,6 +391,7 @@ namespace LumenSante.Apps.Ulsa
                 var item = Course.Catalog[(int)(offset / UlsaView.Pitch)];
                 if (service.Active == item.Id || service.Paused(item.Id)) { Navigate(item.Id); return true; }
                 if (service.Active != null || service.Count(item.Id) >= item.Duration) return false;
+                if (service.NeedsRestart(item.Id)) { Navigate(item.Id); return true; }
                 selected = item.Id;
                 Refresh();
                 return true;

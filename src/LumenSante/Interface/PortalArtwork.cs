@@ -237,9 +237,9 @@ namespace LumenSante.Interface
                         int y = 218 + 60 * row++;
                         Box(14, y, 332, 55, White, 10);
                         Label(item.Title, 25, y + 26, 17, Navy);
-                        string state = view.Paused[i] ? "Trancado" : item.Id == view.Active ? "Ativo" : "Concluído";
-                        Label($"{state}  {view.Counts[i]}/{item.Duration}", 255, y + 26, 14, Blue, true);
-                        if (item.Id == view.Active || view.Paused[i]) Label("›", 322, y + 24, 20, Navy);
+                        string state = view.FailedCourses[i] ? "Reprovado" : view.Paused[i] ? "Trancado" : item.Id == view.Active ? "Ativo" : "Concluído";
+                        Label($"{state} · {view.Grades[i]} · {view.Counts[i]}/{item.Duration}", 255, y + 26, 13, Blue, true);
+                        if (item.Id == view.Active || view.Paused[i] || view.FailedCourses[i]) Label("›", 322, y + 24, 20, Navy);
                     }
                     if (view.Passives.Length > 0) Label("Habilidades adquiridas  ›", 180, 560, 17, Blue, true);
                 }

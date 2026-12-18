@@ -4,7 +4,7 @@ using LumenSante.Apps;
 
 namespace LumenSante.Runtime
 {
-    /// <summary>Creates the two daily reminders for one logical ULSA class, independent of phone UI state.</summary>
+    /// <summary>Creates ULSA class or assessment reminders, independent of phone UI state.</summary>
     internal sealed class UlsaNotificationProducer
     {
         internal void Update(University student, bool enabled, PhoneNotificationService notifications)
@@ -19,24 +19,33 @@ namespace LumenSante.Runtime
             {
                 return;
             }
-            if (!Shift.Weekday(now)) return;
+            if (!Shift.Weekday(now) && !student.IsRecoverySession(now.Date)) return;
             if (student.Missed(now))
                 notifications.Publish(new PhoneNotification("ulsa:" + student.DoctorId + ":" + student.Active + ":" +
                     now.ToString("yyyyMMdd") + ":missed", "ulsa", "ULSA", "Aula perdida",
                     "Você perdeu a aula de hoje. Frequência mantida.", now, PhoneNotificationCategory.Academic,
                     PhoneNotificationPriority.High, "notices"));
             if (lessonBusy || student.Attended(now)) return;
-            Shift first = Shift.Schedule[0];
-            PublishIfDue(notifications, student.DoctorId, student.Active, now, now.Date.AddMinutes(first.Opens - 15), "before",
-                "Aula da ULSA em 15 minutos", "A janela de entrada da sua aula abre às 7h30.");
-            PublishIfDue(notifications, student.DoctorId, student.Active, now, now.Date.AddMinutes(first.Opens), "open",
-                "Janela da aula da ULSA aberta", "Você já pode entrar na aula de hoje.");
+            bool assessment = student.IsAssessment(now.Date);
+            int leadMinutes = assessment ? 30 : 10;
+            foreach (Shift shift in Shift.Schedule)
+            {
+                DateTime start = now.Date.AddHours(shift.Start);
+                DateTime due = start.AddMinutes(-leadMinutes);
+                string hour = shift.Start.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + "h";
+                string eventId = (assessment ? "assessment:" : "lesson:") +
+                    shift.Start.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+                string title = assessment ? "Prova da ULSA em 30 minutos" : "Aula da ULSA em 10 minutos";
+                string message = assessment ? "A prova presencial começa às " + hour + ". A janela de entrada está aberta." :
+                    "A aula começa às " + hour + ". A janela de entrada da ULSA está aberta.";
+                PublishIfDue(notifications, student.DoctorId, student.Active, now, due, start, eventId, title, message);
+            }
         }
 
         private static void PublishIfDue(PhoneNotificationService service, string doctor, string course,
-            DateTime now, DateTime due, string eventId, string title, string message)
+            DateTime now, DateTime due, DateTime start, string eventId, string title, string message)
         {
-            if (now < due || now > due.AddMinutes(15)) return;
+            if (now < due || now > due.AddMinutes(1) || now >= start) return;
             string id = "ulsa:" + doctor + ":" + course + ":" + now.ToString("yyyyMMdd") + ":" + eventId;
             service.Publish(new PhoneNotification(id, "ulsa", "ULSA", title, message, now,
                 PhoneNotificationCategory.Academic, PhoneNotificationPriority.Normal, "schedule"));

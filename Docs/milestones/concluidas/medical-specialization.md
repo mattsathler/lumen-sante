@@ -116,7 +116,7 @@ Com o jogo fechado, instale a DLL e a pasta de assets conforme o [README](../../
 - [ ] Com matrícula ativa, alternar rapidamente entre Início e Agenda pela barra inferior, depois abrir Agenda pelo cartão da aula. Confirmar que a página anterior não reaparece durante o movimento do indicador dourado.
 - [ ] Verificar se as barras cobrem a tela sem linhas verticais e se a logo está centralizada. Conferir o cabeçalho atrás da Dynamic Island, os ícones de status, as transições e a barra inferior nas páginas do curso. Abrir Campus e verificar o endereço.
 - [ ] Com médico A, matricular-se em Cardiologia; confirmar no app curso ativo, frequência `0/10` e os dois turnos.
-- [ ] Com matrícula ativa e menus fechados, usar Ctrl+Shift+F8. Confirmar o avanço para o próximo início de aula sem presença (08h ou 13h em dia útil), sem crédito automático.
+- [ ] Com matrícula ativa e menus fechados, usar Ctrl+Shift+F8. O relógio avança ao próximo lembrete ainda por vir ou ao início da sessão se o lembrete já passou; confirmar que isso não concede presença automaticamente.
 - [ ] Abrir o resumo, tocar na próxima aula e navegar entre as páginas da agenda e conferir temas, resumos e datas restantes. Verificar a troca para a reprise após 08h30 e o estado vazio em Habilidades.
 - [ ] Trancar após uma aula, iniciar outro curso e conferir pelo catálogo que a retomada está bloqueada. Trancar o segundo curso e retomar o primeiro com a presença preservada.
 - [ ] Em um curso de teste, cancelar a desistência, depois confirmar e verificar que uma nova matrícula começa em 0/10.

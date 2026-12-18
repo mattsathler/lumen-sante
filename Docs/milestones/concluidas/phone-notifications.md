@@ -96,7 +96,7 @@ Adicionar ao celular próprio uma experiência modular de notificações push. A
 
 - A prévia se recolhe após 5 segundos; abrir o telefone encerra a prévia e leva ao centro, com a notificação de horário mais recente destacada.
 - A fila e o conjunto de IDs vistos existem somente na memória da sessão do plugin/médico. Reiniciar a sessão limpa histórico e deduplicação.
-- A ULSA publica lembretes 15 minutos antes e no início da primeira janela do dia (7h15 e 7h30). As reprises da tarde não geram segundo lembrete. A falta é avisada após 13h30, pela regra acadêmica persistida existente.
+- Na entrega original desta milestone, a ULSA publicava lembretes às 7h15 e 7h30 somente para a janela da manhã. A regra vigente foi atualizada pela [milestone ULSA Rating](../em-andamento/ulsa-rating.md): aulas/reforços recebem push às 7h50/12h50 e provas às 7h30/12h30; a falta continua avisada após 13h30.
 - Comunicados estáticos serão dados editáveis, mas nenhum texto será incluído nesta milestone. ID aceito ou dispensado não reaparece durante a sessão.
 
 ## Critério de conclusão

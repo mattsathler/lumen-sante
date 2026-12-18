@@ -4,7 +4,7 @@
 
 ## Regras confirmadas
 
-- A milestone ULSA Events depende de [ULSA Rating](../milestones/planejadas/ulsa-rating.md).
+- A milestone ULSA Events depende de [ULSA Rating](../milestones/em-andamento/ulsa-rating.md).
 - Durante o curso, o estudante pode participar opcionalmente de eventos acadêmicos relacionados à especialização ativa.
 - Os eventos são rabbit holes e ocorrem em locais distribuídos pelo mapa: hospitais (incluindo Sandy Shores), outro prédio da ULSA, hotéis e auditórios.
 - Congressos, palestras e conteúdos correlatos devem fornecer variedade. Haverá ao menos 20 eventos diferentes para cada curso atual.

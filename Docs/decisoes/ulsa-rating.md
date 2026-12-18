@@ -1,6 +1,6 @@
 # Decisão: ULSA Rating
 
-**Data:** 17/12/2026. **Status:** regras de produto confirmadas pelo usuário para planejamento; detalhes de cálculo de prova, calendário de recuperação, reinício e interação ainda propostos.
+**Data:** 17/12/2026, complementada durante a implementação. **Status:** regras confirmadas pelo usuário.
 
 ## Regras confirmadas
 
@@ -14,9 +14,13 @@
 - Nota D ou F reprova imediatamente. C na segunda tentativa de recuperação também reprova. D/F, ou esgotar as recuperações com C, exige reiniciar o curso e não concede formação.
 - Nota B ou superior na prova final aprova e conclui o curso.
 
-## Questões propostas para implementação
+## Regras de implementação confirmadas
 
-Consultar [milestone ULSA Rating](../milestones/planejadas/ulsa-rating.md) para as propostas sobre escala interna, cálculo determinístico das provas, dias corridos versus dias letivos, rating após reinício e apresentação da prova. Essas propostas ainda não são decisões confirmadas.
+- Rating ordinal F, D, C, B, A, A+; inicia em B e se move uma posição por presença/falta, limitado aos extremos. A nota alvo da prova é o rating, com variação máxima de dois níveis sobre a nota publicada anterior.
+- Recuperação três dias corridos depois de C: duas aulas de reforço nos dois primeiros dias e prova no terceiro, usando os mesmos horários de entrada; sessões de recuperação podem ocorrer em fins de semana para manter os três dias corridos.
+- Reprovação requer confirmação para reiniciar as dez aulas com nota e rating B.
+- Provas e recuperações acontecem presencialmente no campus, na mesma interação/transição das aulas, sem app ou minigame.
+- O celular avisa dez minutos antes do início de cada aula regular, às 07h50 e 12h50; para provas periódicas, finais e de recuperação, avisa trinta minutos antes, às 07h30 e 12h30. A presença em qualquer turno suprime o lembrete da reprise no mesmo dia.
 
 ## Relação com a decisão ULSA anterior
 

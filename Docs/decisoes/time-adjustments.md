@@ -10,7 +10,7 @@ O ajuste afeta apenas a taxa natural do relógio. A simulação geral permanece 
 
 ## Integração
 
-No primeiro tick, o plugin multiplica por quatro os milissegundos de cada minuto do jogo. A taxa vale durante toda a sessão, inclusive antes da seleção do médico. A ULSA continua abrindo a primeira janela às 7h30, com lembrete às 7h15. As aulas terminam às 12h ou 17h. A prévia do celular continua durando cinco segundos reais.
+No primeiro tick, o plugin multiplica por quatro os milissegundos de cada minuto do jogo. A taxa vale durante toda a sessão, inclusive antes da seleção do médico. A ULSA abre a primeira janela às 7h30; aulas regulares recebem lembrete às 7h50 e provas às 7h30. O turno da tarde começa às 13h e usa a mesma antecedência. As aulas terminam às 12h ou 17h. A prévia do celular continua durando cinco segundos reais.
 
 Se outro script mudar a taxa, o plugin não disputa a escrita a cada quadro. Ao sair, restaura a base somente se a taxa ainda coincidir com a aplicada. Escritas externas do mesmo valor são indistinguíveis. O log `LumenSante/startup.log` registra aplicação, restauração, conflito ou falha.
 

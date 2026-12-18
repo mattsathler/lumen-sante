@@ -1,6 +1,6 @@
 # ULSA Events
 
-**Status:** planejada. Escopo de produto informado pelo usuário em 17/12/2026. A implementação depende de [ULSA Rating](ulsa-rating.md). Cadência, interface de descoberta, faixa de preço, aplicação ao progresso de aulas e política de cobrança após interrupção estão como propostas, não requisitos confirmados.
+**Status:** planejada. Escopo de produto informado pelo usuário em 17/12/2026. A implementação depende de [ULSA Rating](../em-andamento/ulsa-rating.md). Cadência, interface de descoberta, faixa de preço, aplicação ao progresso de aulas e política de cobrança após interrupção estão como propostas, não requisitos confirmados.
 
 ## Objetivo
 
@@ -8,7 +8,7 @@ Permitir que o estudante participe opcionalmente de congressos, palestras e outr
 
 ## Dependências
 
-- [ULSA Rating](ulsa-rating.md): fornece rating por curso e a regra para aumentar o rating por uma participação acadêmica.
+- [ULSA Rating](../em-andamento/ulsa-rating.md): fornece rating por curso e a regra para aumentar o rating por uma participação acadêmica.
 - [Medical Specialization — ULSA](../concluidas/medical-specialization.md): catálogo, curso ativo, agenda, janelas de aula, runtime rabbit hole, persistência acadêmica e app ULSA.
 - [Carteira e interfaces próprias](../../decisoes/carteira-e-interfaces-proprias.md): saldo persistido por médico no Maze Bank.
 - [Integração técnica da ULSA](../../arquitetura/universidade-ulsa.md): ciclo de vida do médico ativo, controle de blips, relógio do jogo e cleanup de câmera.

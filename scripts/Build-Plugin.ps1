@@ -56,7 +56,7 @@ $install = @(
     'Enroll on the phone. Find the ULSA backpack on the main map or minimap and walk to the door in Richman and press Context (E) on weekdays at 07:30-08:30 or 12:30-13:30.'
     'The afternoon class repeats the morning session. Attendance counts once per weekday.'
     'F7 displays player coordinates and heading. Copy the latest ULSA F7 line from LumenSante/startup.log.'
-    'ULSA test only: with an active course and menus closed, Ctrl+Shift+F8 advances game time to the next uncredited weekday class.'
+    'ULSA test only: with an active course and menus closed, Ctrl+Shift+F8 advances game time to the next reminder time (10 minutes before class or 30 before an exam), or to session start if the reminder time passed.'
     'Ctrl+F9 logs the entrance, clock and player position in LumenSante/startup.log. See characters.log for ULSA save errors.'
     'Preserve scripts/LumenSante data and logs. Back them up before copying between game installations.'
     'For a manual profile transfer, close the plugin/game and copy the data folder between installations; keep separate working copies afterward.'

@@ -1,3 +1,3 @@
 # Em andamento
 
-Sem milestones em andamento. Consulte as [concluídas](../concluidas/README.md) e as [planejadas](../planejadas/README.md).
+- [ULSA Rating](ulsa-rating.md): implementada; aguarda validação ingame pelo usuário.
