@@ -17,7 +17,7 @@ using LumenSante.Apps.MazeBank;
 
 namespace LumenSante.Interface
 {
-    internal enum PhonePage { Home, App }
+    internal enum PhonePage { Home, App, Notifications }
 
     internal struct PhoneFrameLayout
     {
@@ -28,7 +28,7 @@ namespace LumenSante.Interface
         internal readonly float UnitX;
         internal readonly float UnitY;
 
-        internal PhoneFrameLayout(float deviceScale)
+        internal PhoneFrameLayout(float deviceScale, float slideOffset = 0f)
         {
             const float logicalWidth = 360f;
             const float logicalHeight = 700f;
@@ -38,7 +38,7 @@ namespace LumenSante.Interface
             UnitY = Height / logicalHeight;
             UnitX = Width / logicalWidth;
             Left = .97f - Width;
-            Top = .96f - Height;
+            Top = .96f - Height + slideOffset;
         }
 
         internal float LocalX(float screenX) => (screenX - Left) / UnitX;
@@ -61,6 +61,33 @@ namespace LumenSante.Interface
 
         internal bool IsShortcutHovered(int index, float screenX, float screenY) =>
             ContainsLocal(screenX, screenY, 14f + 84f * index, 186f, 84f, 118f);
+
+        internal const int BannerTop = 43;
+        internal bool IsBannerHovered(float screenX, float screenY) =>
+            ContainsLocal(screenX, screenY, NotificationArtwork.Inset, BannerTop,
+                NotificationArtwork.Width, NotificationArtwork.Banner);
+
+        internal bool StartsCenterPull(float x, float y) => ContainsLocal(x, y, 0, 0, 360, 104);
+
+        internal bool OpensCenter(float startX, float startY, float x, float y) =>
+            StartsCenterPull(startX, startY) && ContainsLocal(x, y, 0, 0, 360, 700) &&
+            LocalY(y) - LocalY(startY) >= 96 &&
+            LocalY(y) - LocalY(startY) > Math.Abs(LocalX(x) - LocalX(startX));
+
+        internal bool IsDeleteHovered(int row, float x, float y)
+        {
+            var button = NotificationArtwork.DeleteBounds(NotificationArtwork.Height(row));
+            return ContainsLocal(x, y, NotificationArtwork.Inset + button.X,
+                NotificationArtwork.Top(row) + button.Y, button.Width, button.Height);
+        }
+
+        internal bool IsNotificationHovered(int index, float screenX, float screenY) =>
+            ContainsLocal(screenX, screenY, NotificationArtwork.Inset, NotificationArtwork.Top(index),
+                NotificationArtwork.Width, NotificationArtwork.Height(index));
+
+        internal const float HiddenOffset = .60f;
+        internal static float PreviewOffset(float progress) =>
+            HiddenOffset - .26f * progress * progress * (3f - 2f * progress);
 
         private static bool Inside(float x, float y, float left, float top, float width, float height) =>
             x >= left && x <= left + width && y >= top && y <= top + height;
@@ -122,14 +149,15 @@ namespace LumenSante.Interface
         internal PhoneAppInput MapAppInput(float x, float y, int scroll) => mazeBankRenderer.MapInput(x, y, scroll);
 
         internal PhoneFrameLayout? Draw(PhonePage page, PhonePage previousPage, string doctorName,
-            IPhoneAppView appView, string appError,
-            float deviceScale, float deviceOpacity, float pageProgress, bool pageAnimating,
-            float mouseX, float mouseY)
+            IPhoneAppView appView, string appError, IReadOnlyList<PhoneNotification> notifications,
+            int notificationScroll,
+            float deviceScale, float deviceOpacity, float deviceSlideOffset, float pageProgress, bool pageAnimating,
+            float mouseX, float mouseY, PhoneNotification banner, float bannerAlpha)
         {
             if (Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) || Function.Call<bool>(Hash.IS_HUD_HIDDEN))
                 return null;
 
-            var layout = new PhoneFrameLayout(deviceScale);
+            var layout = new PhoneFrameLayout(deviceScale, deviceSlideOffset);
             opacity = deviceOpacity;
             GameClockDateTime gameTime = GameClock.Now;
 
@@ -137,8 +165,29 @@ namespace LumenSante.Interface
             if (appView is UlsaView university && lastUlsaView != university)
                 PrepareUniversity(university);
 
+            if (banner != null) PrepareCard(0, banner, NotificationArtwork.Banner);
+            if (page == PhonePage.Notifications || (pageAnimating && previousPage == PhonePage.Notifications))
+            {
+                bool empty = notifications.Count == 0;
+                if (emptyBackdrop != empty)
+                {
+                    using (var bitmap = NotificationArtwork.Backdrop(empty))
+                        notificationBackdrop = CreateArtwork(bitmap);
+                    emptyBackdrop = empty;
+                }
+                for (int i = 0; i < 4 && i + notificationScroll < notifications.Count; i++)
+                {
+                    var item = notifications[notificationScroll + i];
+                    PrepareCard(i, item, NotificationArtwork.Height(i));
+                }
+            }
+
             // Keep the resident device visible while the bank texture reaches the GPU.
             DrawDevice(homeWallpaper, layout);
+            float shade = page == PhonePage.Notifications ? pageProgress :
+                pageAnimating && previousPage == PhonePage.Notifications ? 1f - pageProgress : 0f;
+            if (shade > 0)
+                DrawLiveText(notificationBackdrop, layout.Left, layout.Top, layout.Width, layout.Height, shade);
             if (page == PhonePage.App && !(appView is UlsaView))
                 DrawDevice(appWallpaper, layout);
 
@@ -153,28 +202,51 @@ namespace LumenSante.Interface
             if (!(appView is UlsaView)) DrawStatus(layout);
 
             if (page != PhonePage.Home)
-                DrawPageContent(page, doctorName, appView, appError, layout, pageProgress);
+                DrawPageContent(page, doctorName, appView, appError, notifications,
+                    notificationScroll, layout, pageProgress);
             if (pageAnimating && previousPage != PhonePage.Home)
-                DrawPageContent(previousPage, doctorName, appView, appError, layout, 1f - pageProgress);
+                DrawPageContent(previousPage, doctorName, appView, appError, notifications,
+                    notificationScroll, layout, 1f - pageProgress);
 
             if (appView is UlsaView) DrawStatus(layout);
             if (page != PhonePage.Home) DrawTime(gameTime, layout, 44f, 19f, .25f, 1f);
             if (page == PhonePage.Home)
+            {
                 DrawHomeClock(gameTime, layout, homeAlpha);
+            }
 
             float closeX = layout.Left + layout.Width / 2f;
             float closeY = layout.Top + layout.Height - 12f * layout.UnitY;
             bool darkFooter = appView is UlsaView;
             DrawHomeIndicator(layout, closeY, mouseX, mouseY, page == PhonePage.App && !darkFooter);
 
+            if (banner != null) DrawCard(0, layout, PhoneFrameLayout.BannerTop, bannerAlpha);
             DrawPointer(mouseX, mouseY, layout);
             opacity = 1f;
             return layout;
         }
 
-        private void DrawPageContent(PhonePage page, string doctorName,
-            IPhoneAppView appView, string appError, PhoneFrameLayout layout, float pageOpacity)
+        internal void DrawNotificationPreview(PhoneNotification notification, float progress)
         {
+            if (notification == null || Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) ||
+                Function.Call<bool>(Hash.IS_HUD_HIDDEN)) return;
+            var layout = new PhoneFrameLayout(1f, PhoneFrameLayout.PreviewOffset(progress));
+            PrepareCard(0, notification, NotificationArtwork.Preview);
+            DrawDevice(homeWallpaper, layout);
+            DrawStatus(layout);
+            DrawTime(GameClock.Now, layout, 44f, 19f, .25f, 1f);
+            DrawCard(0, layout, 48, 1);
+        }
+
+        private void DrawPageContent(PhonePage page, string doctorName,
+            IPhoneAppView appView, string appError, IReadOnlyList<PhoneNotification> notifications,
+            int notificationScroll, PhoneFrameLayout layout, float pageOpacity)
+        {
+            if (page == PhonePage.Notifications)
+            {
+                DrawNotificationCenter(notifications, notificationScroll, layout, pageOpacity);
+                return;
+            }
             if (page != PhonePage.App) return;
             float alpha = Math.Max(0f, Math.Min(1f, pageOpacity));
             if (appView is UlsaView)
@@ -188,6 +260,35 @@ namespace LumenSante.Interface
                     PhoneWalletSnapshot.Unavailable(appError ?? "Carteira indisponível."), 0, 3);
             // Bank transactions are stored as real UTC timestamps.
             mazeBankRenderer.Draw(bankView, layout, opacity * alpha, DateTime.UtcNow);
+        }
+
+        // The game's native text and rectangles are composited behind CustomSprite.
+        private readonly CustomSprite[] cards = new CustomSprite[4];
+        private readonly PhoneNotification[] cardItems = new PhoneNotification[4];
+        private readonly int[] cardHeights = new int[4];
+        private CustomSprite notificationBackdrop;
+        private bool? emptyBackdrop;
+        private void PrepareCard(int slot, PhoneNotification item, int height)
+        {
+            if (cardItems[slot] == item && cardHeights[slot] == height) return;
+            cardItems[slot] = item;
+            cardHeights[slot] = height;
+            using (var bitmap = NotificationArtwork.Render(item, height))
+                cards[slot] = CreateArtwork(bitmap);
+        }
+
+        private void DrawCard(int slot, PhoneFrameLayout layout, int top, float alpha)
+        {
+            DrawLiveText(cards[slot], layout.Left + NotificationArtwork.Inset * layout.UnitX,
+                layout.Top + top * layout.UnitY, NotificationArtwork.Width * layout.UnitX,
+                cardHeights[slot] * layout.UnitY, alpha);
+        }
+
+        private void DrawNotificationCenter(IReadOnlyList<PhoneNotification> notifications,
+            int notificationScroll, PhoneFrameLayout layout, float alpha)
+        {
+            for (int i = 0; i < 4 && i + notificationScroll < notifications.Count; i++)
+                DrawCard(i, layout, NotificationArtwork.Top(i), alpha);
         }
 
         private CustomSprite CreateUniversityPage(UlsaView view)
@@ -572,17 +673,6 @@ namespace LumenSante.Interface
             pointer.Draw();
         }
 
-
-        private void Text(string value, float x, float y, float scale, byte r, byte g, byte b, byte alpha)
-        {
-            Function.Call(Hash.SET_TEXT_FONT, 0);
-            Function.Call(Hash.SET_TEXT_SCALE, 0f, scale);
-            Function.Call(Hash.SET_TEXT_COLOUR, r, g, b, ScaleAlpha(alpha, opacity));
-            Function.Call(Hash.SET_TEXT_OUTLINE);
-            Function.Call(Hash.BEGIN_TEXT_COMMAND_DISPLAY_TEXT, "STRING");
-            Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, value ?? string.Empty);
-            Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT, x, y, 0);
-        }
 
         private static byte ScaleAlpha(byte alpha, float value) =>
             (byte)Math.Max(0, Math.Min(255, (int)Math.Round(alpha * Math.Max(0f, Math.Min(1f, value)))));

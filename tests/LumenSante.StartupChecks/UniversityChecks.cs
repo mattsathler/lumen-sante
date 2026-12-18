@@ -8,6 +8,7 @@ using LumenSante.Apps.Ulsa;
 using LumenSante.Characters;
 using LumenSante.Interface;
 using LumenSante.Persistence;
+using LumenSante.Runtime;
 
 internal static partial class Program
 {
@@ -55,6 +56,10 @@ internal static partial class Program
         app.Update(Context(student));
         Assert(app.HandleInput(courses) && app.HandleInput(row) && app.HandleInput(confirm) && student.Active == "cardiology" &&
             !student.Enroll("oncology") && !app.HandleInput(confirm), "ULSA confirms one enrollment");
+        Assert(app is IPhoneAppDestination destination && destination.TryOpenDestination("schedule") &&
+            ((UlsaView)app.View).Tab == UlsaTab.Schedule && destination.TryOpenDestination("notices") &&
+            ((UlsaView)app.View).Screen == Portal.Notices,
+            "ULSA notification destinations open only recognized schedule and notice routes");
         app.Update(Context(Reload().Select(b.Id, Clock)));
         Assert(app.View == null && !app.HandleInput(row), "ULSA invalidates on profile change");
         app.Dispose();
@@ -77,6 +82,28 @@ internal static partial class Program
                 !student.Finish(student.Active, shift, start.AddHours(2), monday.AddHours(shift.End)) &&
                 student.Count(student.Active) == 0, "ULSA no partial or late credit");
         }
+        var noticeStudent = Reload().Select(Guid.NewGuid().ToString("N"), Clock);
+        Assert(noticeStudent.Enroll("cardiology"), "ULSA notification fixture enrollment");
+        var noticeQueue = new PhoneNotificationService();
+        noticeQueue.BeginSession(noticeStudent.DoctorId);
+        var producer = new UlsaNotificationProducer();
+        producer.Update(noticeStudent, true, noticeQueue, monday.AddHours(7).AddMinutes(15));
+        producer.Update(noticeStudent, true, noticeQueue, monday.AddHours(7).AddMinutes(16));
+        Assert(noticeQueue.ActiveCount == 1 && noticeQueue.Ordered[0].Id.EndsWith(":before", StringComparison.Ordinal),
+            "ULSA emits one 15-minute reminder through the shared queue");
+        producer.Update(noticeStudent, true, noticeQueue, monday.AddHours(7).AddMinutes(30));
+        producer.Update(noticeStudent, true, noticeQueue, monday.AddHours(13).AddMinutes(30));
+        producer.Update(noticeStudent, true, noticeQueue, monday.AddHours(13).AddMinutes(31));
+        producer.Update(noticeStudent, true, noticeQueue, monday.AddHours(7).AddMinutes(15));
+        Assert(noticeQueue.ActiveCount == 3 && !noticeStudent.Attended(monday) &&
+            noticeQueue.Ordered.Any(item => item.Id.EndsWith(":open", StringComparison.Ordinal)) &&
+            noticeQueue.Ordered.Any(item => item.Id.EndsWith(":missed", StringComparison.Ordinal)),
+            "ULSA replays and clock recalculation do not duplicate start or missed notices");
+        string noticeRecord = Path.Combine(folder, "lsu", noticeStudent.DoctorId + ".json");
+        string savedNoticeState = File.ReadAllText(noticeRecord);
+        string missedId = noticeQueue.Ordered.Single(item => item.Id.EndsWith(":missed", StringComparison.Ordinal)).Id;
+        Assert(noticeQueue.Dismiss(missedId) && File.ReadAllText(noticeRecord) == savedNoticeState,
+            "dismissing a phone notice changes no persisted ULSA attendance or enrollment data");
         Assert(!student.Missed(monday.AddHours(9)) && student.NextTestLesson(monday.AddHours(9)) == monday.AddHours(13),
             "ULSA skipping morning leaves the afternoon replay available");
         var requirement = new AcademicRequirement { CourseId = "cardiology", RequiredLessons = 3 };

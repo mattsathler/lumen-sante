@@ -5,6 +5,7 @@ using GTA.Math;
 using GTA.Native;
 using GTA.UI;
 using LumenSante.Academics;
+using LumenSante.Apps;
 
 namespace LumenSante.Runtime
 {
@@ -14,6 +15,7 @@ namespace LumenSante.Runtime
         private const float EntranceHeading = 105f;
         private readonly StoryBlipVisibility blips;
         private readonly Action<string> log;
+        private readonly PhoneNotificationService notifications;
         private Blip marker;
         private University student;
         private DateTime lastCheck;
@@ -32,10 +34,11 @@ namespace LumenSante.Runtime
         private const int FadeMs = 300;
         private const int TimelapseMs = 6000;
 
-        internal UniversityRuntime(StoryBlipVisibility blips, Action<string> log)
+        internal UniversityRuntime(StoryBlipVisibility blips, Action<string> log, PhoneNotificationService notifications)
         {
             this.blips = blips;
             this.log = log;
+            this.notifications = notifications;
         }
 
         internal static DateTime Now()
@@ -98,7 +101,10 @@ namespace LumenSante.Runtime
                     lastCheck = now;
                     lastCourse = current.Active;
                     if (current.Missed(now))
-                        Notify("Você perdeu a aula de hoje. Frequência mantida.");
+                        notifications?.Publish(new PhoneNotification("ulsa:" + current.DoctorId + ":" + current.Active + ":" +
+                            now.ToString("yyyyMMdd") + ":missed", "ulsa", "ULSA", "Aula perdida",
+                            "Você perdeu a aula de hoje. Frequência mantida.", now, PhoneNotificationCategory.Academic,
+                            PhoneNotificationPriority.High, "notices"));
                 }
 
                 if (player.Position.DistanceTo(Entrance) > 3f || !player.IsOnFoot) return;

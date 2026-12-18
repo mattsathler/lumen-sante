@@ -61,11 +61,13 @@ namespace LumenSante.Apps
         internal PhoneWalletSnapshot Wallet { get; }
 
         internal Academics.IAcademicService Academics { get; }
+        internal IPhoneNotificationPublisher Notifications { get; }
 
         internal PhoneAppContext(string doctorId, string doctorName, PhoneWalletSnapshot wallet, DateTime? createdUtc = null,
-            Academics.IAcademicService academics = null)
+            Academics.IAcademicService academics = null, IPhoneNotificationPublisher notifications = null)
         {
             Academics = academics;
+            Notifications = notifications;
             CreatedUtc = createdUtc;
             DoctorId = doctorId ?? string.Empty;
             DoctorName = doctorName ?? string.Empty;
@@ -76,6 +78,11 @@ namespace LumenSante.Apps
     internal interface IPhoneAppNavigation
     {
         bool TryGoBack();
+    }
+
+    internal interface IPhoneAppDestination
+    {
+        bool TryOpenDestination(string destination);
     }
 
     internal interface IPhoneAppView { }

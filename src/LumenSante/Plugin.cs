@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using GTA;
+using GTA.Chrono;
 using LumenSante.Startup;
 using LumenSante.Diagnostics;
 using System.Windows.Forms;
@@ -8,12 +9,15 @@ using LumenSante.Characters;
 using LumenSante.Runtime;
 using LumenSante.Interface;
 using LumenSante.Persistence;
+using LumenSante.Apps;
 
 namespace LumenSante
 {
     public sealed class Plugin : Script
     {
         private readonly PluginStart pluginStart;
+        private readonly GameClockRate clockRate;
+        private bool clockStarted;
         private readonly CharacterCapabilitiesProbe characterProbe;
         private readonly CharacterProvider characters;
         private bool removedOldPreviews;
@@ -22,7 +26,11 @@ namespace LumenSante
         private readonly DoctorVehicleCoordinator vehicles;
         private readonly PlayerPhoneScreen phone;
         private readonly UniversityRuntime university;
+        private readonly PhoneNotificationService notifications = new PhoneNotificationService();
+        private readonly PhoneNotificationCatalog notificationCatalog;
+        private readonly UlsaNotificationProducer ulsaNotifications = new UlsaNotificationProducer();
         private bool testClockHeld;
+        private bool notificationTestHeld;
         private bool locationHeld;
         private bool pauseHeaderLogged;
         private bool pauseHeaderAttemptLogged;
@@ -31,8 +39,10 @@ namespace LumenSante
         {
             Interval = 0;
             string dataDirectory = Path.Combine(BaseDirectory, "LumenSante");
+            notificationCatalog = PhoneNotificationCatalog.Load(
+                Path.Combine(dataDirectory, "assets", "phone", "notifications.json"), message => LogRuntime(dataDirectory, message));
             phone = new PlayerPhoneScreen(Path.Combine(dataDirectory, "assets"),
-                Path.Combine(dataDirectory, "cache", "phone-icons"), message => LogRuntime(dataDirectory, message));
+                Path.Combine(dataDirectory, "cache", "phone-icons"), message => LogRuntime(dataDirectory, message), notifications);
             var runtime = RuntimeEnvironmentInfo.CaptureCurrent(typeof(Script).Assembly.GetName().Version,
                 typeof(Plugin).Assembly.GetName().Version);
             LogRuntime(dataDirectory, "Runtime " + runtime.Describe());
@@ -42,7 +52,7 @@ namespace LumenSante
                 return;
             }
             characters = new CharacterProvider(dataDirectory);
-            university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message));
+            university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message), notifications);
             CharacterServices.Provider = characters;
             pluginStart = new PluginStart(dataDirectory);
             characters.ForgetSession = pluginStart.ForgetCharacter;
@@ -77,6 +87,8 @@ namespace LumenSante
             }
             catch (Exception error) { LogVehicle("Vehicle initialization failed: " + error); }
             characterProbe = new CharacterCapabilitiesProbe(Path.Combine(BaseDirectory, "LumenSante"));
+            clockRate = new GameClockRate(() => GameClock.MillisecondsPerGameMinute,
+                value => GameClock.MillisecondsPerGameMinute = value, message => LogRuntime(dataDirectory, message));
             Tick += OnTick;
             Aborted += OnAborted;
             KeyDown += OnKeyDown;
@@ -96,6 +108,11 @@ namespace LumenSante
 
         private void OnTick(object sender, EventArgs args)
         {
+            if (!clockStarted)
+            {
+                clockStarted = true;
+                clockRate.Activate();
+            }
             if (!removedOldPreviews && Game.Player.Character != null && Game.Player.Character.Exists())
             {
                 removedOldPreviews = true;
@@ -118,8 +135,13 @@ namespace LumenSante
             string vehicleOwner = characters.ActiveId;
             bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&
                 pluginStart.CanOpenCharacterMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
+                !Game.IsPaused && !GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE) &&
                 Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead;
+            if (notifications.BeginSession(doctorActive ? vehicleOwner : null) && doctorActive)
+                notificationCatalog.Publish(notifications, UniversityRuntime.Now());
             var academics = characters.Academics.Select(doctorActive ? vehicleOwner : null, UniversityRuntime.Now);
+            if (doctorActive && !characters.IsOpen)
+                ulsaNotifications.Update(academics, true, notifications, UniversityRuntime.Now(), university.Busy);
             university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen);
             phone.Update(doctorActive && !characters.IsOpen && !university.Busy, characters.ActiveId,
                 characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics);
@@ -144,10 +166,12 @@ namespace LumenSante
 
         private void OnAborted(object sender, EventArgs args)
         {
+            clockRate.Dispose();
             university.Dispose();
             try { vehicles?.Dispose(); }
             catch (Exception error) { LogVehicle("Vehicle unload failed: " + error); }
             phone.Dispose();
+            notifications.Clear();
             storyBlips.Dispose();
             try { pluginStart.Dispose(); }
             finally
@@ -163,6 +187,8 @@ namespace LumenSante
             // Keyboard events still arrive, so refresh the header while navigating it.
             if (Game.IsPaused || args.KeyCode == Keys.Escape || args.KeyCode == Keys.P || args.KeyCode == Keys.F6)
                 university.Cancel();
+            if (Game.IsPaused || GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE))
+                phone.Interrupt();
             UpdatePauseHeader("key down");
             if (args.KeyCode == Keys.F6 && !args.Control && !args.Alt && !args.Shift)
             {
@@ -200,6 +226,25 @@ namespace LumenSante
                 else GTA.UI.Notification.PostTicker("Lumen Santé: entre no mundo com um médico ativo e a interface fechada para simular a perda.", false, false);
                 return;
             }
+            if (args.KeyCode == Keys.F12 && (args.Modifiers == (Keys.Control | Keys.Shift) ||
+                (phone.IsOpen && args.Modifiers == Keys.None)))
+            {
+                if (notificationTestHeld) return;
+                notificationTestHeld = true;
+                if (pluginStart.CanOpenCharacterMenu && characters.ActiveId != null &&
+                    characters.IsCurrent(characters.ActiveId) && !characters.IsOpen && !university.Busy &&
+                    !Game.IsPaused && !Game.IsCutsceneActive && !Game.IsMissionActive &&
+                    Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead)
+                {
+                    var item = new PhoneNotification("test:ulsa:" + characters.ActiveId + ":" + Guid.NewGuid().ToString("N"),
+                        "ulsa", "ULSA", "Teste de notificação", "Use este aviso para validar a prévia, o centro e o destino do app ULSA.",
+                        UniversityRuntime.Now(), PhoneNotificationCategory.Academic, PhoneNotificationPriority.Normal, "schedule");
+                    bool accepted = notifications.Publish(item);
+                    LogRuntime(Path.Combine(BaseDirectory, "LumenSante"), "Test phone notification accepted=" + accepted + ".");
+                }
+                else GTA.UI.Notification.PostTicker("Lumen Santé: entre no mundo com um médico ativo para testar notificações.", false, false);
+                return;
+            }
             if (characters.IsOpen) return;
             if (args.KeyCode != Keys.F9 || !args.Control || args.Alt || args.Shift) return;
             try
@@ -219,6 +264,7 @@ namespace LumenSante
         {
             if (args.KeyCode == Keys.F7) locationHeld = false;
             if (args.KeyCode == Keys.F8) testClockHeld = false;
+            if (args.KeyCode == Keys.F12) notificationTestHeld = false;
             // Escape release happens after the frontend has opened on many setups.
             UpdatePauseHeader("key up");
         }

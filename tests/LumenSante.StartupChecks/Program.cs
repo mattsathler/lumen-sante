@@ -32,6 +32,8 @@ internal static partial class Program
             CharacterProfiles();
             DoctorWalletChecks();
             PhoneAppChecks();
+            PhoneNotificationChecks();
+            GameClockRateChecks();
             UniversityChecks();
             DoctorVehicleChecks();
             CharacterPreparation();

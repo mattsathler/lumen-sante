@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using GTA;
 using GTA.Native;
 using LumenSante.Apps;
@@ -22,6 +24,8 @@ namespace LumenSante.Interface
         private readonly PlayerPhoneRenderer renderer;
         private readonly NativePlayerPhonePresentation pedPresentation;
         private readonly PhoneAppRegistry appRegistry = new PhoneAppRegistry();
+        private readonly PhoneNotificationService notifications;
+        private readonly HashSet<string> audioPlayed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Action<string> log;
         private bool open;
         private bool pendingOpen;
@@ -35,19 +39,28 @@ namespace LumenSante.Interface
         private Academics.IAcademicService academics;
         private PhoneAcademics appAcademics;
         private string doctorId;
+        private string observedDoctorId;
         private string doctorName;
         private DateTime? createdUtc;
         private DateTime deviceAnimationStarted;
         private DateTime pageAnimationStarted;
+        private readonly PhoneNotificationPreviewTimer previewTimer = new PhoneNotificationPreviewTimer();
+        private (float X, float Y)? centerPull;
+        private float openingOffset;
+        private int notificationScroll;
 
-        internal PlayerPhoneScreen(string assetDirectory, string textureCache, Action<string> log)
+        internal PlayerPhoneScreen(string assetDirectory, string textureCache, Action<string> log,
+            PhoneNotificationService notifications)
         {
             this.log = log;
+            this.notifications = notifications;
             renderer = new PlayerPhoneRenderer(assetDirectory, textureCache, log, appRegistry.Apps);
             pedPresentation = new NativePlayerPhonePresentation(log);
         }
 
         internal bool IsOpen => open;
+
+        internal void Interrupt() => Close();
 
         internal void Update(bool available, string activeDoctorId, string activeDoctor, DateTime? activeCreatedUtc,
             Func<PhoneWalletSnapshot> activeWalletReader, Academics.IAcademicService academicService)
@@ -70,6 +83,18 @@ namespace LumenSante.Interface
                 Close();
                 return;
             }
+            notifications.BeginSession(activeDoctorId);
+            if (!string.Equals(observedDoctorId, activeDoctorId, StringComparison.Ordinal))
+            {
+                audioPlayed.Clear();
+                previewTimer.Clear();
+                observedDoctorId = activeDoctorId;
+            }
+            PlayNewNotificationSounds();
+            if (open && page == PhonePage.Notifications && notifications.Latest != null &&
+                notifications.Latest.State == PhoneNotificationState.Unread)
+                FocusLatestNotification();
+            MarkVisibleNotificationsPresented();
 
             if (!open && (phonePressed || pendingOpen))
             {
@@ -77,14 +102,26 @@ namespace LumenSante.Interface
                 if (pendingOpen) return;
                 open = true;
                 doctorId = activeDoctorId;
-                page = PhonePage.Home;
-                previousPage = PhonePage.Home;
+                page = notifications.ActiveCount > 0 ? PhonePage.Notifications : PhonePage.Home;
+                previousPage = page;
+                FocusLatestNotification();
+                openingOffset = PhoneFrameLayout.PreviewOffset(previewTimer.Progress(DateTime.UtcNow));
+                previewTimer.Clear();
                 deviceClosing = false;
                 deviceAnimating = true;
                 deviceAnimationStarted = DateTime.UtcNow;
             }
             pedPresentation.Update(open && !deviceClosing);
-            if (!open) return;
+            if (!open)
+            {
+                if (renderer.DeviceReady)
+                {
+                    var now = DateTime.UtcNow;
+                    var preview = previewTimer.CurrentOrNext(notifications, now);
+                    if (preview != null) renderer.DrawNotificationPreview(preview, previewTimer.Progress(now));
+                }
+                return;
+            }
 
             academics = academicService;
             doctorName = activeDoctor ?? string.Empty;
@@ -106,16 +143,41 @@ namespace LumenSante.Interface
                 Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, CursorScrollUp);
             bool scrollDown = Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, CursorScrollDown) ||
                 Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, CursorScrollDown);
-
+            var bannerTime = DateTime.UtcNow;
+            PhoneNotification banner = null;
+            if (page == PhonePage.Notifications || deviceClosing) previewTimer.Clear();
+            else if (!deviceAnimating && !pageAnimating && !back &&
+                (!centerPull.HasValue || previewTimer.IsActive(bannerTime)))
+                banner = previewTimer.CurrentOrNext(notifications, bannerTime);
+            bool overBanner = banner != null && new PhoneFrameLayout(1f).IsBannerHovered(mouseX, mouseY);
+            if (back) centerPull = null;
+            if (centerPull.HasValue &&
+                !Function.Call<bool>(Hash.IS_DISABLED_CONTROL_PRESSED, 0, (int)Control.CursorAccept) &&
+                !Function.Call<bool>(Hash.IS_DISABLED_CONTROL_PRESSED, 2, (int)Control.CursorAccept))
+            {
+                var start = centerPull.Value;
+                centerPull = null;
+                click = false;
+                if (new PhoneFrameLayout(1f).OpensCenter(start.X, start.Y, mouseX, mouseY))
+                {
+                    banner = null;
+                    previewTimer.Clear();
+                    FocusLatestNotification();
+                    Navigate(PhonePage.Notifications);
+                }
+            }
             if (deviceClosing)
             {
                 if (Elapsed(deviceAnimationStarted) >= DeviceAnimationMilliseconds) { Close(); return; }
-                Draw(mouseX, mouseY, false, activeWalletReader);
+                Draw(mouseX, mouseY, false, activeWalletReader, null, 0);
                 return;
             }
 
             if (back)
             {
+                previewTimer.Clear();
+                banner = null;
+                click = false;
                 if (page != PhonePage.Home)
                 {
                     if (!SafeBack()) Navigate(PhonePage.Home);
@@ -123,37 +185,113 @@ namespace LumenSante.Interface
                 else BeginClose();
             }
 
-            if (page == PhonePage.App && activeApp != null && (scrollUp || scrollDown))
+            if (!overBanner && page == PhonePage.App && activeApp != null && (scrollUp || scrollDown))
                 SafeInput(new PhoneFrameLayout(DeviceScale()), mouseX, mouseY, scrollUp ? -1 : 1);
+            else if (page == PhonePage.Notifications && (scrollUp || scrollDown))
+                ScrollNotifications(scrollUp ? -1 : 1);
 
-            Draw(mouseX, mouseY, click, activeWalletReader);
+            Draw(mouseX, mouseY, click, activeWalletReader, banner, previewTimer.Progress(bannerTime));
         }
 
-        private void Draw(float mouseX, float mouseY, bool click, Func<PhoneWalletSnapshot> activeWalletReader)
+        private void Draw(float mouseX, float mouseY, bool click, Func<PhoneWalletSnapshot> activeWalletReader,
+            PhoneNotification banner, float bannerAlpha)
         {
             float pageProgress = PageProgress();
             IPhoneAppView appView = activeApp?.View;
             if (appView == null && page == PhonePage.App && !string.IsNullOrWhiteSpace(appError))
                 appView = new MazeBankView(doctorName, PhoneWalletSnapshot.Unavailable(appError), 0, 3);
+            var items = notifications.Ordered;
             PhoneFrameLayout? renderedLayout = renderer.Draw(page, previousPage, doctorName, appView, appError,
-                DeviceScale(), DeviceOpacity(), pageProgress, pageAnimating, mouseX, mouseY);
-            if (!click || pageAnimating || !renderedLayout.HasValue) return;
+                items, notificationScroll, DeviceScale(), DeviceOpacity(),
+                DeviceSlideOffset(), pageProgress, pageAnimating, mouseX, mouseY, banner, bannerAlpha);
+            if (!click || deviceAnimating || pageAnimating || !renderedLayout.HasValue) return;
 
             PhoneFrameLayout layout = renderedLayout.Value;
-            if (layout.IsCloseHovered(mouseX, mouseY))
+            if (banner != null && layout.IsBannerHovered(mouseX, mouseY))
+            {
+                previewTimer.Clear();
+                OpenNotification(banner, activeWalletReader);
+            }
+            else if (layout.IsCloseHovered(mouseX, mouseY))
             {
                 if (page == PhonePage.Home) BeginClose();
                 else { SafeBack(true); Navigate(PhonePage.Home); }
             }
             else if (page == PhonePage.Home)
                 HandleHomeClick(mouseX, mouseY, layout, activeWalletReader);
+            else if (page == PhonePage.Notifications)
+            {
+                for (int row = 0; row < 4 && notificationScroll + row < items.Count; row++)
+                {
+                    if (!layout.IsNotificationHovered(row, mouseX, mouseY)) continue;
+                    var item = items[notificationScroll + row];
+                    if (layout.IsDeleteHovered(row, mouseX, mouseY))
+                    {
+                        notifications.Dismiss(item.Id);
+                        ScrollNotifications(0);
+                    }
+                    else OpenNotification(item, activeWalletReader);
+                    return;
+                }
+            }
             else if (activeApp != null)
                 SafeInput(layout, mouseX, mouseY, 0);
+        }
+
+        private void PlayNewNotificationSounds()
+        {
+            foreach (PhoneNotification item in notifications.Ordered)
+            {
+                if (item.State != PhoneNotificationState.Unread || !audioPlayed.Add(item.Id)) continue;
+                PhoneNotificationSound.TryPlay(
+                    () => Function.Call(Hash.PLAY_SOUND_FRONTEND, -1, "Notification", "Phone_SoundSet_Michael", true),
+                    SafeLog);
+            }
+        }
+
+        private void MarkVisibleNotificationsPresented()
+        {
+            if (!open || page != PhonePage.Notifications) return;
+            foreach (PhoneNotification item in notifications.Ordered.Skip(notificationScroll).Take(4))
+                if (item.State == PhoneNotificationState.Unread) notifications.MarkPresented(item.Id);
+        }
+
+        private void ScrollNotifications(int direction)
+        {
+            int maximum = Math.Max(0, notifications.ActiveCount - 1);
+            notificationScroll = Math.Max(0, Math.Min(maximum, notificationScroll + direction));
+        }
+
+        private void FocusLatestNotification()
+        {
+            PhoneNotification latest = notifications.Latest;
+            int index = latest == null ? -1 : notifications.Ordered.ToList().FindIndex(item => item.Id == latest.Id);
+            notificationScroll = Math.Max(0, index);
+        }
+
+        private void OpenNotification(PhoneNotification item, Func<PhoneWalletSnapshot> walletReader)
+        {
+            if (item == null || !appRegistry.Apps.Any(app => string.Equals(app.Id, item.SenderId, StringComparison.OrdinalIgnoreCase)))
+            {
+                SafeLog("Phone notification has no registered sender: " + (item?.SenderId ?? "(empty)"));
+                return;
+            }
+            OpenApp(item.SenderId, walletReader);
+            if (!string.IsNullOrWhiteSpace(item.Destination) && activeApp is IPhoneAppDestination destination)
+            {
+                try { destination.TryOpenDestination(item.Destination); }
+                catch (Exception error) { SafeLog("Phone notification destination failed: " + error.Message); }
+            }
         }
 
         private void HandleHomeClick(float mouseX, float mouseY, PhoneFrameLayout layout,
             Func<PhoneWalletSnapshot> activeWalletReader)
         {
+            if (layout.StartsCenterPull(mouseX, mouseY))
+            {
+                centerPull = (mouseX, mouseY);
+                return;
+            }
             for (int i = 0; i < appRegistry.Apps.Count; i++)
             {
                 if (!layout.IsShortcutHovered(i, mouseX, mouseY)) continue;
@@ -187,7 +325,7 @@ namespace LumenSante.Interface
             if (appId != MazeBankApp.AppId)
             {
                 if (appAcademics == null && academics != null) appAcademics = new PhoneAcademics(academics);
-                return new PhoneAppContext(doctorId, doctorName, null, createdUtc, appAcademics);
+                return new PhoneAppContext(doctorId, doctorName, null, createdUtc, appAcademics, notifications);
             }
             PhoneWalletSnapshot wallet = null;
             try { wallet = walletReader == null ? null : walletReader(); }
@@ -197,7 +335,7 @@ namespace LumenSante.Interface
                 SafeLog("Phone wallet snapshot failed: " + error);
                 wallet = PhoneWalletSnapshot.Unavailable(appError);
             }
-            return new PhoneAppContext(doctorId, doctorName, wallet, createdUtc);
+            return new PhoneAppContext(doctorId, doctorName, wallet, createdUtc, null, notifications);
         }
 
         private void UpdateActiveApp(PhoneAppContext context)
@@ -306,21 +444,22 @@ namespace LumenSante.Interface
 
         private float DeviceScale()
         {
-            float progress = DeviceProgress();
-            return deviceClosing ? 1f - .09f * progress : .91f + .09f * progress;
+            return 1f;
         }
 
-        private float DeviceOpacity()
+        private float DeviceOpacity() => 1f;
+
+        private float DeviceSlideOffset()
         {
-            if (!deviceAnimating) return 1f;
-            float progress = DeviceProgress();
-            return deviceClosing ? 1f - progress : .25f + .75f * progress;
+            float progress = deviceClosing ? 1f - DeviceProgress() : DeviceProgress();
+            return (1f - progress) * (deviceClosing ? PhoneFrameLayout.HiddenOffset : openingOffset);
         }
 
         private static double Elapsed(DateTime started) => (DateTime.UtcNow - started).TotalMilliseconds;
 
         private void BeginClose()
         {
+            centerPull = null;
             if (!open || deviceClosing) return;
             deviceClosing = true;
             deviceAnimating = true;
@@ -329,14 +468,17 @@ namespace LumenSante.Interface
 
         private void Close()
         {
+            centerPull = null;
             pedPresentation.Update(false);
             DisposeActiveApp();
             open = false;
             pendingOpen = false;
+            previewTimer.Clear();
             academics = null;
             doctorId = null;
             page = PhonePage.Home;
             previousPage = PhonePage.Home;
+            notificationScroll = 0;
             doctorName = null;
             appError = null;
             deviceClosing = false;

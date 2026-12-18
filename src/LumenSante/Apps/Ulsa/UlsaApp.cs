@@ -114,7 +114,7 @@ namespace LumenSante.Apps.Ulsa
         internal void Clear() => slots.Clear();
     }
 
-    internal sealed class UlsaApp : IPhoneApp, IPhoneAppNavigation
+    internal sealed class UlsaApp : IPhoneApp, IPhoneAppNavigation, IPhoneAppDestination
     {
         public string Id => "ulsa";
         public string Name => "ULSA";
@@ -280,6 +280,14 @@ namespace LumenSante.Apps.Ulsa
             else if (screen == Portal.Course && tab != UlsaTab.Summary) Navigate(course);
             else Show(parent);
             return true;
+        }
+
+        public bool TryOpenDestination(string destination)
+        {
+            if (string.Equals(destination, "home", StringComparison.OrdinalIgnoreCase)) { Show(Portal.Home); return true; }
+            if (string.Equals(destination, "schedule", StringComparison.OrdinalIgnoreCase)) { OpenCourse(UlsaTab.Schedule); return true; }
+            if (string.Equals(destination, "notices", StringComparison.OrdinalIgnoreCase)) { Show(Portal.Notices); return true; }
+            return false;
         }
 
         private bool PortalInput(UlsaView view, float x, float y)

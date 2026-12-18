@@ -8,9 +8,11 @@ Reduzir a passagem natural do relógio de GTA V para 1/4 da velocidade-base, equ
 
 O ajuste afeta apenas a taxa natural do relógio. A simulação geral permanece na velocidade normal, os horários de sistemas continuam expressos em tempo ingame e saltos explícitos de horário dos rabbit holes mantêm seu destino.
 
-## Proposta de integração
+## Integração
 
-Usar a propriedade `GameClock.MillisecondsPerGameMinute` capturando o valor-base e aplicando `baseline × 4`; restaurar o valor ao descarregar o plugin e manter o ciclo de reload idempotente. Essa integração e a política caso outro script altere a mesma propriedade serão verificadas durante a implementação, conforme a [milestone](../milestones/planejadas/time-adjustments.md).
+No primeiro tick, o plugin multiplica por quatro os milissegundos de cada minuto do jogo. A taxa vale durante toda a sessão, inclusive antes da seleção do médico. A ULSA continua abrindo a primeira janela às 7h30, com lembrete às 7h15. As aulas terminam às 12h ou 17h. A prévia do celular continua durando cinco segundos reais.
+
+Se outro script mudar a taxa, o plugin não disputa a escrita a cada quadro. Ao sair, restaura a base somente se a taxa ainda coincidir com a aplicada. Escritas externas do mesmo valor são indistinguíveis. O log `LumenSante/startup.log` registra aplicação, restauração, conflito ou falha.
 
 ## Referência técnica
 
@@ -18,4 +20,4 @@ A referência local `Dependencies/ScriptHookVDotNet3.dll` expõe `GTA.Chrono.Gam
 
 ## Planejamento
 
-Critérios, ciclo de vida e validação estão na [milestone Time Adjustments](../milestones/planejadas/time-adjustments.md).
+Critérios, ciclo de vida e validação estão na [milestone Time Adjustments](../milestones/concluidas/time-adjustments.md).

@@ -60,7 +60,7 @@ Eventos sem horário podem aparecer como dia inteiro. Eventos cancelados ou rema
 - Criar escala, horários, pagamento, plantões ou regras de carreira dentro do app agenda.
 - Duplicar a fonte de verdade de cada produtor em um JSON editável da agenda.
 - Ações que alterem matrícula, plantão, serviço mecânico ou propriedade a partir de uma edição de calendário.
-- Notificações push do sistema telefônico; a integração pode usar a milestone Phone Notifications se aprovada, mas agenda e notificações têm contratos separados.
+- Notificações push do sistema telefônico. A agenda pode usar o serviço de [Phone Notifications](../concluidas/phone-notifications.md) e mantém seu próprio contrato.
 
 ## Comportamento observável e critérios de aceite
 

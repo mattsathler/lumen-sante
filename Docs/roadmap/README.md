@@ -10,7 +10,8 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 4. [Legacy Version](../milestones/concluidas/legacy-version.md): port com paridade funcional validada nas instalações locais Legacy e Enhanced; [viabilidade e diferenças](../arquitetura/legacy-version-viabilidade.md).
 5. [player-cellphone](../milestones/concluidas/player-cellphone.md): concluída em 15/12/2026 após validação ingame do telefone próprio e do Maze Bank. Seu identificador histórico “Milestone 4” é preservado; esta lista define a ordem de execução.
 6. [Medical Specialization — ULSA](../milestones/concluidas/medical-specialization.md): sistema acadêmico isolado para cursos, frequência e aulas no prédio. Encerrada por solicitação do usuário em 16/12/2026.
-7. [Phone Notifications](../milestones/planejadas/phone-notifications.md): prévia push, centro de notificações e contrato modular para apps.
+7. [Phone Notifications](../milestones/concluidas/phone-notifications.md) foi encerrada em 18/12/2026 com prévias, centro de notificações e contrato modular para apps.
+8. [Time Adjustments](../milestones/concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com a duração do dia e da noite multiplicada por quatro.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).
 
