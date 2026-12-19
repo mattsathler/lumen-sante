@@ -19,6 +19,7 @@ namespace LumenSante.Runtime
             {
                 return;
             }
+            PublishEventReminders(student, notifications, now);
             if (!Shift.Weekday(now) && !student.IsRecoverySession(now.Date)) return;
             if (student.Missed(now))
                 notifications.Publish(new PhoneNotification("ulsa:" + student.DoctorId + ":" + student.Active + ":" +
@@ -40,6 +41,36 @@ namespace LumenSante.Runtime
                     "A aula começa às " + hour + ". A janela de entrada da ULSA está aberta.";
                 PublishIfDue(notifications, student.DoctorId, student.Active, now, due, start, eventId, title, message);
             }
+        }
+
+        private static void PublishEventReminders(University student, PhoneNotificationService notifications, DateTime now)
+        {
+            UlsaEventOffer offer = student.EventOffer(now);
+            if (offer == null) return;
+
+            string title = "Evento ULSA em 30 minutos";
+            string message = "“" + offer.Title + "” começa às " +
+                offer.StartsAt.ToString("HH'h'", System.Globalization.CultureInfo.InvariantCulture) + " em " +
+                offer.Venue + ". Consulte a aba Eventos no app ULSA.";
+            PublishEventIfDue(notifications, student.DoctorId, offer, now, offer.WindowOpens,
+                "reminder-30", title, message);
+
+            title = "Seu evento ULSA começa agora";
+            message = "“" + offer.Title + "” começa agora em " + offer.Venue +
+                ". A oferta fica disponível até " +
+                offer.WindowCloses.ToString("HH'h'mm", System.Globalization.CultureInfo.InvariantCulture) +
+                ". Consulte a aba Eventos no app ULSA.";
+            PublishEventIfDue(notifications, student.DoctorId, offer, now, offer.StartsAt,
+                "start", title, message);
+        }
+
+        private static void PublishEventIfDue(PhoneNotificationService service, string doctor,
+            UlsaEventOffer offer, DateTime now, DateTime due, string reminderId, string title, string message)
+        {
+            if (now < due || now > due.AddMinutes(1)) return;
+            string id = "ulsa:" + doctor + ":" + offer.OccurrenceId + ":" + reminderId;
+            service.Publish(new PhoneNotification(id, "ulsa", "ULSA", title, message, now,
+                PhoneNotificationCategory.Academic, PhoneNotificationPriority.Normal, "events"));
         }
 
         private static void PublishIfDue(PhoneNotificationService service, string doctor, string course,

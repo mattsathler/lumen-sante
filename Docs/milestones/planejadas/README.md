@@ -1,6 +1,5 @@
 # Planejadas
 
-- [ULSA Events](ulsa-events.md): rabbit holes acadêmicos opcionais, catálogo de eventos por especialização e participação que aumenta o rating.
 - [Ride4U](ride4u.md): compra/venda, gestão de frota e serviços mecânicos pelo celular.
 - [LS Real Estate](ls-real-estate.md): compra/venda e gestão de residências com interiores e interações no jogo.
 - [phone-agenda](phone-agenda.md): agenda somente leitura agregando eventos oficiais e plantões futuros.
@@ -11,5 +10,6 @@ Ordem histórica de execução após `player-vehicle`:
 A [Milestone 4 — player-cellphone](../concluidas/player-cellphone.md) foi concluída após a Legacy Version; consulte [o aceite](../concluidas/legacy-version.md) e o [estudo de viabilidade](../../arquitetura/legacy-version-viabilidade.md).
 
 O ULSA Rating está em andamento na pasta correspondente.
+ULSA Events também está em andamento; veja o checklist na pasta correspondente.
 
 `player-vehicle` foi concluída por aceite do usuário em 13/12/2026. As [decisões confirmadas](../../decisoes/veiculo-e-celular-do-jogador.md) e o [plano de integração](../../arquitetura/veiculo-e-celular-do-jogador.md) acompanham os checklists das milestones.

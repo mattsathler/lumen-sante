@@ -11,7 +11,7 @@ Adicionar ao celular do médico um sistema completo e somente leitura de agenda 
 - [player-cellphone](../concluidas/player-cellphone.md): shell 2D, registro modular, contexto do médico, renderização e navegação.
 - [Medical Specialization — ULSA](../concluidas/medical-specialization.md): agenda acadêmica atual com aulas e calendário por curso.
 - [ULSA Rating](../em-andamento/ulsa-rating.md): provas, recuperação e prova final, quando implementada.
-- [ULSA Events](ulsa-events.md): eventos acadêmicos opcionais, quando implementados.
+- [ULSA Events](../em-andamento/ulsa-events.md): eventos acadêmicos opcionais, quando disponíveis.
 - Producer oficial de escala/plantões futuros do sistema de carreira/hospital. Esse componente não existe hoje no código e não deve ser simulado pelo app.
 - Contratos de evento dos demais sistemas oficiais que tenham datas/horários; fontes futuras registram suas integrações ao implementar cada domínio.
 

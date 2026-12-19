@@ -13,7 +13,7 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Milestone 4 — player-cellphone](concluidas/player-cellphone.md): concluída por aceite do usuário em 15/12/2026, com Maze Bank, substituição vanilla e validação ingame confirmada.
 - [Medical Specialization — ULSA](concluidas/medical-specialization.md): encerrada por solicitação do usuário em 16/12/2026; validações ingame seguem documentadas sem confirmação.
 - [ULSA Rating](em-andamento/ulsa-rating.md): rating, provas periódicas/final e recuperação nos cinco cursos.
-- [ULSA Events](planejadas/ulsa-events.md): eventos acadêmicos opcionais distribuídos pelo mapa e integrados ao rating e Maze Bank.
+- [ULSA Events](em-andamento/ulsa-events.md): eventos acadêmicos opcionais distribuídos pelo mapa e integrados ao rating e Maze Bank.
 - [Ride4U](planejadas/ride4u.md): app de compra/venda e gestão da frota, com mecânica e modificações pelo celular.
 - [LS Real Estate](planejadas/ls-real-estate.md): app imobiliário, imóveis acessíveis no jogo e sono com horário escolhido.
 - [Time Adjustments](concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com o ajuste da duração dos dias e noites.

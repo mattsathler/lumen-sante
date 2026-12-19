@@ -20,6 +20,7 @@ namespace LumenSante
         private bool clockStarted;
         private readonly CharacterCapabilitiesProbe characterProbe;
         private readonly CharacterProvider characters;
+        private readonly DeveloperSettingsMenu devSettings;
         private bool removedOldPreviews;
         private bool pauseHeaderUnavailable;
         private readonly StoryBlipVisibility storyBlips = new StoryBlipVisibility();
@@ -31,6 +32,7 @@ namespace LumenSante
         private readonly UlsaNotificationProducer ulsaNotifications = new UlsaNotificationProducer();
         private bool testClockHeld;
         private bool notificationTestHeld;
+        private bool devSettingsHeld;
         private bool locationHeld;
         private bool pauseHeaderLogged;
         private bool pauseHeaderAttemptLogged;
@@ -52,7 +54,11 @@ namespace LumenSante
                 return;
             }
             characters = new CharacterProvider(dataDirectory);
-            university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message), notifications);
+            university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message), notifications,
+                characters.TryDebitUlsaEvent, characters.TryRefundUlsaEvent);
+            devSettings = new DeveloperSettingsMenu(Path.Combine(BaseDirectory, "LumenSante"),
+                message => LogRuntime(dataDirectory, message), UniversityRuntime.Now, university.ShiftTestDay,
+                university.SetTestTime, characters.OpenManager);
             CharacterServices.Provider = characters;
             pluginStart = new PluginStart(dataDirectory);
             characters.ForgetSession = pluginStart.ForgetCharacter;
@@ -132,6 +138,15 @@ namespace LumenSante
             string selection = characters.TakeSelectionRequest(out bool returnsFromEditor, out bool restoreCharacter);
             if (selection != null) pluginStart.Select(selection, returnsFromEditor, restoreCharacter);
             pluginStart.Update();
+            if (devSettings.IsOpen)
+            {
+                var player = Game.Player.Character;
+                if (!pluginStart.CanOpenCharacterMenu || characters.IsOpen || phone.IsOpen || Game.IsPaused ||
+                    GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE) || Game.IsCutsceneActive ||
+                    Game.IsMissionActive || player == null || !player.Exists() || player.IsDead)
+                    devSettings.Close();
+                else devSettings.Update();
+            }
             string vehicleOwner = characters.ActiveId;
             bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&
                 pluginStart.CanOpenCharacterMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
@@ -139,12 +154,13 @@ namespace LumenSante
                 Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead;
             if (notifications.BeginSession(doctorActive ? vehicleOwner : null) && doctorActive)
                 notificationCatalog.Publish(notifications, UniversityRuntime.Now());
+            university.PrepareDoctorChange(doctorActive ? vehicleOwner : null);
             var academics = characters.Academics.Select(doctorActive ? vehicleOwner : null, UniversityRuntime.Now);
             if (doctorActive && !characters.IsOpen)
                 ulsaNotifications.Update(academics, true, notifications, UniversityRuntime.Now(), university.Busy);
-            university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen);
-            phone.Update(doctorActive && !characters.IsOpen && !university.Busy, characters.ActiveId,
-                characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics);
+            university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
+            phone.Update(doctorActive && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
+                characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics, university);
             CharacterLocation vehiclePlayerPosition = null;
             if (doctorActive)
             {
@@ -153,7 +169,7 @@ namespace LumenSante
             }
             vehicles?.Update(doctorActive ? vehicleOwner : null, doctorActive ? characters.ActiveName : null, vehiclePlayerPosition);
             storyBlips.Update(doctorActive);
-            if (doctorActive && !characters.IsOpen)
+            if (doctorActive && !characters.IsOpen && !devSettings.IsOpen)
             {
                 // Reserve the vanilla phone control for the custom phone only during a valid doctor session.
                 GTA.Native.Function.Call(GTA.Native.Hash.DISABLE_CONTROL_ACTION, 0, (int)GTA.Control.Phone, true);
@@ -166,6 +182,7 @@ namespace LumenSante
 
         private void OnAborted(object sender, EventArgs args)
         {
+            devSettings.Close();
             clockRate.Dispose();
             university.Dispose();
             try { vehicles?.Dispose(); }
@@ -185,18 +202,29 @@ namespace LumenSante
         {
             // SHVDN does not dispatch Tick while the vanilla pause freezes the game.
             // Keyboard events still arrive, so refresh the header while navigating it.
-            if (Game.IsPaused || args.KeyCode == Keys.Escape || args.KeyCode == Keys.P || args.KeyCode == Keys.F6)
+            bool pauseMenu = Game.IsPaused || GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE);
+            if (pauseMenu || args.KeyCode == Keys.Escape || args.KeyCode == Keys.P)
                 university.Cancel();
-            if (Game.IsPaused || GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE))
+            if (pauseMenu)
+            {
                 phone.Interrupt();
+                devSettings.Close();
+            }
             UpdatePauseHeader("key down");
             if (args.KeyCode == Keys.F6 && !args.Control && !args.Alt && !args.Shift)
             {
-                if (pluginStart.CanOpenCharacterMenu && !characters.IsOpen && !Game.IsPaused && !Game.IsCutsceneActive && !Game.IsMissionActive &&
+                if (devSettingsHeld) return;
+                devSettingsHeld = true;
+                if (devSettings.IsOpen) devSettings.Close();
+                else if (pluginStart.CanOpenCharacterMenu && !characters.IsOpen && !phone.IsOpen && !university.Busy &&
+                    !pauseMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
                     Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead)
-                    characters.OpenManager();
+                    devSettings.Open();
+                else if (university.Busy)
+                    GTA.UI.Notification.PostTicker("Lumen Santé: feche a atividade ULSA antes de abrir as Dev Settings.", false, false);
                 return;
             }
+            if (devSettings.IsOpen) return;
             if (args.KeyCode == Keys.F7 && args.Modifiers == Keys.None)
             {
                 if (locationHeld) return;
@@ -262,6 +290,7 @@ namespace LumenSante
 
         private void OnKeyUp(object sender, KeyEventArgs args)
         {
+            if (args.KeyCode == Keys.F6) devSettingsHeld = false;
             if (args.KeyCode == Keys.F7) locationHeld = false;
             if (args.KeyCode == Keys.F8) testClockHeld = false;
             if (args.KeyCode == Keys.F12) notificationTestHeld = false;

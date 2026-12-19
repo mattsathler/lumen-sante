@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\Docs\produto\universidade-ulsa-cronograma.md" LogicalName="ULSA.Curriculum.md" />
+    <EmbeddedResource Include="..\..\Docs\produto\ulsa-eventos.json" LogicalName="ULSA.Events.json" />
     <Reference Include="ScriptHookVDotNet3">
       <HintPath>$(ScriptHookVDotNetApiPath)</HintPath>
       <Private>false</Private>

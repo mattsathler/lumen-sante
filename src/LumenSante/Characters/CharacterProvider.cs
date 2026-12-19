@@ -41,6 +41,19 @@ namespace LumenSante.Characters
         internal DateTime? ActiveCreatedUtc => store.CreatedUtc(activeId);
         internal bool ContainsProfile(string id) => store.Find(id) != null;
         internal int? ActiveBalance => activeId != null && wallets.TryGet(activeId, out int balance) ? balance : (int?)null;
+        internal bool TryDebitUlsaEvent(string doctorId, string occurrenceId, int amount, string title)
+        {
+            if (doctorId == null || doctorId != activeId || !ContainsProfile(doctorId) ||
+                string.IsNullOrWhiteSpace(occurrenceId) || amount <= 0) return false;
+            return wallets.TryDebit(doctorId, amount, "ULSA evento: " + title, "ulsa-event",
+                "ulsa-event:" + doctorId + ":" + occurrenceId + ":debit");
+        }
+        internal bool TryRefundUlsaEvent(string doctorId, string occurrenceId, int amount, string title)
+        {
+            if (doctorId == null || !ContainsProfile(doctorId) || string.IsNullOrWhiteSpace(occurrenceId) || amount <= 0) return false;
+            return wallets.TryCredit(doctorId, amount, "ULSA reembolso: " + title, "ulsa-event-refund",
+                "ulsa-event:" + doctorId + ":" + occurrenceId + ":refund");
+        }
         internal PhoneWalletSnapshot ActivePhoneWallet
         {
             get

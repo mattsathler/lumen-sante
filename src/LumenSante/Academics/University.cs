@@ -113,6 +113,7 @@ namespace LumenSante.Academics
         public List<string> PastSessions { get; set; } = new List<string>();
         public List<EarnedPassive> Passives { get; set; } = new List<EarnedPassive>();
         public Dictionary<string, AcademicCourseState> Evaluations { get; set; } = new Dictionary<string, AcademicCourseState>();
+        public List<UlsaEventTransaction> EventTransactions { get; set; } = new List<UlsaEventTransaction>();
 
         internal int Count(string course) => Attendance.Values.Count(id => id == course);
         internal AcademicCourseState Evaluation(string course) => Evaluations != null && Evaluations.TryGetValue(course, out var state) ? state : null;
@@ -124,11 +125,13 @@ namespace LumenSante.Academics
                 PastSessions.Any(key => !Shift.ValidKey(key)) || PastSessions.Distinct().Count() != PastSessions.Count ||
                 Passives == null || Passives.Any(p => p == null || !p.Valid()) ||
                 Passives.Select(p => p.Id).Distinct().Count() != Passives.Count) return false;
-            if ((Version != 2 && Version != 3) || DoctorId != doctor || Attendance == null || Notices == null ||
+            if (Version != 4 || DoctorId != doctor || Attendance == null || Notices == null ||
                 PastSessions.Any(Attendance.ContainsKey) || !Attendance.All(p => Shift.ValidKey(p.Key) &&
                     (Course.Find(p.Value) != null || (p.Value != null && p.Value.Contains("|") && Course.Find(p.Value.Split('|')[0]) != null &&
                         (p.Value.EndsWith("|assessment", StringComparison.Ordinal) || p.Value.EndsWith("|recovery", StringComparison.Ordinal) || p.Value.EndsWith("|reinforcement", StringComparison.Ordinal))))) ||
-                !Notices.All(Shift.ValidKey) || Notices.Distinct().Count() != Notices.Count) return false;
+                !Notices.All(Shift.ValidKey) || Notices.Distinct().Count() != Notices.Count || EventTransactions == null ||
+                EventTransactions.Any(item => item == null || !item.Valid()) ||
+                EventTransactions.Select(item => item.OccurrenceId).Distinct(StringComparer.Ordinal).Count() != EventTransactions.Count) return false;
             if (Evaluations == null || Evaluations.Count != Course.Catalog.Count ||
                 Course.Catalog.Any(c => !Evaluations.ContainsKey(c.Id)) ||
                 Evaluations.Any(p => Course.Find(p.Key) == null || p.Value == null || !p.Value.Valid())) return false;
@@ -152,7 +155,8 @@ namespace LumenSante.Academics
             Attendance = new Dictionary<string, string>(Attendance), Notices = new List<string>(Notices),
             Paused = new List<string>(Paused), PastSessions = new List<string>(PastSessions),
             Passives = new List<EarnedPassive>(Passives),
-            Evaluations = (Evaluations ?? new Dictionary<string, AcademicCourseState>()).ToDictionary(p => p.Key, p => p.Value.Copy())
+            Evaluations = (Evaluations ?? new Dictionary<string, AcademicCourseState>()).ToDictionary(p => p.Key, p => p.Value.Copy()),
+            EventTransactions = (EventTransactions ?? new List<UlsaEventTransaction>()).Select(item => item.Copy()).ToList()
         };
     }
 
@@ -501,6 +505,129 @@ namespace LumenSante.Academics
             {
                 // Keep the enrollment active for the final in-person assessment.
             }
+            return Commit(next);
+        }
+
+        internal UlsaEventOffer EventOffer(DateTime now)
+        {
+            if (record == null || Active == null || NeedsRestart(Active) || record.Evaluation(Active).Completed) return null;
+            DateTime monday = now.Date.AddDays(-(((int)now.DayOfWeek + 6) % 7));
+            for (int weekOffset = 0; weekOffset < 3; weekOffset++)
+            {
+                var offer = UlsaEventCatalog.ForWeek(Active, monday.AddDays(weekOffset * 7));
+                var transaction = record.EventTransactions.FirstOrDefault(item => item.OccurrenceId == offer.OccurrenceId);
+                if (transaction != null && transaction.State != "Declined") continue;
+                if (now > offer.WindowCloses) continue;
+                string state = transaction?.State == "Declined" ? "Declined" :
+                    offer.IsAvailable(now) ? "Available" : "Upcoming";
+                return UlsaEventCatalog.ForWeek(Active, monday.AddDays(weekOffset * 7), state);
+            }
+            return null;
+        }
+
+        internal bool BeginEvent(UlsaEventOffer offer, DateTime now,
+            Func<string, string, int, string, bool> debit, Func<string, string, int, string, bool> refund)
+        {
+            if (record == null || offer == null || offer.CourseId != Active || NeedsRestart(Active) ||
+                record.Evaluation(Active).Completed || !offer.IsAvailable(now)) return false;
+            var currentOffer = EventOffer(now);
+            if (currentOffer == null || currentOffer.OccurrenceId != offer.OccurrenceId) return false;
+            var prior = record.EventTransactions.FirstOrDefault(item => item.OccurrenceId == offer.OccurrenceId);
+            if (prior != null && prior.State != "Declined") return false;
+
+            var pending = new UlsaEventTransaction
+            {
+                OccurrenceId = offer.OccurrenceId, EventId = offer.EventId, CourseId = offer.CourseId,
+                State = "Debiting", ScheduledTicks = offer.StartsAt.Ticks, DurationHours = offer.DurationHours,
+                Price = offer.Price
+            };
+            var prepared = record.Copy();
+            if (prior == null) prepared.EventTransactions.Add(pending);
+            else
+            {
+                int index = prepared.EventTransactions.FindIndex(item => item.OccurrenceId == offer.OccurrenceId);
+                prepared.EventTransactions[index] = pending;
+            }
+            if (!Commit(prepared)) return false;
+
+            if (offer.Price > 0 && (debit == null || !debit(DoctorId, offer.OccurrenceId, offer.Price, offer.Title)))
+            {
+                SetEventState(offer.OccurrenceId, "Declined", 0);
+                return false;
+            }
+
+            if (SetEventState(offer.OccurrenceId, "Started", now.Ticks)) return true;
+            // The charge may have reached the wallet even if the academic write failed.
+            RecoverEventTransactions(debit, refund);
+            return false;
+        }
+
+        internal bool CompleteEvent(string occurrenceId, DateTime ended)
+        {
+            var transaction = record?.EventTransactions.FirstOrDefault(item => item.OccurrenceId == occurrenceId);
+            if (transaction == null || transaction.State != "Started" || transaction.CourseId != Active ||
+                new DateTime(transaction.StartedTicks).AddHours(transaction.DurationHours) > ended) return false;
+            var next = record.Copy();
+            var completed = next.EventTransactions.First(item => item.OccurrenceId == occurrenceId);
+            completed.State = "Completed";
+            var state = next.Evaluations[transaction.CourseId];
+            state.Rating = Math.Min(5, state.Rating + 1);
+            return Commit(next);
+        }
+
+        internal bool InterruptEvent(string occurrenceId, Func<string, string, int, string, bool> refund)
+        {
+            var transaction = record?.EventTransactions.FirstOrDefault(item => item.OccurrenceId == occurrenceId);
+            if (transaction == null || (transaction.State != "Started" && transaction.State != "RefundPending")) return false;
+            if (transaction.State == "Started" && !SetEventState(occurrenceId, "RefundPending", transaction.StartedTicks)) return false;
+            return FinishEventRefund(occurrenceId, refund);
+        }
+
+        internal void RecoverEventTransactions(Func<string, string, int, string, bool> debit,
+            Func<string, string, int, string, bool> refund, string ignoreOccurrenceId = null)
+        {
+            if (record?.EventTransactions == null) return;
+            foreach (string occurrenceId in record.EventTransactions
+                .Where(item => item.State == "Debiting" || item.State == "Started" || item.State == "RefundPending")
+                .Where(item => item.OccurrenceId != ignoreOccurrenceId)
+                .Select(item => item.OccurrenceId).ToArray())
+            {
+                var transaction = record.EventTransactions.FirstOrDefault(item => item.OccurrenceId == occurrenceId);
+                if (transaction == null) continue;
+                if (transaction.State == "Debiting")
+                {
+                    if (transaction.Price > 0 && (debit == null || !debit(DoctorId, occurrenceId, transaction.Price,
+                        UlsaEventCatalog.Find(transaction.EventId).Title)))
+                    {
+                        SetEventState(occurrenceId, "Declined", 0);
+                        continue;
+                    }
+                    if (!SetEventState(occurrenceId, "RefundPending", transaction.StartedTicks)) continue;
+                }
+                FinishEventRefund(occurrenceId, refund);
+            }
+        }
+
+        private bool FinishEventRefund(string occurrenceId, Func<string, string, int, string, bool> refund)
+        {
+            var transaction = record?.EventTransactions.FirstOrDefault(item => item.OccurrenceId == occurrenceId);
+            if (transaction == null || transaction.State != "RefundPending") return false;
+            if (transaction.Price > 0)
+            {
+                string title = UlsaEventCatalog.Find(transaction.EventId).Title;
+                if (refund == null || !refund(DoctorId, occurrenceId, transaction.Price, title)) return false;
+            }
+            return SetEventState(occurrenceId, "Refunded", transaction.StartedTicks);
+        }
+
+        private bool SetEventState(string occurrenceId, string state, long startedTicks)
+        {
+            var transaction = record?.EventTransactions.FirstOrDefault(item => item.OccurrenceId == occurrenceId);
+            if (transaction == null) return false;
+            var next = record.Copy();
+            var updated = next.EventTransactions.First(item => item.OccurrenceId == occurrenceId);
+            updated.State = state;
+            updated.StartedTicks = startedTicks;
             return Commit(next);
         }
 

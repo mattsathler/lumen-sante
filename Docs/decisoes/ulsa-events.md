@@ -1,6 +1,6 @@
 # Decisão: ULSA Events
 
-**Data:** 17/12/2026. **Status:** direção de produto confirmada pelo usuário para planejamento; regras de agenda, cobrança, frequência curricular e descoberta ainda propostas.
+**Data:** 17/12/2026, complementada em 18/12/2026. **Status:** regras de produto confirmadas pelo usuário.
 
 ## Regras confirmadas
 
@@ -12,10 +12,19 @@
 - A sequência visual é a mesma das aulas: câmera sobe, timelapse, câmera desce.
 - Alguns eventos são pagos, com valores variáveis debitados do saldo Maze Bank do médico.
 - A participação aumenta o rating do curso.
+- A frequência é de um evento opcional por semana de calendário, disponível apenas para a matrícula ativa.
+- A aba Eventos da navegação principal do app ULSA exibe os detalhes. O blip `HealthHeart` da oferta aparece automaticamente no mapa e no minimapa a partir de 24 horas antes do início e é removido quando a oferta expira. A participação acontece presencialmente, como uma aula normal, sem app, minigame ou teletransporte.
+- O celular envia uma notificação 30 minutos antes do evento e outra no horário de início. Tocar em qualquer aviso abre a aba Eventos do app ULSA.
+- Cada evento avança de uma a quatro horas do jogo. A duração e a cobrança não contam como presença curricular; só a conclusão aumenta o rating.
+- Há eventos gratuitos e pagos entre $50 e $500. O custo é exibido antes da confirmação; o débito ocorre no início e a interrupção reembolsa pela carteira Maze Bank do mesmo médico.
+- Uma oferta ignorada expira sem cobrança nem rating. A semana seguinte apresenta outro evento; o catálogo pode voltar a ciclar depois das vinte entradas do curso.
 
-## Propostas para implementação
+## Regras técnicas de implementação
 
-As propostas e perguntas pendentes estão na [milestone ULSA Events](../milestones/planejadas/ulsa-events.md): cadência das ofertas, app/mapa para descoberta, relação com as dez presenças curriculares, faixa/timing de preço, tratamento de interrupção e pontos exatos do mapa.
+- As ofertas usam semana de segunda a domingo e uma agenda determinística variável por curso e semana, fora dos blocos 08h–12h e 13h–17h.
+- O débito e o reembolso usam IDs idempotentes e o registro acadêmico guarda a ocorrência/transação para conciliar falhas após reload.
+- O [catálogo de eventos](../produto/ulsa-eventos.json) mantém pelo menos vinte eventos distintos por curso. Pontos no mundo são aproximados até confirmação no GTA V Enhanced.
+- A [milestone ULSA Events](../milestones/em-andamento/ulsa-events.md) mantém os checklists e as evidências de implementação e validação.
 
 ## Relação com a ULSA anterior
 

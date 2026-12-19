@@ -25,8 +25,9 @@ internal static partial class Program
         var v2University = new AcademicStore(folder, Console.WriteLine).Select(v2Id, () => now);
         Assert(v2University != null && v2University.Count(cardio) == 1 && v2University.Grade(cardio) == "B" &&
             File.ReadAllText(v2Path) == v2 && v2University.Finish(cardio, Shift.Schedule[0], monday.AddDays(1).AddHours(8), monday.AddDays(1).AddHours(12)) &&
-            File.ReadAllText(v2Path).Contains("\"Version\":3") && File.ReadAllText(v2Path).Contains("\"Evaluations\""),
-            "ULSA v2 migration keeps existing lessons and writes v3 evaluation state on the next commit");
+            File.ReadAllText(v2Path).Contains("\"Version\":4") && File.ReadAllText(v2Path).Contains("\"Evaluations\"") &&
+            File.ReadAllText(v2Path).Contains("\"EventTransactions\""),
+            "ULSA v2 migration keeps existing lessons and writes v4 evaluation and event state on the next commit");
         string id = Guid.NewGuid().ToString("N");
         string path = Path.Combine(folder, "lsu", id + ".json");
         string v1 = "{\"Version\":1,\"DoctorId\":\"" + id + "\",\"Active\":\"cardiology\",\"EnrolledTicks\":1," +
@@ -104,8 +105,11 @@ internal static partial class Program
         now = now.AddMinutes(-1);
         app.Update(Context());
         Assert(View().Screen == Portal.Home && !app.TryGoBack() && !Click(328, 70) && !Click(278, 458) && Click(248, 638) &&
-            View().Screen == Portal.Notices && Click(300, 535) && View().Notice == 1 &&
-            Click(70, 530) && View().Notice == 0 && app.TryGoBack(), "ULSA footer notices, news navigation and home boundary");
+            View().Screen == Portal.Events && app.TryGoBack() && View().Screen == Portal.Home,
+            "ULSA Events footer navigation and home boundary");
+        Assert(Click(57, 480) && View().Screen == Portal.Notices && View().Notice == 0 &&
+            Click(300, 535) && View().Notice == 1 &&
+            Click(70, 530) && View().Notice == 0 && app.TryGoBack(), "ULSA home news navigation and notice wraparound");
         Assert(Click(57, 566) && View().Notice == 2 && Click(270, 530) && View().Notice == 0,
             "ULSA direct bulletin link and wraparound");
         Preview("news");
@@ -130,7 +134,7 @@ internal static partial class Program
             UlsaView.Transition(230) == 1f && UlsaView.Transition(600) == 1f, "ULSA navigation indicator has bounded timing");
         Assert(View().NavIndex == 1 && Click(178, 638) && View().Tab == UlsaTab.Schedule &&
             View().NavIndex == 2 && Click(112, 635) && View().Tab == UlsaTab.Summary &&
-            Click(247, 640) && View().Screen == Portal.Notices && Click(105, 633) &&
+            Click(247, 640) && View().Screen == Portal.Events && app.TryGoBack() &&
             Click(321, 643) && View().Screen == Portal.Profile && Click(108, 645) &&
             Click(34, 641) && View().Screen == Portal.Home && Click(44, 270),
             "ULSA course footer routes all five shortcuts independently of paging");

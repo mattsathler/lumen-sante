@@ -1,0 +1,805 @@
+{
+  "Venues": [
+    {
+      "Id": "mount-zonah",
+      "Name": "Mount Zonah Medical Center",
+      "Category": "hospital",
+      "Region": "Rockford Hills",
+      "X": -449.8,
+      "Y": -341.4,
+      "Z": 33.5
+    },
+    {
+      "Id": "central-los-santos",
+      "Name": "Central Los Santos Medical Center",
+      "Category": "hospital",
+      "Region": "Strawberry",
+      "X": 341.4,
+      "Y": -1396.3,
+      "Z": 31.5
+    },
+    {
+      "Id": "pillbox-hill",
+      "Name": "Pillbox Hill Medical Center",
+      "Category": "hospital",
+      "Region": "Pillbox Hill",
+      "X": 360.8,
+      "Y": -583.4,
+      "Z": 27.8
+    },
+    {
+      "Id": "sandy-shores",
+      "Name": "Sandy Shores Medical Center",
+      "Category": "hospital",
+      "Region": "Sandy Shores",
+      "X": 1838.5,
+      "Y": 3672.2,
+      "Z": 33.3
+    },
+    {
+      "Id": "st-fiacre",
+      "Name": "St Fiacre Hospital",
+      "Category": "hospital",
+      "Region": "East Los Santos",
+      "X": 1158.9,
+      "Y": -1452.7,
+      "Z": 34.7
+    },
+    {
+      "Id": "ulsa-annexe",
+      "Name": "Anexo ULSA de Marathon Avenue",
+      "Category": "university-annex",
+      "Region": "Morningwood",
+      "X": -1485,
+      "Y": -278,
+      "Z": 39
+    },
+    {
+      "Id": "von-crastenburg",
+      "Name": "Von Crastenburg Hotel",
+      "Category": "hotel",
+      "Region": "Del Perro",
+      "X": -1283.7,
+      "Y": -226.1,
+      "Z": 42
+    },
+    {
+      "Id": "banner-del-perro",
+      "Name": "Banner Hotel & Spa",
+      "Category": "hotel",
+      "Region": "Del Perro",
+      "X": -1572,
+      "Y": -405,
+      "Z": 41
+    },
+    {
+      "Id": "gentry-manor",
+      "Name": "Gentry Manor Hotel",
+      "Category": "hotel",
+      "Region": "Vinewood",
+      "X": 318,
+      "Y": 195,
+      "Z": 103
+    },
+    {
+      "Id": "vinewood-bowl",
+      "Name": "Vinewood Bowl",
+      "Category": "auditorium",
+      "Region": "Vinewood Hills",
+      "X": 686.2,
+      "Y": 578,
+      "Z": 130.4
+    },
+    {
+      "Id": "sisyphus-theater",
+      "Name": "Sisyphus Theater",
+      "Category": "auditorium",
+      "Region": "Vinewood Hills",
+      "X": 205.3,
+      "Y": 1167.4,
+      "Z": 227
+    }
+  ],
+  "Events": [
+    {
+      "Id": "cardiology-01",
+      "CourseId": "cardiology",
+      "Title": "Debate de ECG: padrões de isquemia",
+      "Summary": "Traçados de ECG que ajudam a reconhecer isquemia aguda.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "cardiology-02",
+      "CourseId": "cardiology",
+      "Title": "Arritmias supraventriculares",
+      "Summary": "Manobras vagais e critérios de cardioversão em taquicardias.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "cardiology-03",
+      "CourseId": "cardiology",
+      "Title": "Ritmo e anticoagulação na fibrilação atrial",
+      "Summary": "Risco tromboembólico e escolha da anticoagulação.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "cardiology-04",
+      "CourseId": "cardiology",
+      "Title": "Valvopatias à beira do ecocardiograma",
+      "Summary": "Achados ecocardiográficos que graduam as valvopatias.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "cardiology-05",
+      "CourseId": "cardiology",
+      "Title": "Síndrome coronariana sem elevação do ST",
+      "Summary": "Estratificação de risco e conduta no infarto sem supra.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "cardiology-06",
+      "CourseId": "cardiology",
+      "Title": "Hipertensão resistente e causas secundárias",
+      "Summary": "Causas secundárias e opções para hipertensão resistente.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "cardiology-07",
+      "CourseId": "cardiology",
+      "Title": "Cardiopatias congênitas no adulto",
+      "Summary": "Seguimento de cardiopatias congênitas na vida adulta.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "cardiology-08",
+      "CourseId": "cardiology",
+      "Title": "Insuficiência cardíaca com fração preservada",
+      "Summary": "Diagnóstico diferencial da insuficiência cardíaca com fração preservada.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "cardiology-09",
+      "CourseId": "cardiology",
+      "Title": "Dispositivos de estimulação cardíaca",
+      "Summary": "Indicações e cuidados com dispositivos de estimulação cardíaca.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "cardiology-10",
+      "CourseId": "cardiology",
+      "Title": "Cardio-oncologia e vigilância ventricular",
+      "Summary": "Monitoramento cardíaco durante terapias oncológicas.",
+      "VenueId": "vinewood-bowl"
+    },
+    {
+      "Id": "cardiology-11",
+      "CourseId": "cardiology",
+      "Title": "Miocardiopatias hipertróficas",
+      "Summary": "Avaliação de risco e manejo das miocardiopatias hipertróficas.",
+      "VenueId": "sisyphus-theater"
+    },
+    {
+      "Id": "cardiology-12",
+      "CourseId": "cardiology",
+      "Title": "Reabilitação depois do infarto",
+      "Summary": "Reabilitação e prevenção secundária após infarto.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "cardiology-13",
+      "CourseId": "cardiology",
+      "Title": "Dissecção aórtica: reconhecer antes da imagem",
+      "Summary": "Sinais clínicos de dissecção aórtica antes da imagem.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "cardiology-14",
+      "CourseId": "cardiology",
+      "Title": "Pericardite e tamponamento",
+      "Summary": "Como reconhecer pericardite e tamponamento.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "cardiology-15",
+      "CourseId": "cardiology",
+      "Title": "Avaliação de síncope cardíaca",
+      "Summary": "Investigação de síncope com possível origem cardíaca.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "cardiology-16",
+      "CourseId": "cardiology",
+      "Title": "Cardiologia preventiva e lipídios",
+      "Summary": "Prevenção cardiovascular e controle de lipídios.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "cardiology-17",
+      "CourseId": "cardiology",
+      "Title": "Doença arterial periférica e risco coronário",
+      "Summary": "Relação entre doença arterial periférica e risco coronário.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "cardiology-18",
+      "CourseId": "cardiology",
+      "Title": "Hipertensão pulmonar de origem cardíaca",
+      "Summary": "Avaliação de hipertensão pulmonar de causa cardíaca.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "cardiology-19",
+      "CourseId": "cardiology",
+      "Title": "Cuidados cardiovasculares na gestação",
+      "Summary": "Cuidados cardiovasculares específicos durante a gestação.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "cardiology-20",
+      "CourseId": "cardiology",
+      "Title": "Doença de Chagas e cardiomiopatia",
+      "Summary": "Manifestações cardíacas associadas à doença de Chagas.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "oncology-01",
+      "CourseId": "oncology",
+      "Title": "Biópsia e classificação molecular do câncer de mama",
+      "Summary": "Como biópsia e perfil molecular orientam o tratamento.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "oncology-02",
+      "CourseId": "oncology",
+      "Title": "Estadiamento do câncer colorretal",
+      "Summary": "Critérios clínicos e exames para estadiar câncer colorretal.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "oncology-03",
+      "CourseId": "oncology",
+      "Title": "Imunoterapia em melanoma avançado",
+      "Summary": "Indicações e resposta à imunoterapia no melanoma avançado.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "oncology-04",
+      "CourseId": "oncology",
+      "Title": "Câncer de pulmão: pequenas células e não pequenas células",
+      "Summary": "Diferenças terapêuticas entre cânceres pulmonares.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "oncology-05",
+      "CourseId": "oncology",
+      "Title": "Leucemias agudas e urgências hematológicas",
+      "Summary": "Reconhecimento e manejo inicial de urgências hematológicas.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "oncology-06",
+      "CourseId": "oncology",
+      "Title": "Linfomas: leitura clínica do PET-CT",
+      "Summary": "Como achados de PET-CT orientam a avaliação de linfomas.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "oncology-07",
+      "CourseId": "oncology",
+      "Title": "Cuidados paliativos precoces em oncologia",
+      "Summary": "Integração precoce de cuidados paliativos no tratamento.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "oncology-08",
+      "CourseId": "oncology",
+      "Title": "Terapia endócrina no câncer de próstata",
+      "Summary": "Uso de terapia endócrina no câncer de próstata.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "oncology-09",
+      "CourseId": "oncology",
+      "Title": "Tumores cerebrais e planejamento multidisciplinar",
+      "Summary": "Planejamento conjunto para tumores cerebrais.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "oncology-10",
+      "CourseId": "oncology",
+      "Title": "Câncer gástrico e nutrição perioperatória",
+      "Summary": "Suporte nutricional antes e depois da cirurgia gástrica.",
+      "VenueId": "vinewood-bowl"
+    },
+    {
+      "Id": "oncology-11",
+      "CourseId": "oncology",
+      "Title": "Toxicidade cutânea de terapias-alvo",
+      "Summary": "Prevenção e manejo de toxicidades cutâneas.",
+      "VenueId": "sisyphus-theater"
+    },
+    {
+      "Id": "oncology-12",
+      "CourseId": "oncology",
+      "Title": "Oncologia pediátrica: suspeita e encaminhamento",
+      "Summary": "Sinais de alerta e encaminhamento em oncologia pediátrica.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "oncology-13",
+      "CourseId": "oncology",
+      "Title": "Câncer de ovário e manutenção após resposta",
+      "Summary": "Estratégias de manutenção após resposta no câncer de ovário.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "oncology-14",
+      "CourseId": "oncology",
+      "Title": "Farmacologia segura de quimioterápicos",
+      "Summary": "Segurança no preparo e na administração de quimioterápicos.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "oncology-15",
+      "CourseId": "oncology",
+      "Title": "Rastreamento de câncer do colo do útero",
+      "Summary": "Rastreamento e prevenção do câncer cervical.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "oncology-16",
+      "CourseId": "oncology",
+      "Title": "Metástases ósseas e proteção esquelética",
+      "Summary": "Prevenção de fraturas em pacientes com metástases ósseas.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "oncology-17",
+      "CourseId": "oncology",
+      "Title": "Tumores neuroendócrinos: grau e secreção",
+      "Summary": "Classificação e avaliação de secreção em tumores neuroendócrinos.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "oncology-18",
+      "CourseId": "oncology",
+      "Title": "Câncer de pâncreas e ressecabilidade",
+      "Summary": "Critérios clínicos para avaliar ressecabilidade pancreática.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "oncology-19",
+      "CourseId": "oncology",
+      "Title": "Oncologia geriátrica e avaliação funcional",
+      "Summary": "Avaliação funcional para decisões oncológicas em idosos.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "oncology-20",
+      "CourseId": "oncology",
+      "Title": "Detecção de recorrência e sobrevivência longa",
+      "Summary": "Acompanhamento de recorrência e sobrevivência prolongada.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "neurology-01",
+      "CourseId": "neurology",
+      "Title": "AVC isquêmico e janela de reperfusão",
+      "Summary": "Identificação do AVC e janela para reperfusão cerebral.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "neurology-02",
+      "CourseId": "neurology",
+      "Title": "Epilepsia focal: localizar a origem",
+      "Summary": "Como sinais focais ajudam a localizar crises epilépticas.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "neurology-03",
+      "CourseId": "neurology",
+      "Title": "Doença de Parkinson e sintomas não motores",
+      "Summary": "Sintomas motores e não motores da doença de Parkinson.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "neurology-04",
+      "CourseId": "neurology",
+      "Title": "Esclerose múltipla: atividade e progressão",
+      "Summary": "Avaliação de atividade inflamatória e progressão.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "neurology-05",
+      "CourseId": "neurology",
+      "Title": "Cefaleia súbita e hemorragia subaracnoide",
+      "Summary": "Reconhecimento de hemorragia subaracnoide em cefaleia súbita.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "neurology-06",
+      "CourseId": "neurology",
+      "Title": "Neuropatia periférica e causas sistêmicas",
+      "Summary": "Investigação sistêmica das neuropatias periféricas.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "neurology-07",
+      "CourseId": "neurology",
+      "Title": "Miastenia gravis e crise respiratória",
+      "Summary": "Sinais de crise miastênica e risco respiratório.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "neurology-08",
+      "CourseId": "neurology",
+      "Title": "Demência: distinguir Alzheimer de causas reversíveis",
+      "Summary": "Pistas clínicas para separar Alzheimer de causas reversíveis.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "neurology-09",
+      "CourseId": "neurology",
+      "Title": "Meningite em adultos: diagnóstico e tempo",
+      "Summary": "Exames e tempo de tratamento na meningite adulta.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "neurology-10",
+      "CourseId": "neurology",
+      "Title": "Ataxia e circuitos cerebelares",
+      "Summary": "Circuitos cerebelares ligados à ataxia.",
+      "VenueId": "vinewood-bowl"
+    },
+    {
+      "Id": "neurology-11",
+      "CourseId": "neurology",
+      "Title": "Doença do neurônio motor e suporte longitudinal",
+      "Summary": "Suporte contínuo na doença do neurônio motor.",
+      "VenueId": "sisyphus-theater"
+    },
+    {
+      "Id": "neurology-12",
+      "CourseId": "neurology",
+      "Title": "Neuroimagem de tumores e edema",
+      "Summary": "Avaliação por imagem de tumores e edema cerebral.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "neurology-13",
+      "CourseId": "neurology",
+      "Title": "Delirium no hospital e causas precipitantes",
+      "Summary": "Causas precipitantes e manejo do delirium hospitalar.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "neurology-14",
+      "CourseId": "neurology",
+      "Title": "Distonia e movimentos involuntários",
+      "Summary": "Avaliação clínica de distonias e movimentos involuntários.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "neurology-15",
+      "CourseId": "neurology",
+      "Title": "Trombose venosa cerebral",
+      "Summary": "Diagnóstico e conduta na trombose venosa cerebral.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "neurology-16",
+      "CourseId": "neurology",
+      "Title": "Radiculopatia cervical e mielopatia",
+      "Summary": "Sinais de radiculopatia cervical e compressão medular.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "neurology-17",
+      "CourseId": "neurology",
+      "Title": "Neurologia autonômica e hipotensão ortostática",
+      "Summary": "Hipotensão ortostática e função autonômica.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "neurology-18",
+      "CourseId": "neurology",
+      "Title": "Neuroinfecção oportunista e imunossupressão",
+      "Summary": "Abordagem de neuroinfecções em pacientes imunossuprimidos.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "neurology-19",
+      "CourseId": "neurology",
+      "Title": "Neurogenética e aconselhamento familiar",
+      "Summary": "Aconselhamento familiar em doenças neurogenéticas.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "neurology-20",
+      "CourseId": "neurology",
+      "Title": "Reabilitação cognitiva depois de lesão cerebral",
+      "Summary": "Estratégias cognitivas após lesão cerebral.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "pulmonology-01",
+      "CourseId": "pulmonology",
+      "Title": "Asma grave e fenotipagem clínica",
+      "Summary": "Fenótipos clínicos e opções para asma grave.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "pulmonology-02",
+      "CourseId": "pulmonology",
+      "Title": "DPOC e prevenção de exacerbações",
+      "Summary": "Como reduzir exacerbações em pacientes com DPOC.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "pulmonology-03",
+      "CourseId": "pulmonology",
+      "Title": "Pneumonia comunitária e escolha empírica",
+      "Summary": "Escolha inicial de antibióticos na pneumonia comunitária.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "pulmonology-04",
+      "CourseId": "pulmonology",
+      "Title": "Embolia pulmonar: estimar probabilidade pré-teste",
+      "Summary": "Estimativa clínica do risco de embolia pulmonar.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "pulmonology-05",
+      "CourseId": "pulmonology",
+      "Title": "Fibrose pulmonar idiopática",
+      "Summary": "Avaliação e cuidado da fibrose pulmonar idiopática.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "pulmonology-06",
+      "CourseId": "pulmonology",
+      "Title": "Apneia obstrutiva do sono e risco cardiovascular",
+      "Summary": "Apneia do sono e seus efeitos cardiovasculares.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "pulmonology-07",
+      "CourseId": "pulmonology",
+      "Title": "Tuberculose pulmonar e investigação de contatos",
+      "Summary": "Investigação de contatos na tuberculose pulmonar.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "pulmonology-08",
+      "CourseId": "pulmonology",
+      "Title": "Câncer de pulmão e avaliação funcional pré-operatória",
+      "Summary": "Avaliação respiratória antes de cirurgia pulmonar.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "pulmonology-09",
+      "CourseId": "pulmonology",
+      "Title": "Derrame pleural: quando puncionar",
+      "Summary": "Critérios para investigar e puncionar derrame pleural.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "pulmonology-10",
+      "CourseId": "pulmonology",
+      "Title": "Ventilação não invasiva na insuficiência respiratória",
+      "Summary": "Uso de ventilação não invasiva na insuficiência respiratória.",
+      "VenueId": "vinewood-bowl"
+    },
+    {
+      "Id": "pulmonology-11",
+      "CourseId": "pulmonology",
+      "Title": "Hipertensão pulmonar e investigação diagnóstica",
+      "Summary": "Etapas da investigação de hipertensão pulmonar.",
+      "VenueId": "sisyphus-theater"
+    },
+    {
+      "Id": "pulmonology-12",
+      "CourseId": "pulmonology",
+      "Title": "Bronquiectasias e depuração de secreções",
+      "Summary": "Técnicas para depuração de secreções nas bronquiectasias.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "pulmonology-13",
+      "CourseId": "pulmonology",
+      "Title": "Exposição ocupacional e doença intersticial",
+      "Summary": "Exposições ocupacionais ligadas à doença intersticial.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "pulmonology-14",
+      "CourseId": "pulmonology",
+      "Title": "Fibrose cística na vida adulta",
+      "Summary": "Desafios da fibrose cística na vida adulta.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "pulmonology-15",
+      "CourseId": "pulmonology",
+      "Title": "Síndrome do desconforto respiratório agudo",
+      "Summary": "Reconhecimento e suporte na síndrome respiratória aguda.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "pulmonology-16",
+      "CourseId": "pulmonology",
+      "Title": "Nódulo pulmonar incidental",
+      "Summary": "Investigação de nódulos pulmonares encontrados incidentalmente.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "pulmonology-17",
+      "CourseId": "pulmonology",
+      "Title": "Rinite alérgica e controle de asma",
+      "Summary": "Controle da rinite para melhorar o manejo da asma.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "pulmonology-18",
+      "CourseId": "pulmonology",
+      "Title": "Oxigenoterapia domiciliar e segurança",
+      "Summary": "Uso seguro de oxigenoterapia domiciliar.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "pulmonology-19",
+      "CourseId": "pulmonology",
+      "Title": "Sarcoidose pulmonar e acometimento multissistêmico",
+      "Summary": "Avaliação pulmonar e sistêmica da sarcoidose.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "pulmonology-20",
+      "CourseId": "pulmonology",
+      "Title": "Pneumonite por medicamentos",
+      "Summary": "Identificação de pneumonite associada a medicamentos.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "endocrinology-01",
+      "CourseId": "endocrinology",
+      "Title": "Diabetes tipo 1 e ajuste de insulina basal",
+      "Summary": "Ajuste de insulina basal no diabetes tipo 1.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "endocrinology-02",
+      "CourseId": "endocrinology",
+      "Title": "Diabetes tipo 2 e proteção cardiorrenal",
+      "Summary": "Proteção renal e cardiovascular no diabetes tipo 2.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "endocrinology-03",
+      "CourseId": "endocrinology",
+      "Title": "Cetoacidose diabética: reposição e monitoramento",
+      "Summary": "Reposição de fluidos e monitoramento da cetoacidose.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "endocrinology-04",
+      "CourseId": "endocrinology",
+      "Title": "Hipoglicemia recorrente e revisão terapêutica",
+      "Summary": "Revisão de causas e tratamentos para hipoglicemia recorrente.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "endocrinology-05",
+      "CourseId": "endocrinology",
+      "Title": "Nódulo tireoidiano e interpretação de ultrassom",
+      "Summary": "Critérios de ultrassom para avaliar nódulos tireoidianos.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "endocrinology-06",
+      "CourseId": "endocrinology",
+      "Title": "Hipertireoidismo e escolha do tratamento",
+      "Summary": "Escolha terapêutica para hipertireoidismo.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "endocrinology-07",
+      "CourseId": "endocrinology",
+      "Title": "Hipotireoidismo central e leitura de TSH",
+      "Summary": "Como interpretar TSH no hipotireoidismo central.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "endocrinology-08",
+      "CourseId": "endocrinology",
+      "Title": "Insuficiência adrenal e prevenção de crise",
+      "Summary": "Prevenção de crise na insuficiência adrenal.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "endocrinology-09",
+      "CourseId": "endocrinology",
+      "Title": "Síndrome de Cushing e rastreamento bioquímico",
+      "Summary": "Testes bioquímicos para investigar síndrome de Cushing.",
+      "VenueId": "gentry-manor"
+    },
+    {
+      "Id": "endocrinology-10",
+      "CourseId": "endocrinology",
+      "Title": "Hiperaldosteronismo primário e hipertensão",
+      "Summary": "Hiperaldosteronismo como causa de hipertensão.",
+      "VenueId": "vinewood-bowl"
+    },
+    {
+      "Id": "endocrinology-11",
+      "CourseId": "endocrinology",
+      "Title": "Osteoporose e decisão sobre terapia",
+      "Summary": "Critérios clínicos para decidir tratamento da osteoporose.",
+      "VenueId": "sisyphus-theater"
+    },
+    {
+      "Id": "endocrinology-12",
+      "CourseId": "endocrinology",
+      "Title": "Dislipidemia familiar e rastreio em cascata",
+      "Summary": "Rastreio familiar em dislipidemia hereditária.",
+      "VenueId": "mount-zonah"
+    },
+    {
+      "Id": "endocrinology-13",
+      "CourseId": "endocrinology",
+      "Title": "Síndrome dos ovários policísticos",
+      "Summary": "Avaliação hormonal e metabólica da síndrome dos ovários policísticos.",
+      "VenueId": "central-los-santos"
+    },
+    {
+      "Id": "endocrinology-14",
+      "CourseId": "endocrinology",
+      "Title": "Puberdade precoce e avaliação do eixo hormonal",
+      "Summary": "Investigação do eixo hormonal na puberdade precoce.",
+      "VenueId": "pillbox-hill"
+    },
+    {
+      "Id": "endocrinology-15",
+      "CourseId": "endocrinology",
+      "Title": "Baixa estatura e curva de crescimento",
+      "Summary": "Curvas de crescimento e investigação de baixa estatura.",
+      "VenueId": "sandy-shores"
+    },
+    {
+      "Id": "endocrinology-16",
+      "CourseId": "endocrinology",
+      "Title": "Acromegalia e seguimento após cirurgia",
+      "Summary": "Monitoramento após cirurgia para acromegalia.",
+      "VenueId": "st-fiacre"
+    },
+    {
+      "Id": "endocrinology-17",
+      "CourseId": "endocrinology",
+      "Title": "Prolactinoma e efeitos de massa",
+      "Summary": "Sinais de compressão e tratamento do prolactinoma.",
+      "VenueId": "ulsa-annexe"
+    },
+    {
+      "Id": "endocrinology-18",
+      "CourseId": "endocrinology",
+      "Title": "Hipercalcemia e avaliação do paratormônio",
+      "Summary": "Causas hormonais da hipercalcemia.",
+      "VenueId": "von-crastenburg"
+    },
+    {
+      "Id": "endocrinology-19",
+      "CourseId": "endocrinology",
+      "Title": "Obesidade e farmacoterapia baseada em risco",
+      "Summary": "Farmacoterapia da obesidade guiada pelo risco clínico.",
+      "VenueId": "banner-del-perro"
+    },
+    {
+      "Id": "endocrinology-20",
+      "CourseId": "endocrinology",
+      "Title": "Diabetes gestacional e acompanhamento pós-parto",
+      "Summary": "Cuidados pós-parto após diabetes gestacional.",
+      "VenueId": "gentry-manor"
+    }
+  ]
+}

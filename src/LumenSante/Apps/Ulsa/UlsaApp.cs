@@ -4,7 +4,7 @@ using LumenSante.Academics;
 
 namespace LumenSante.Apps.Ulsa
 {
-    internal enum Portal { Home, Catalog, Course, Profile, Notices, Campus, Hours, Menu, History }
+    internal enum Portal { Home, Catalog, Course, Profile, Notices, Campus, Hours, Menu, History, Events }
     internal enum UlsaTab { Summary, Schedule, Passives, Enrollment }
     internal enum EnrollmentAction { None, Pause, Resume, Withdraw, Restart }
 
@@ -23,7 +23,7 @@ namespace LumenSante.Apps.Ulsa
                     case Portal.Course: return Tab == UlsaTab.Schedule && !OnHold ? 2 : 1;
                     case Portal.Catalog: return 1;
                     case Portal.Hours: return 2;
-                    case Portal.Notices: return 3;
+                    case Portal.Events: return 3;
                     case Portal.Profile:
                     case Portal.History: return 4;
                     default: return 0;
@@ -43,6 +43,7 @@ namespace LumenSante.Apps.Ulsa
             Screen == other.Screen && Tab == other.Tab &&
             Active == other.Active && Course == other.Course && Error == other.Error &&
             Page == other.Page && EntryOpen == other.EntryOpen && NextEvent == other.NextEvent &&
+            EventOffer?.OccurrenceId == other.EventOffer?.OccurrenceId && EventOffer?.State == other.EventOffer?.State &&
             Counts.SequenceEqual(other.Counts) && Grades.SequenceEqual(other.Grades) && Assessments.SequenceEqual(other.Assessments) && Paused.SequenceEqual(other.Paused) && FailedCourses.SequenceEqual(other.FailedCourses) &&
             Dates.SequenceEqual(other.Dates);
 
@@ -71,10 +72,11 @@ namespace LumenSante.Apps.Ulsa
         internal int Notice { get; }
         internal int[] Enrollments { get; }
         internal bool Failed { get; }
+        internal UlsaEventOffer EventOffer { get; }
 
         internal UlsaView(IAcademicService service, string selected, string error, string courseId,
             UlsaTab tab = UlsaTab.Summary, EnrollmentAction pending = EnrollmentAction.None, int page = 0,
-            Portal screen = Portal.Course, string doctor = null, int notice = 0)
+            Portal screen = Portal.Course, string doctor = null, int notice = 0, IPhoneUlsaEvents events = null)
         {
             Screen = screen;
             Doctor = doctor;
@@ -94,9 +96,10 @@ namespace LumenSante.Apps.Ulsa
             Course = Course.Find(courseId);
             Now = service?.Now ?? default;
             NextEvent = service?.NextEvent(Now) ?? default;
-            Progress = Course == null ? 0 : service.Count(courseId);
             OnHold = Course != null && service.Paused(courseId);
             Failed = Course != null && service.NeedsRestart(courseId);
+            EventOffer = Active != null && !service.Paused(Active) ? events?.Offer(Now) : null;
+            Progress = Course == null ? 0 : service.Count(courseId);
             Dates = Course != null && !OnHold ? service.Remaining(Now) : Array.Empty<DateTime>();
             Tab = tab;
             Pending = pending;
@@ -130,6 +133,7 @@ namespace LumenSante.Apps.Ulsa
         public string Name => "ULSA";
         public IPhoneAppView View { get; private set; }
         private IAcademicService service;
+        private IPhoneUlsaEvents events;
         private string owner;
         private string selected;
         private string course;
@@ -146,6 +150,7 @@ namespace LumenSante.Apps.Ulsa
             Close();
             doctor = context.DoctorName;
             owner = context.DoctorId;
+            events = context.UlsaEvents;
             if (owner.Length > 0 && context.Academics?.DoctorId == owner) service = context.Academics;
             Show(Portal.Home);
         }
@@ -178,21 +183,25 @@ namespace LumenSante.Apps.Ulsa
         private void Refresh(string error = null)
         {
             var view = new UlsaView(service, selected, service == null ? "Secretaria indisponível" : error,
-                course, tab, pending, page, screen, doctor, notice);
+                course, tab, pending, page, screen, doctor, notice, events);
             minute = view.Now.Ticks / TimeSpan.TicksPerMinute;
             View = view;
         }
 
         public void Update(PhoneAppContext context)
         {
-            if (owner != context.DoctorId || service != context.Academics ||
+            if (owner != context.DoctorId || service != context.Academics || events != context.UlsaEvents ||
                 (service != null && service.DoctorId != owner)) { Close(); return; }
-            if ((course == null && screen != Portal.Home) || service == null || (tab != UlsaTab.Schedule && tab != UlsaTab.Summary)) return;
+            if (service == null || !(screen == Portal.Home || screen == Portal.Events ||
+                (screen == Portal.Course && (tab == UlsaTab.Schedule || tab == UlsaTab.Summary)))) return;
             var now = service.Now;
             if (minute == now.Ticks / TimeSpan.TicksPerMinute) return;
             minute = now.Ticks / TimeSpan.TicksPerMinute;
             var view = (UlsaView)View;
-            if (view.Now.Date != now.Date || Shift.Schedule.Any(s =>
+            var currentOffer = events?.Offer(now);
+            bool eventChanged = view.EventOffer?.OccurrenceId != currentOffer?.OccurrenceId ||
+                view.EventOffer?.State != currentOffer?.State;
+            if (view.Now.Date != now.Date || eventChanged || Shift.Schedule.Any(s =>
                 s.Open(view.Now) != s.Open(now) || (view.Now < s.Deadline(view.Now)) != (now < s.Deadline(now))))
                 Refresh();
         }
@@ -211,7 +220,7 @@ namespace LumenSante.Apps.Ulsa
                     case 0: Show(Portal.Home); break;
                     case 1: OpenCourse(); break;
                     case 2: OpenCourse(UlsaTab.Schedule); break;
-                    case 3: Show(Portal.Notices); break;
+                    case 3: Show(Portal.Events); break;
                     case 4: Show(Portal.Profile); break;
                 }
                 return true;
@@ -240,7 +249,8 @@ namespace LumenSante.Apps.Ulsa
             if (course == null) return false;
             if (y >= UlsaView.Tabs && y < UlsaView.Tabs + UlsaView.TabHeight)
             {
-                Navigate(course, (UlsaTab)(int)(x / 90));
+                int selectedTab = (int)(x / 120);
+                Navigate(course, selectedTab == 0 ? UlsaTab.Summary : selectedTab == 1 ? UlsaTab.Schedule : UlsaTab.Enrollment);
                 return true;
             }
             if (x < 18 || x > 342) return false;
@@ -308,6 +318,7 @@ namespace LumenSante.Apps.Ulsa
         {
             if (string.Equals(destination, "home", StringComparison.OrdinalIgnoreCase)) { Show(Portal.Home); return true; }
             if (string.Equals(destination, "schedule", StringComparison.OrdinalIgnoreCase)) { OpenCourse(UlsaTab.Schedule); return true; }
+            if (string.Equals(destination, "events", StringComparison.OrdinalIgnoreCase)) { Show(Portal.Events); return true; }
             if (string.Equals(destination, "notices", StringComparison.OrdinalIgnoreCase)) { Show(Portal.Notices); return true; }
             return false;
         }
@@ -402,10 +413,11 @@ namespace LumenSante.Apps.Ulsa
             return true;
         }
 
-        public void Back() => service = null;
+        public void Back() { service = null; events = null; }
         public void Close()
         {
             service = null;
+            events = null;
             doctor = owner = selected = course = null;
             notice = 0;
             View = null;

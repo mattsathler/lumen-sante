@@ -222,7 +222,7 @@ namespace LumenSante.Runtime
                     else if (spawnAttempts >= 15 && !spawnFailureNotified)
                     {
                         spawnFailureNotified = true;
-                        NotifyOnce(ownerId, VehicleName(record) + " reservado, mas não foi possível materializá-lo. Será possível tentar novamente pelo F6. " + reason);
+                        NotifyOnce(ownerId, VehicleName(record) + " reservado, mas não foi possível materializá-lo. Tente novamente em F6 > Gerenciar médicos. " + reason);
                         log("Initial vehicle spawn deferred after " + spawnAttempts + " attempts: " + reason);
                     }
                 }
@@ -233,7 +233,7 @@ namespace LumenSante.Runtime
             if (record.State == DoctorVehicleStates.Available && (record.EngineHealth <= 0 || record.BodyHealth <= 0))
             {
                 record.State = DoctorVehicleStates.Destroyed;
-                if (store.Save(record)) notify("O " + VehicleName(record) + " foi marcado como destruído. Recupere-o gratuitamente pelo F6.");
+                if (store.Save(record)) notify("O " + VehicleName(record) + " foi marcado como destruído. Recupere-o gratuitamente em F6 > Gerenciar médicos.");
                 else log("Lost snapshot could not be marked destroyed: " + store.Error);
             }
 
@@ -279,7 +279,7 @@ namespace LumenSante.Runtime
                         record.State = DoctorVehicleStates.Lost;
                         if (store.Save(record))
                         {
-                            NotifyOnce(ownerId, "O " + VehicleName(record) + " não pôde voltar ao último local. Use a recuperação no F6.");
+                            NotifyOnce(ownerId, "O " + VehicleName(record) + " não pôde voltar ao último local. Use F6 > Gerenciar médicos para tentar novamente.");
                             log("Unmaterialized vehicle marked lost after bounded retries: " + record.Id);
                         }
                     }
@@ -349,7 +349,7 @@ namespace LumenSante.Runtime
                 if (runtime.TryCapture(record, out var destroyedSnapshot)) record = destroyedSnapshot;
                 record.State = DoctorVehicleStates.Destroyed;
                 if (store.Save(record)) runtime.EnsureBlip(record, false, VehicleName(record) + " de " + SafeLabel(ownerName, ownerId));
-                notify("O " + VehicleName(record) + " está destruído. Use a recuperação gratuita no F6.");
+                notify("O " + VehicleName(record) + " está destruído. Use a recuperação gratuita em F6 > Gerenciar médicos.");
                 return false;
             }
 
@@ -412,7 +412,7 @@ namespace LumenSante.Runtime
                 log("Simulated loss persisted but owned entity cleanup is pending: " + deleteError);
             activeLabel = ownerName;
             runtime.EnsureBlip(record, false, VehicleName(record) + " de " + SafeLabel(ownerName, ownerId));
-            notify("Perda simulada com segurança. Abra o F6 e selecione a recuperação gratuita.");
+            notify("Perda simulada com segurança. Abra F6 > Gerenciar médicos e selecione a recuperação gratuita.");
             log("Simulated recoverable vehicle loss for doctor " + ownerId + ".");
             return true;
         }

@@ -29,7 +29,7 @@ namespace LumenSante.Interface
                 "A sala de estudos ganhou isolamento acústico. Agora você pode ignorar seus colegas com a mesma qualidade que já oferece a eles no Lifeinvader. Chamadas no viva-voz continuam sendo uma prova oral para a qual ninguém se inscreveu.")
         };
 
-        private enum Icon { Home, Cap, Calendar, Bell, Person, Form, Campus, Menu }
+        private enum Icon { Home, Cap, Calendar, Event, Person, Form, Campus, Menu }
 
         private static void DrawIcon(Graphics g, Icon icon, float x, float y, float size, Color color)
         {
@@ -57,12 +57,12 @@ namespace LumenSante.Interface
                         g.DrawLine(p, 17, 2, 17, 7);
                         g.DrawLine(p, 7, 15, 11, 15);
                         break;
-                    case Icon.Bell:
-                        g.DrawBezier(p, 3, 18, 7, 13, 2, 4, 12, 4);
-                        g.DrawBezier(p, 12, 4, 22, 4, 17, 13, 21, 18);
-                        g.DrawLine(p, 3, 18, 21, 18);
-                        g.DrawLine(p, 12, 2, 12, 4);
-                        g.DrawArc(p, 10, 18, 4, 4, 20, 140);
+                    case Icon.Event:
+                        g.DrawRectangle(p, 3, 5, 18, 16);
+                        g.DrawLine(p, 3, 10, 21, 10);
+                        g.DrawLine(p, 7, 2, 7, 7);
+                        g.DrawLine(p, 17, 2, 17, 7);
+                        g.DrawEllipse(p, 10, 13, 4, 4);
                         break;
                     case Icon.Person:
                         g.DrawEllipse(p, 8, 2, 8, 8);
@@ -224,6 +224,35 @@ namespace LumenSante.Interface
                     Label("‹  Anterior", 23, 536, 17, Blue);
                     Label("Próximo  ›", 247, 536, 17, Blue);
                 }
+                else if (screen == Portal.Events)
+                {
+                    Label("Eventos", 17, 141, 24, Navy);
+                    var offer = view.EventOffer;
+                    if (offer == null)
+                    {
+                        Box(14, 174, 332, 184, White, 14);
+                        Label(view.Active == null ? "Matrícula necessária" : "Sem evento disponível", 28, 207, 20, Navy);
+                        Body(view.Active == null ? "Matricule-se em uma especialização para receber o evento semanal da ULSA." :
+                            "Retome a matrícula ativa para consultar os eventos do curso.", 28, 237, 298, 92, 16, Muted);
+                    }
+                    else
+                    {
+                        Box(14, 174, 332, 420, White, 14);
+                        Label("PRÓXIMO EVENTO", 28, 201, 13, Blue);
+                        Label(offer.CourseTitle, 28, 225, 15, Muted);
+                        Body(offer.Title, 28, 242, 302, 66, 19, Navy, true);
+                        string date = offer.StartsAt.Date == view.Now.Date ? "Hoje" : offer.StartsAt.ToString("ddd, dd/MM", Pt);
+                        Label(date + "  •  " + offer.StartsAt.ToString("HH'h'", Pt), 28, 321, 17, Blue);
+                        Body(offer.Venue + " · " + offer.Region, 28, 346, 302, 40, 15, Navy, true);
+                        Body(offer.Summary, 28, 394, 302, 78, 15, Muted);
+                        Box(28, 481, 304, 1, Paper);
+                        Label(offer.DurationHours + "h de atividade", 28, 505, 16, Muted);
+                        Label(offer.Price == 0 ? "Gratuito" : "$" + offer.Price, 278, 505, 17,
+                            offer.Price == 0 ? Color.FromArgb(13, 109, 84) : Navy);
+                        Label("Marcador ativo no mapa e no minimapa", 28, 537, 14, Blue);
+                        Body("Compareça ao local no horário indicado.", 28, 557, 302, 28, 14, Muted);
+                    }
+                }
                 else if (screen == Portal.Profile)
                 {
                     Label("Perfil acadêmico", 17, 135, 23, Navy);
@@ -293,9 +322,9 @@ namespace LumenSante.Interface
         internal static void DrawNavigation(Graphics g, UlsaView view, bool drawIndicator)
         {
             FillBand(g, UlsaView.NavTop, 700);
-            Icon[] nav = { Icon.Home, Icon.Cap, Icon.Calendar, Icon.Bell, Icon.Person };
+            Icon[] nav = { Icon.Home, Icon.Cap, Icon.Calendar, Icon.Event, Icon.Person };
             bool active = view.Active != null;
-            string[] titles = { "Início", active ? "Curso" : "Cursos", active ? "Agenda" : "Horários", "Avisos", "Perfil" };
+            string[] titles = { "Início", active ? "Curso" : "Cursos", active ? "Agenda" : "Horários", "Eventos", "Perfil" };
             using (var font = new Font("Segoe UI Semibold", 14, GraphicsUnit.Pixel))
             using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             for (int i = 0; i < nav.Length; i++)

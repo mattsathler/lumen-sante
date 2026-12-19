@@ -38,6 +38,8 @@ namespace LumenSante.Interface
         private string appError;
         private Academics.IAcademicService academics;
         private PhoneAcademics appAcademics;
+        private IPhoneUlsaEvents ulsaEventSource;
+        private PhoneUlsaEvents appUlsaEvents;
         private string doctorId;
         private string observedDoctorId;
         private string doctorName;
@@ -63,7 +65,8 @@ namespace LumenSante.Interface
         internal void Interrupt() => Close();
 
         internal void Update(bool available, string activeDoctorId, string activeDoctor, DateTime? activeCreatedUtc,
-            Func<PhoneWalletSnapshot> activeWalletReader, Academics.IAcademicService academicService)
+            Func<PhoneWalletSnapshot> activeWalletReader, Academics.IAcademicService academicService,
+            IPhoneUlsaEvents eventService)
         {
             // Called from the first plugin tick, including startup before a doctor is active.
             if (activeApp == null && page == PhonePage.Home)
@@ -124,6 +127,7 @@ namespace LumenSante.Interface
             }
 
             academics = academicService;
+            ulsaEventSource = eventService;
             doctorName = activeDoctor ?? string.Empty;
             createdUtc = activeCreatedUtc;
             if (page == PhonePage.App && activeApp != null)
@@ -325,7 +329,8 @@ namespace LumenSante.Interface
             if (appId != MazeBankApp.AppId)
             {
                 if (appAcademics == null && academics != null) appAcademics = new PhoneAcademics(academics);
-                return new PhoneAppContext(doctorId, doctorName, null, createdUtc, appAcademics, notifications);
+                if (appUlsaEvents == null && ulsaEventSource != null) appUlsaEvents = new PhoneUlsaEvents(ulsaEventSource);
+                return new PhoneAppContext(doctorId, doctorName, null, createdUtc, appAcademics, notifications, appUlsaEvents);
             }
             PhoneWalletSnapshot wallet = null;
             try { wallet = walletReader == null ? null : walletReader(); }
@@ -390,6 +395,8 @@ namespace LumenSante.Interface
         {
             appAcademics?.Revoke();
             appAcademics = null;
+            appUlsaEvents?.Revoke();
+            appUlsaEvents = null;
             renderer.ResetAppTransition();
             if (activeApp == null) return;
             try { activeApp.Close(); }
@@ -408,7 +415,11 @@ namespace LumenSante.Interface
         private void Navigate(PhonePage target)
         {
             if (page == target) return;
-            if (target == PhonePage.Home) appAcademics?.Revoke();
+            if (target == PhonePage.Home)
+            {
+                appAcademics?.Revoke();
+                appUlsaEvents?.Revoke();
+            }
             previousPage = page;
             page = target;
             pageAnimating = true;

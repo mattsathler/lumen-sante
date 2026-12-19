@@ -9,18 +9,24 @@ using LumenSante.Apps;
 
 namespace LumenSante.Runtime
 {
-    internal sealed class UniversityRuntime : IDisposable
+    internal sealed class UniversityRuntime : IDisposable, IPhoneUlsaEvents
     {
         private static readonly Vector3 Entrance = new Vector3(-1635f, 181f, 61f);
         private const float EntranceHeading = 105f;
         private readonly StoryBlipVisibility blips;
         private readonly Action<string> log;
         private readonly PhoneNotificationService notifications;
+        private readonly Func<string, string, int, string, bool> debitEvent;
+        private readonly Func<string, string, int, string, bool> refundEvent;
         private Blip marker;
+        private Blip eventMarker;
+        private string mappedOccurrence;
         private University student;
         private DateTime lastCheck;
+        private DateTime lastEventRecovery;
         private string lastCourse;
         private Shift lesson;
+        private UlsaEventOffer activeEvent;
         private DateTime entered;
         private string course;
         private int started;
@@ -34,11 +40,14 @@ namespace LumenSante.Runtime
         private const int FadeMs = 300;
         private const int TimelapseMs = 6000;
 
-        internal UniversityRuntime(StoryBlipVisibility blips, Action<string> log, PhoneNotificationService notifications)
+        internal UniversityRuntime(StoryBlipVisibility blips, Action<string> log, PhoneNotificationService notifications,
+            Func<string, string, int, string, bool> debitEvent, Func<string, string, int, string, bool> refundEvent)
         {
             this.blips = blips;
             this.log = log;
             this.notifications = notifications;
+            this.debitEvent = debitEvent;
+            this.refundEvent = refundEvent;
         }
 
         internal static DateTime Now()
@@ -47,7 +56,16 @@ namespace LumenSante.Runtime
             return new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
         }
 
-        internal bool Busy => lesson != null || rendering || frozen != null || camera != 0;
+        internal bool Busy => lesson != null || activeEvent != null || rendering || frozen != null || camera != 0;
+
+        public UlsaEventOffer Offer(DateTime now) => student?.EventOffer(now);
+
+        internal void PrepareDoctorChange(string nextDoctorId)
+        {
+            if (student?.DoctorId == nextDoctorId) return;
+            Cancel();
+            RemoveEventMarker();
+        }
 
         internal void Update(University current, bool available)
         {
@@ -58,12 +76,28 @@ namespace LumenSante.Runtime
                     Cancel();
                     student = current;
                     lastCheck = default;
+                    lastEventRecovery = default;
                 }
                 if (current == null || current.DoctorId == null)
                 {
                     Cancel();
                     RemoveMarker();
+                    RemoveEventMarker();
                     return;
+                }
+                var recoveryNow = Now();
+                if (recoveryNow.Ticks / TimeSpan.TicksPerMinute != lastEventRecovery.Ticks / TimeSpan.TicksPerMinute)
+                {
+                    lastEventRecovery = recoveryNow;
+                    current.RecoverEventTransactions(debitEvent, refundEvent, activeEvent?.OccurrenceId);
+                }
+                var now = Now();
+                if (activeEvent == null)
+                {
+                    var mapOffer = current.EventOffer(now);
+                    if (mapOffer == null || current.Active != mapOffer.CourseId ||
+                        now < mapOffer.MapVisibleAt) RemoveEventMarker();
+                    else if (!EnsureEventMarker(mapOffer)) RemoveEventMarker();
                 }
                 if (!available || Game.IsPaused || Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE))
                 {
@@ -71,10 +105,9 @@ namespace LumenSante.Runtime
                     return;
                 }
                 var player = Game.Player.Character;
-                var now = Now();
                 if (Busy)
                 {
-                    if (lesson == null || player.Handle != frozen?.Handle || player.IsDead ||
+                    if ((lesson == null && activeEvent == null) || player.Handle != frozen?.Handle || player.IsDead ||
                         student.Active != course || now.Date != entered.Date || player.Position.DistanceTo(origin) > 2f ||
                         (camera != 0 && !Function.Call<bool>(Hash.DOES_CAM_EXIST, camera)) ||
                         Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, (int)Control.FrontendPauseAlternate) ||
@@ -107,6 +140,30 @@ namespace LumenSante.Runtime
                             PhoneNotificationPriority.High, "notices"));
                 }
 
+                var offer = current.EventOffer(now);
+                if (offer != null && player.IsOnFoot && player.Position.DistanceTo(new Vector3((float)offer.X, (float)offer.Y, (float)offer.Z)) <= 3.5f)
+                {
+                    if (!offer.IsAvailable(now))
+                    {
+                        Screen.ShowHelpTextThisFrame("Próximo evento: " + offer.StartsAt.ToString("dd/MM HH'h'", System.Globalization.CultureInfo.InvariantCulture) + ". Consulte os detalhes no app ULSA.");
+                        return;
+                    }
+                    string payment = offer.Price == 0 ? "gratuito" : "$" + offer.Price;
+                    Screen.ShowHelpTextThisFrame("Pressione ~INPUT_CONTEXT~ para participar de " + offer.Title + " · " + payment + ". Interrupção reembolsa.");
+                    if (Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, (int)Control.Context) &&
+                        !player.IsPositionFrozen && Function.Call<bool>(Hash.IS_GAMEPLAY_CAM_RENDERING))
+                    {
+                        if (!current.BeginEvent(offer, now, debitEvent, refundEvent))
+                        {
+                            Notify(offer.Price > 0 ? "Não foi possível iniciar. Confira o saldo Maze Bank e tente novamente durante a janela." :
+                                "Não foi possível registrar sua participação.");
+                            return;
+                        }
+                        BeginEvent(player, offer, now);
+                    }
+                    return;
+                }
+
                 if (player.Position.DistanceTo(Entrance) > 3f || !player.IsOnFoot) return;
                 if (current.Attended(now))
                 {
@@ -135,6 +192,7 @@ namespace LumenSante.Runtime
         private void Begin(Ped player, Shift shift, DateTime now)
         {
             lesson = shift;
+            activeEvent = null;
             entered = now;
             course = student.Active;
             Enter(Phase.LeavingDoor);
@@ -142,6 +200,20 @@ namespace LumenSante.Runtime
             frozen = player;
             frozen.IsPositionFrozen = true;
             log($"ULSA horizon transition started at {now:yyyy-MM-dd HH:mm}, target {shift.End}h.");
+        }
+
+        private void BeginEvent(Ped player, UlsaEventOffer offer, DateTime now)
+        {
+            lesson = null;
+            activeEvent = offer;
+            entered = now;
+            course = offer.CourseId;
+            Enter(Phase.LeavingDoor);
+            origin = player.Position;
+            frozen = player;
+            frozen.IsPositionFrozen = true;
+            RemoveEventMarker();
+            log($"ULSA event transition started: {offer.EventId}, {now:yyyy-MM-dd HH:mm}, {offer.DurationHours}h, price {offer.Price}.");
         }
 
         private void Enter(Phase next)
@@ -155,9 +227,19 @@ namespace LumenSante.Runtime
             camera = Function.Call<int>(Hash.CREATE_CAM, "DEFAULT_SCRIPTED_CAMERA", false);
             if (camera == 0 || !Function.Call<bool>(Hash.DOES_CAM_EXIST, camera))
                 throw new InvalidOperationException("ULSA camera unavailable.");
-            // Fixed view from above Richman towards downtown Los Santos.
-            Function.Call(Hash.SET_CAM_COORD, camera, Entrance.X, Entrance.Y, Entrance.Z + 49f);
-            Function.Call(Hash.POINT_CAM_AT_COORD, camera, -220f, -805f, 166f);
+            // Classes use the Richman view; events frame the actual venue from above.
+            var focus = activeEvent == null ? Entrance :
+                new Vector3((float)activeEvent.X, (float)activeEvent.Y, (float)activeEvent.Z);
+            if (activeEvent == null)
+            {
+                Function.Call(Hash.SET_CAM_COORD, camera, focus.X, focus.Y, focus.Z + 49f);
+                Function.Call(Hash.POINT_CAM_AT_COORD, camera, -220f, -805f, 166f);
+            }
+            else
+            {
+                Function.Call(Hash.SET_CAM_COORD, camera, focus.X - 35f, focus.Y - 52f, focus.Z + 58f);
+                Function.Call(Hash.POINT_CAM_AT_COORD, camera, focus.X, focus.Y, focus.Z);
+            }
             Function.Call(Hash.SET_CAM_FOV, camera, 43f);
             Function.Call(Hash.SET_CAM_ACTIVE, camera, true);
             rendering = true;
@@ -179,7 +261,7 @@ namespace LumenSante.Runtime
             Function.Call(Hash.ENABLE_CONTROL_ACTION, 0, (int)Control.FrontendPauseAlternate, true);
             Function.Call(Hash.HIDE_HUD_AND_RADAR_THIS_FRAME);
             int elapsed = unchecked(Game.GameTime - started);
-            var target = entered.Date.AddHours(lesson.End);
+            var target = activeEvent == null ? entered.Date.AddHours(lesson.End) : entered.AddHours(activeEvent.DurationHours);
             if (elapsed < 0 || elapsed > TimelapseMs + 1500 || now < entered || now >= target.AddMinutes(1))
             { Cancel(); return; }
             float fade = System.Math.Min(1f, elapsed / (float)FadeMs);
@@ -227,10 +309,23 @@ namespace LumenSante.Runtime
                     break;
             }
             var completed = lesson;
-            string sessionTitle = student.SessionTitle(entered);
+            var completedEvent = activeEvent;
+            string sessionTitle = completedEvent == null ? student.SessionTitle(entered) : completedEvent.Title;
             lesson = null;
+            activeEvent = null;
             Release();
             if (Busy) return;
+            if (completedEvent != null)
+            {
+                bool eventSaved = student.CompleteEvent(completedEvent.OccurrenceId, now);
+                bool refunded = !eventSaved && student.InterruptEvent(completedEvent.OccurrenceId, refundEvent);
+                RemoveEventMarker();
+                log($"ULSA event transition finished, rating saved={eventSaved}, refund settled={refunded}.");
+                Notify(eventSaved ? "Evento concluído. Rating do curso aumentado." :
+                    refunded ? "Não foi possível registrar o evento. O valor foi reembolsado." :
+                    "Não foi possível registrar o evento. O reembolso será conciliado automaticamente.");
+                return;
+            }
             bool saved = student.Finish(course, completed, entered, now);
             log("ULSA transition finished, attendance saved=" + saved);
             Notify(!saved ? "Não foi possível salvar o registro acadêmico." : student.NeedsRestart(course) ?
@@ -263,6 +358,55 @@ namespace LumenSante.Runtime
             }
         }
 
+        internal bool ShiftTestDay(int days)
+        {
+            if ((days != -1 && days != 1) || Busy)
+            {
+                if (Busy) Notify("Feche a atividade ULSA antes de ajustar o relógio de teste.");
+                return false;
+            }
+            DateTime before = Now();
+            return ApplyTestClock(before, before.AddDays(days), "shift-day");
+        }
+
+        internal bool SetTestTime(int hour, int minute)
+        {
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59)
+            {
+                Notify("Escolha uma hora entre 00:00 e 23:59.");
+                return false;
+            }
+            if (Busy)
+            {
+                Notify("Feche a atividade ULSA antes de ajustar o relógio de teste.");
+                return false;
+            }
+            DateTime before = Now();
+            var target = new DateTime(before.Year, before.Month, before.Day, hour, minute, before.Second);
+            return ApplyTestClock(before, target, "set-time");
+        }
+
+        private bool ApplyTestClock(DateTime before, DateTime target, string operation)
+        {
+            try
+            {
+                GameClock.Now = GameClockDateTime.FromSystemDateTime(target);
+                DateTime actual = Now();
+                if (actual.Date != target.Date || actual.Hour != target.Hour || actual.Minute != target.Minute)
+                    throw new InvalidOperationException("Game clock did not reach the requested date and time.");
+                log("ULSA test clock " + operation + " from " + before.ToString("yyyy-MM-dd HH:mm:ss") + " to " +
+                    actual.ToString("yyyy-MM-dd HH:mm:ss") + ".");
+                Notify("Relógio de teste: " + actual.ToString("ddd, dd/MM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + ".");
+                return true;
+            }
+            catch (Exception error)
+            {
+                log("ULSA test clock adjustment failed: " + error);
+                Notify("Não foi possível ajustar o relógio de teste.");
+                return false;
+            }
+        }
+
         internal void ShowLocation()
         {
             var player = Game.Player.Character;
@@ -282,9 +426,18 @@ namespace LumenSante.Runtime
         internal void Cancel()
         {
             if (!Busy) return;
+            var interruptedEvent = activeEvent;
             lesson = null;
+            activeEvent = null;
             Release();
             log($"ULSA interrupted during {phase} after {unchecked(Game.GameTime - started)} ms without credit.");
+            if (interruptedEvent != null)
+            {
+                bool refunded = student?.InterruptEvent(interruptedEvent.OccurrenceId, refundEvent) == true;
+                RemoveEventMarker();
+                log("ULSA event interrupted, refund settled=" + refunded + ".");
+                if (!refunded) Notify("Evento interrompido. O reembolso será conciliado automaticamente.");
+            }
         }
 
         private void StopCamera()
@@ -325,12 +478,58 @@ namespace LumenSante.Runtime
             marker = null;
         }
 
+        private bool EnsureEventMarker(UlsaEventOffer offer)
+        {
+            if (offer == null) return false;
+            if (eventMarker != null && eventMarker.Exists() && mappedOccurrence == offer.OccurrenceId) return true;
+            RemoveEventBlip();
+            mappedOccurrence = offer.OccurrenceId;
+            try
+            {
+                eventMarker = World.CreateBlip(new Vector3((float)offer.X, (float)offer.Y, (float)offer.Z));
+                if (eventMarker == null || !eventMarker.Exists()) throw new InvalidOperationException("Event map marker could not be created.");
+                blips.Register(eventMarker);
+                eventMarker.Sprite = BlipSprite.HealthHeart;
+                eventMarker.Color = BlipColor.Yellow;
+                eventMarker.DisplayType = BlipDisplayType.BothMapSelectable;
+                eventMarker.Name = "ULSA · " + offer.Title;
+                eventMarker.IsShortRange = false;
+                return true;
+            }
+            catch (Exception error)
+            {
+                log("ULSA event blip failed: " + error.Message);
+                RemoveEventMarker();
+                return false;
+            }
+        }
+
+        private void RemoveEventMarker()
+        {
+            RemoveEventBlip();
+            mappedOccurrence = null;
+        }
+
+        private void RemoveEventBlip()
+        {
+            if (eventMarker == null) return;
+            var previous = eventMarker;
+            eventMarker = null;
+            try
+            {
+                blips.Unregister(previous);
+                if (previous.Exists()) previous.Delete();
+            }
+            catch (Exception error) { log("ULSA event blip cleanup failed: " + error.Message); }
+        }
+
         private static void Notify(string message) => Notification.PostTicker("ULSA: " + message, false, false);
 
         public void Dispose()
         {
             Cancel();
             Attempt(RemoveMarker);
+            Attempt(RemoveEventMarker);
             student?.Invalidate();
         }
     }

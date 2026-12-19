@@ -58,6 +58,19 @@ namespace LumenSante.Apps
         internal void Revoke() => source = null;
     }
 
+    internal interface IPhoneUlsaEvents
+    {
+        Academics.UlsaEventOffer Offer(DateTime now);
+    }
+
+    internal sealed class PhoneUlsaEvents : IPhoneUlsaEvents
+    {
+        private IPhoneUlsaEvents source;
+        internal PhoneUlsaEvents(IPhoneUlsaEvents source) => this.source = source;
+        public Academics.UlsaEventOffer Offer(DateTime now) => source?.Offer(now);
+        internal void Revoke() => source = null;
+    }
+
     internal sealed class PhoneAppContext
     {
         internal string DoctorId { get; }
@@ -66,12 +79,15 @@ namespace LumenSante.Apps
         internal PhoneWalletSnapshot Wallet { get; }
 
         internal Academics.IAcademicService Academics { get; }
+        internal IPhoneUlsaEvents UlsaEvents { get; }
         internal IPhoneNotificationPublisher Notifications { get; }
 
         internal PhoneAppContext(string doctorId, string doctorName, PhoneWalletSnapshot wallet, DateTime? createdUtc = null,
-            Academics.IAcademicService academics = null, IPhoneNotificationPublisher notifications = null)
+            Academics.IAcademicService academics = null, IPhoneNotificationPublisher notifications = null,
+            IPhoneUlsaEvents ulsaEvents = null)
         {
             Academics = academics;
+            UlsaEvents = ulsaEvents;
             Notifications = notifications;
             CreatedUtc = createdUtc;
             DoctorId = doctorId ?? string.Empty;

@@ -94,12 +94,12 @@ namespace LumenSante.Interface
                     }
                     Text((100 * done / course.Duration) + "%", 301, 141, 18, Color.White, true);
                     Box(0, UlsaView.Tabs, 360, UlsaView.TabHeight, Color.White, 0);
-                    string[] labels = { "Resumo", "Agenda", "Habilidades", "Matrícula" };
+                    string[] labels = { "Resumo", "Agenda", "Matrícula" };
                     for (int i = 0; i < labels.Length; i++)
                     {
-                        bool current = i == (int)view.Tab;
-                        Text(labels[i], i * 90 + 45, UlsaView.Tabs + 23, 14, current ? Ink : Gray, true);
-                        if (current) Box(i * 90 + 12, UlsaView.Tabs + UlsaView.TabHeight - 4, 66, 4, Gold, 0);
+                        bool current = i == 0 ? view.Tab == UlsaTab.Summary : i == 1 ? view.Tab == UlsaTab.Schedule : view.Tab == UlsaTab.Enrollment;
+                        Text(labels[i], i * 120 + 60, UlsaView.Tabs + 23, 14, current ? Ink : Gray, true);
+                        if (current) Box(i * 120 + 12, UlsaView.Tabs + UlsaView.TabHeight - 4, 96, 4, Gold, 0);
                     }
                 }
                 else
