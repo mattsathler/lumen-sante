@@ -6,3 +6,4 @@
 - [Legacy Version](legacy-version.md): encerrada por aceite do usuário em 13/12/2026; paridade validada nas instalações locais Legacy `1.0.3889.0` e Enhanced `1.0.1158.16` com SHVDNE 1.1.0.6+.
 - [Milestone 4 — player-cellphone](player-cellphone.md): encerrada por aceite do usuário em 15/12/2026, com telefone próprio, app Maze Bank e validação ingame confirmada.
 - [Phone Notifications](phone-notifications.md) e [Time Adjustments](time-adjustments.md) foram encerradas por solicitação do usuário em 18/12/2026. Os respectivos checklists preservam os cenários ingame sem confirmação.
+- [Ride4U](ride4u.md): encerrada por solicitação do usuário em 19/12/2026; build e 466 verificações locais passaram. O checklist ingame preserva os cenários ainda sem confirmação.

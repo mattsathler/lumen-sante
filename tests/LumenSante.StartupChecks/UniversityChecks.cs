@@ -47,11 +47,14 @@ internal static partial class Program
         access.Revoke();
         Assert(access.DoctorId == null && !access.Enroll("oncology"), "ULSA rejects a retained phone session");
         var app = new PhoneAppRegistry().Create("ulsa");
+        var enrollmentInbox = new PhoneNotificationService(Clock);
+        enrollmentInbox.BeginSession(student.DoctorId);
         PhoneAppContext Context(University service) =>
-            new PhoneAppContext(service?.DoctorId ?? a.Id, "Fixture", null, null, service);
+            new PhoneAppContext(service?.DoctorId ?? a.Id, "Fixture", null, null, service, enrollmentInbox);
         var courses = new PhoneAppInput(45, 280, 0);
         var row = new PhoneAppInput(80, 240, 0);
         var confirm = new PhoneAppInput(80, 530, 0);
+        var accept = new PhoneAppInput(250, PhoneModal.ButtonTop + 15, 0);
         app.Open(Context(null));
         Assert(((UlsaView)app.View).Error != null && !app.HandleInput(row), "ULSA handles missing service");
         app.Open(Context(student));
@@ -64,9 +67,13 @@ internal static partial class Program
         app.Close();
         app.Open(Context(student));
         app.Update(Context(student));
-        Assert(app.HandleInput(courses) && app.HandleInput(row) && app.HandleInput(confirm) && student.Active == "cardiology" &&
+        Assert(app.HandleInput(courses) && app.HandleInput(row) && app.HandleInput(confirm) && student.Active == null &&
+            app.HandleInput(accept) && student.Active == "cardiology" &&
             !student.Enroll("oncology") && !app.HandleInput(confirm) && Course.Catalog.All(c => SavedRating(path, c.Id) == 3),
             "ULSA confirms one enrollment with rating B across all five courses");
+        Assert(enrollmentInbox.ActiveCount == 0 && app.Dialogs.Current.Title == "Matrícula confirmada" &&
+            app.HandleInput(accept) && ((UlsaView)app.View).Course.Id == "cardiology",
+            "ULSA enrollment opens a result modal without duplicate pushes");
         Assert(app is IPhoneAppDestination destination && destination.TryOpenDestination("schedule") &&
             ((UlsaView)app.View).Tab == UlsaTab.Schedule && destination.TryOpenDestination("notices") &&
             ((UlsaView)app.View).Screen == Portal.Notices,
@@ -378,7 +385,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(folder, "lsu", blocked.DoctorId + ".json"), "external");
         app = new UlsaApp();
         app.Open(Context(blocked));
-        Assert(app.HandleInput(courses) && app.HandleInput(row) && app.HandleInput(confirm) && ((UlsaView)app.View).Error != null &&
+        Assert(app.HandleInput(courses) && app.HandleInput(row) && app.HandleInput(confirm) && app.HandleInput(accept) && app.Dialogs.Current.Title == "Falha na matrícula" &&
             blocked.Active == null, "ULSA UI rejects failed enrollment");
         app.Dispose();
     }

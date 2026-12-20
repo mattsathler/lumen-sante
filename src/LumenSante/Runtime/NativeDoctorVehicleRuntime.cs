@@ -8,6 +8,7 @@ using GTA.Native;
 using LumenSante;
 using LumenSante.Characters;
 using LumenSante.Persistence;
+using LumenSante.Apps.Ride4u;
 
 namespace LumenSante.Runtime
 {
@@ -49,6 +50,16 @@ namespace LumenSante.Runtime
 
         internal bool DecoratorReady => EnsureDecorator();
         public bool OwnershipReady => EnsureDecorator();
+
+        public bool IsAvailableModel(string modelName)
+        {
+            try
+            {
+                var model = new Model(Function.Call<int>(Hash.GET_HASH_KEY, modelName));
+                return model.IsInCdImage && model.IsValid && model.IsVehicle;
+            }
+            catch { return false; }
+        }
 
         public string VehicleDisplayName(string modelName)
         {
@@ -157,10 +168,12 @@ namespace LumenSante.Runtime
                 TraceStage("entity scan returned");
                 foreach (var candidate in candidates)
                 {
-                    if (candidate == null || !candidate.Exists() || !HasOwnership(candidate, record.OwnershipToken)) continue;
-                    vehicle = candidate;
-                    entityHandles[record.OwnershipToken] = candidate;
-                    break;
+                    // The scan throttle is shared by the fleet, so index every owned vehicle.
+                    if (candidate == null || !candidate.Exists() ||
+                        !Function.Call<bool>(Hash.DECOR_EXIST_ON, candidate.Handle, OwnershipDecorator)) continue;
+                    int token = Function.Call<int>(Hash.DECOR_GET_INT, candidate.Handle, OwnershipDecorator);
+                    entityHandles[token] = candidate;
+                    if (token == record.OwnershipToken) vehicle = candidate;
                 }
                 latestEntityScanComplete = true;
             }
@@ -213,13 +226,12 @@ namespace LumenSante.Runtime
                 }
                 result.EngineHealth = vehicle.EngineHealth;
                 result.BodyHealth = vehicle.BodyHealth;
-                result.TankHealth = vehicle.PetrolTankHealth;
                 if (!result.Valid())
                 {
                     log("Vehicle snapshot rejected: state=" + result.State + ", plateStyle=" + result.PlateStyle +
                         ", tint=" + result.WindowTint + ", wheelType=" + result.WheelType +
                         ", livery=" + result.Livery + ", engine=" + result.EngineHealth +
-                        ", body=" + result.BodyHealth + ", tank=" + result.TankHealth + ".");
+                        ", body=" + result.BodyHealth + ".");
                     return false;
                 }
                 snapshot = result;
@@ -277,7 +289,7 @@ namespace LumenSante.Runtime
 
         public bool IsNear(CharacterLocation point, CharacterLocation reference, float distance) => point != null && reference != null && Distance(point, reference) <= distance;
 
-        public bool TrySpawn(DoctorVehicleRecord record, CharacterLocation location, bool repair, out DoctorVehicleRecord snapshot, out string error)
+        public bool TrySpawn(DoctorVehicleRecord record, CharacterLocation location, bool repair, out DoctorVehicleRecord snapshot, out string error, int modelTimeoutMs = 0)
         {
             snapshot = null;
             if (!EnsureDecorator()) { error = "Registro de propriedade de veículo indisponível."; return false; }
@@ -287,7 +299,7 @@ namespace LumenSante.Runtime
             float heading = location.Heading;
             var model = new Model(Function.Call<int>(Hash.GET_HASH_KEY, record.Model));
             if (!model.IsInCdImage || !model.IsValid || !model.IsVehicle) { error = "Modelo " + record.Model + " indisponível."; return false; }
-            if (!model.Request(0) || !model.IsLoaded) { error = "Modelo do veículo aguardando carregamento."; return false; }
+            if (!model.Request(modelTimeoutMs) || !model.IsLoaded) { error = "Modelo do veículo aguardando carregamento."; return false; }
             Function.Call(Hash.REQUEST_COLLISION_AT_COORD, candidate.X, candidate.Y, candidate.Z);
             TraceStage("vehicle creation begin");
             var vehicle = World.CreateVehicle(model, candidate, heading);
@@ -564,6 +576,117 @@ namespace LumenSante.Runtime
             catch (Exception failure) { error = failure.Message; log("Owned vehicle deletion failed: " + failure); return false; }
         }
 
+        public bool TryGetModificationOptions(DoctorVehicleRecord record, out Ride4uModOption[] options, out string error)
+        {
+            options = Array.Empty<Ride4uModOption>();
+            error = null;
+            if (!TryGetHandle(record.OwnershipToken, out var vehicle) || vehicle.Model.Hash != Function.Call<int>(Hash.GET_HASH_KEY, record.Model))
+            { error = "O veículo precisa estar materializado para listar as modificações deste modelo."; return false; }
+            try
+            {
+                vehicle.Mods.InstallModKit();
+                var result = new List<Ride4uModOption>();
+                foreach (VehicleModType type in Enum.GetValues(typeof(VehicleModType)))
+                {
+                    int slot = (int)type;
+                    if (slot < 0 || slot >= record.ModIndices.Length) continue;
+                    VehicleMod mod = vehicle.Mods[type];
+                    if (mod == null || mod.Count <= 0) continue;
+                    result.Add(new Ride4uModOption
+                    {
+                        Type = slot, Current = mod.Index, Count = mod.Count,
+                        Label = type.ToString(), CurrentName = mod.LocalizedName, Toggle = false,
+                        Values = Enumerable.Range(-1, mod.Count + 1).ToArray()
+                    });
+                }
+                int toggleSlot = 0;
+                foreach (VehicleToggleModType toggle in Enum.GetValues(typeof(VehicleToggleModType)))
+                {
+                    result.Add(new Ride4uModOption
+                    {
+                        Type = toggleSlot, Current = vehicle.Mods[toggle].IsInstalled ? 1 : 0,
+                        Count = 2, Label = toggle.ToString(), CurrentName = vehicle.Mods[toggle].IsInstalled ? "Instalado" : "Não instalado",
+                        Toggle = true, Values = new[] { 0, 1 }
+                    });
+                    toggleSlot++;
+                }
+                int liveries = vehicle.Mods.LiveryCount;
+                if (liveries > 1)
+                    result.Add(new Ride4uModOption { Type = 100, Current = vehicle.Mods.Livery, Count = liveries,
+                        CurrentName = "Livery " + (vehicle.Mods.Livery + 1), Label = "Livery", Toggle = false,
+                        Values = Enumerable.Range(0, liveries).ToArray() });
+                AddEnumOption(result, 101, "Cor primária", (int)vehicle.Mods.PrimaryColor, Enum.GetValues(typeof(VehicleColor)).Cast<VehicleColor>().Select(x => (int)x), vehicle.Mods.PrimaryColor.ToString());
+                AddEnumOption(result, 102, "Cor secundária", (int)vehicle.Mods.SecondaryColor, Enum.GetValues(typeof(VehicleColor)).Cast<VehicleColor>().Select(x => (int)x), vehicle.Mods.SecondaryColor.ToString());
+                AddEnumOption(result, 103, "Pearlescent", (int)vehicle.Mods.PearlescentColor, Enum.GetValues(typeof(VehicleColor)).Cast<VehicleColor>().Select(x => (int)x), vehicle.Mods.PearlescentColor.ToString());
+                AddEnumOption(result, 104, "Cor das rodas", (int)vehicle.Mods.RimColor, Enum.GetValues(typeof(VehicleColor)).Cast<VehicleColor>().Select(x => (int)x), vehicle.Mods.RimColor.ToString());
+                AddEnumOption(result, 105, "Tipo de rodas", (int)vehicle.Mods.WheelType, Enum.GetValues(typeof(VehicleWheelType)).Cast<VehicleWheelType>().Select(x => (int)x), vehicle.Mods.WheelType.ToString());
+                AddEnumOption(result, 106, "Película", (int)vehicle.Mods.WindowTint, Enum.GetValues(typeof(VehicleWindowTint)).Cast<VehicleWindowTint>().Select(x => (int)x), vehicle.Mods.WindowTint.ToString());
+                options = result.ToArray();
+                return true;
+            }
+            catch (Exception failure) { error = failure.Message; return false; }
+        }
+
+        public bool TrySetModification(DoctorVehicleRecord record, int type, bool toggle, int value, out string error)
+        {
+            error = null;
+            if (!TryGetHandle(record.OwnershipToken, out var vehicle) || vehicle.Model.Hash != Function.Call<int>(Hash.GET_HASH_KEY, record.Model))
+            { error = "O veículo não está disponível para prévia."; return false; }
+            try
+            {
+                vehicle.Mods.InstallModKit();
+                if (toggle)
+                {
+                    var toggles = (VehicleToggleModType[])Enum.GetValues(typeof(VehicleToggleModType));
+                    if (type < 0 || type >= toggles.Length || (value != 0 && value != 1))
+                    { error = "Opção de modificação inválida."; return false; }
+                    vehicle.Mods[toggles[type]].IsInstalled = value == 1;
+                }
+                else if (type == 100)
+                {
+                    if (value < 0 || value >= vehicle.Mods.LiveryCount) { error = "Livery indisponível."; return false; }
+                    vehicle.Mods.Livery = value;
+                }
+                else if (type == 101 || type == 102 || type == 103 || type == 104)
+                {
+                    if (!Enum.IsDefined(typeof(VehicleColor), value)) { error = "Cor indisponível."; return false; }
+                    if (type == 101) vehicle.Mods.PrimaryColor = (VehicleColor)value;
+                    else if (type == 102) vehicle.Mods.SecondaryColor = (VehicleColor)value;
+                    else if (type == 103) vehicle.Mods.PearlescentColor = (VehicleColor)value;
+                    else vehicle.Mods.RimColor = (VehicleColor)value;
+                }
+                else if (type == 105)
+                {
+                    if (!Enum.IsDefined(typeof(VehicleWheelType), value)) { error = "Tipo de roda indisponível."; return false; }
+                    vehicle.Mods.WheelType = (VehicleWheelType)value;
+                }
+                else if (type == 106)
+                {
+                    if (!Enum.IsDefined(typeof(VehicleWindowTint), value)) { error = "Película indisponível."; return false; }
+                    vehicle.Mods.WindowTint = (VehicleWindowTint)value;
+                }
+                else
+                {
+                    if (!Enum.IsDefined(typeof(VehicleModType), type)) { error = "Categoria de modificação inválida."; return false; }
+                    VehicleMod mod = vehicle.Mods[(VehicleModType)type];
+                    if (mod == null || value < -1 || value >= mod.Count) { error = "Opção indisponível para este modelo."; return false; }
+                    mod.Index = value;
+                }
+                return true;
+            }
+            catch (Exception failure) { error = failure.Message; return false; }
+        }
+
+        public bool TryRestoreSnapshot(DoctorVehicleRecord record, DoctorVehicleRecord snapshot, out string error)
+        {
+            error = null;
+            if (record == null || snapshot == null || record.OwnershipToken != snapshot.OwnershipToken ||
+                !TryGetHandle(record.OwnershipToken, out var vehicle))
+            { error = "O veículo não está disponível para desfazer a prévia."; return false; }
+            try { Apply(vehicle, snapshot, false); return true; }
+            catch (Exception failure) { error = failure.Message; return false; }
+        }
+
         public bool EnsureBlip(DoctorVehicleRecord record, bool entityLoaded, string label)
         {
             TraceStage("blip update begin");
@@ -712,8 +835,16 @@ namespace LumenSante.Runtime
             }
             vehicle.EngineHealth = repair ? 1000f : record.EngineHealth;
             vehicle.BodyHealth = repair ? 1000f : record.BodyHealth;
-            vehicle.PetrolTankHealth = repair ? 1000f : record.TankHealth;
             if (repair) vehicle.IsUndriveable = false;
+        }
+
+        private static void AddEnumOption(List<Ride4uModOption> destination, int type, string label, int current, IEnumerable<int> values, string currentName)
+        {
+            int[] choices = values.Distinct().OrderBy(x => x).ToArray();
+            if (choices.Length == 0) return;
+            destination.Add(new Ride4uModOption
+            { Type = type, Current = current, Count = choices.Length, Label = label, CurrentName = currentName,
+                Toggle = false, Values = choices });
         }
 
         private void TraceStage(string stage)

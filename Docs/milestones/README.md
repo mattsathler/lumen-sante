@@ -14,7 +14,7 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Medical Specialization — ULSA](concluidas/medical-specialization.md): encerrada por solicitação do usuário em 16/12/2026; validações ingame seguem documentadas sem confirmação.
 - [ULSA Rating](em-andamento/ulsa-rating.md): rating, provas periódicas/final e recuperação nos cinco cursos.
 - [ULSA Events](em-andamento/ulsa-events.md): eventos acadêmicos opcionais distribuídos pelo mapa e integrados ao rating e Maze Bank.
-- [Ride4U](planejadas/ride4u.md): app de compra/venda e gestão da frota, com mecânica e modificações pelo celular.
+- [Ride4U](concluidas/ride4u.md): app de compra/venda, gestão da frota e oficina; encerrada por solicitação do usuário em 19/12/2026, com cenários ingame mantidos sem confirmação.
 - [LS Real Estate](planejadas/ls-real-estate.md): app imobiliário, imóveis acessíveis no jogo e sono com horário escolhido.
 - [Time Adjustments](concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com o ajuste da duração dos dias e noites.
 - [phone-agenda](planejadas/phone-agenda.md): agenda pessoal do médico com eventos oficiais e plantões futuros.

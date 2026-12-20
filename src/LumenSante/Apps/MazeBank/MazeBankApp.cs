@@ -52,7 +52,7 @@ namespace LumenSante.Apps.MazeBank
             new MazeBankView(DoctorName, wallet, first, VisibleTransactionCount, Page, CreatedUtc, tabs);
     }
 
-    internal sealed class MazeBankApp : IPhoneApp
+    internal sealed class MazeBankApp : IPhoneApp, IPhoneAppDestination
     {
         internal const string AppId = "maze-bank";
         internal const string AppName = "Maze Bank";
@@ -67,6 +67,7 @@ namespace LumenSante.Apps.MazeBank
         public string Id => AppId;
         public string Name => AppName;
         public IPhoneAppView View => view;
+        public PhoneDialogs Dialogs { get; } = new PhoneDialogs();
 
         public void Open(PhoneAppContext context)
         {
@@ -83,6 +84,9 @@ namespace LumenSante.Apps.MazeBank
             if (!opened) throw new InvalidOperationException("Maze Bank has not been opened.");
             if (context == null) throw new ArgumentNullException(nameof(context));
             var wallet = context.Wallet ?? PhoneWalletSnapshot.Unavailable("Carteira indisponível.");
+            if (!wallet.Available && (current == null || current.Wallet.Available || current.DoctorId != context.DoctorId))
+                Dialogs.Show("Conta indisponível", "Não foi possível consultar o saldo e o extrato. Tente novamente mais tarde.");
+            else if (wallet.Available) Dialogs.Clear();
             bool changed = current == null || !ReferenceEquals(current.Wallet, wallet) ||
                 current.DoctorId != context.DoctorId || current.DoctorName != context.DoctorName ||
                 current.CreatedUtc != context.CreatedUtc;
@@ -98,6 +102,7 @@ namespace LumenSante.Apps.MazeBank
         {
             if (disposed) throw new ObjectDisposedException(nameof(MazeBankApp));
             if (!opened) throw new InvalidOperationException("Maze Bank is not open.");
+            if (Dialogs.Current != null) return Dialogs.Handle(input);
             float x = input.X, y = input.Y;
             if (x < 0 || x >= 360 || y < 96 || y >= 676) return false;
             if (input.ScrollDirection != 0)
@@ -123,6 +128,15 @@ namespace LumenSante.Apps.MazeBank
             return true;
         }
 
+        public bool TryOpenDestination(string destination)
+        {
+            if (!opened || destination != "statement") return false;
+            page = BankPage.Statement;
+            firstTransaction = 0;
+            Update(current);
+            return true;
+        }
+
         public void Back()
         {
             if (disposed) throw new ObjectDisposedException(nameof(MazeBankApp));
@@ -133,6 +147,7 @@ namespace LumenSante.Apps.MazeBank
         {
             if (!opened) return;
             opened = false;
+            Dialogs.Clear();
             current = null;
             page = BankPage.Home;
             firstTransaction = 0;

@@ -95,6 +95,33 @@ namespace LumenSante.Apps
         private readonly HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private string doctorId;
         private int acceptedCount;
+        private readonly Func<DateTime> clock;
+
+        internal PhoneNotificationService(Func<DateTime> clock = null)
+        {
+            this.clock = clock ?? (() => DateTime.UtcNow);
+        }
+
+        public bool Push(string owner, string sender, string title, string message, string destination)
+        {
+            if (owner == null || owner != doctorId) return false;
+            string name;
+            switch (sender)
+            {
+                case Ride4u.Ride4uApp.AppId: name = Ride4u.Ride4uApp.AppName; break;
+                case MazeBank.MazeBankApp.AppId: name = MazeBank.MazeBankApp.AppName; break;
+                case "ulsa": name = "ULSA"; break;
+                default: return false;
+            }
+            var category = sender == "ulsa" ? PhoneNotificationCategory.Academic : PhoneNotificationCategory.App;
+            string id = sender + ":" + Guid.NewGuid().ToString("N");
+            DateTime timestamp;
+            // A failed game clock read must not interrupt a committed transaction.
+            try { timestamp = clock(); }
+            catch (Exception) { return false; }
+            return Publish(new PhoneNotification(id, sender, name, title, message, timestamp, category,
+                PhoneNotificationPriority.Normal, destination));
+        }
 
         internal string DoctorId => doctorId;
         internal int ActiveCount => active.Values.Count(n => n.State != PhoneNotificationState.Dismissed);
@@ -165,6 +192,7 @@ namespace LumenSante.Apps
     internal interface IPhoneNotificationPublisher
     {
         bool Publish(PhoneNotification notification);
+        bool Push(string owner, string sender, string title, string message, string destination);
     }
 
     internal sealed class PhoneNotificationCatalogDocument

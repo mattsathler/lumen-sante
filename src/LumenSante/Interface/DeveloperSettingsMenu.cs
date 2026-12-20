@@ -6,7 +6,9 @@ namespace LumenSante.Interface
 {
     internal sealed class DeveloperSettingsMenu
     {
-        private enum Page { Main, Time }
+        private enum Page { Main, Time, Money }
+        private const int MoneyStep = 1000;
+        private const int LargeCredit = 10000;
 
         private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
         private readonly CharacterMenu menu;
@@ -15,13 +17,18 @@ namespace LumenSante.Interface
         private readonly Func<int, bool> shiftDay;
         private readonly Func<int, int, bool> setTime;
         private readonly Action openCharacterManager;
+        private readonly Func<int?> currentBalance;
+        private readonly Func<int, bool> adjustBalance;
+        private readonly Func<string, bool> reportBankError;
+        private string bankError;
         private Page page;
         private int selectedHour, selectedMinute;
 
         internal bool IsOpen { get; private set; }
 
         internal DeveloperSettingsMenu(string directory, Action<string> log, Func<DateTime> currentTime,
-            Func<int, bool> shiftDay, Func<int, int, bool> setTime, Action openCharacterManager)
+            Func<int, bool> shiftDay, Func<int, int, bool> setTime, Action openCharacterManager,
+            Func<int?> currentBalance, Func<int, bool> adjustBalance, Func<string, bool> reportBankError)
         {
             menu = new CharacterMenu(directory, log);
             this.log = log;
@@ -29,6 +36,9 @@ namespace LumenSante.Interface
             this.shiftDay = shiftDay;
             this.setTime = setTime;
             this.openCharacterManager = openCharacterManager;
+            this.currentBalance = currentBalance;
+            this.adjustBalance = adjustBalance;
+            this.reportBankError = reportBankError;
         }
 
         internal void Open()
@@ -46,11 +56,13 @@ namespace LumenSante.Interface
             if (!IsOpen) return;
             try
             {
-                var now = currentTime();
-                var rows = page == Page.Main ? MainRows(now) : TimeRows();
-
-                menu.Show(page == Page.Main ? "Dev Settings" : "Gerenciar horário atual", rows,
-                    "Enter: confirmar · Esc: voltar");
+                const string controls = "Enter: confirmar · Esc: voltar";
+                switch (page)
+                {
+                    case Page.Time: menu.Show("Gerenciar horário atual", TimeRows(), controls); break;
+                    case Page.Money: menu.Show("Gerenciar dinheiro", MoneyRows(), controls); break;
+                    default: menu.Show("Dev Settings", MainRows(currentTime()), controls); break;
+                }
                 if (CharacterMenu.Back) Back();
             }
             catch (Exception error)
@@ -73,12 +85,47 @@ namespace LumenSante.Interface
             new CharacterMenu.Row { Label = "Retroceder um dia", Icon = "arrow_back", Select = () => shiftDay(-1) },
             new CharacterMenu.Row
             {
+                Label = "Gerenciar dinheiro",
+                Icon = "account_balance_wallet",
+                Select = () => { bankError = null; page = Page.Money; menu.Reset(); }
+            },
+            new CharacterMenu.Row
+            {
                 Label = "Gerenciar médicos",
                 Icon = "people",
                 Select = () => { Close(); openCharacterManager(); }
             },
             new CharacterMenu.Row { Label = "Fechar", Icon = "close", Select = Close }
         };
+
+        private List<CharacterMenu.Row> MoneyRows()
+        {
+            int? balance = currentBalance();
+            string amount = "$" + MoneyStep.ToString("N0", Portuguese);
+            return new List<CharacterMenu.Row>
+            {
+                new CharacterMenu.Row
+                {
+                    Label = bankError ?? (balance.HasValue ? "Maze Bank: $" + balance.Value.ToString("N0", Portuguese) : "Maze Bank indisponível"),
+                    Icon = "account_balance_wallet"
+                },
+                new CharacterMenu.Row { Label = "Adicionar " + amount, Icon = "add", Select = () => AdjustMoney(MoneyStep) },
+                new CharacterMenu.Row { Label = "Adicionar $" + LargeCredit.ToString("N0", Portuguese), Icon = "add", Select = () => AdjustMoney(LargeCredit) },
+                new CharacterMenu.Row { Label = "Reduzir " + amount, Icon = "account_balance_wallet", Destructive = true, Select = () => AdjustMoney(-MoneyStep) },
+                new CharacterMenu.Row { Label = "Voltar", Icon = "arrow_back", Select = Back },
+                new CharacterMenu.Row { Label = "Fechar", Icon = "close", Select = Close }
+            };
+        }
+
+        private void AdjustMoney(int delta)
+        {
+            bankError = null;
+            if (adjustBalance(delta)) return;
+            string message = currentBalance() < -delta
+                ? "Saldo insuficiente."
+                : "Não foi possível alterar o saldo do médico ativo.";
+            if (!reportBankError(message)) bankError = message;
+        }
 
         private List<CharacterMenu.Row> TimeRows() => new List<CharacterMenu.Row>
         {
@@ -122,7 +169,7 @@ namespace LumenSante.Interface
 
         private void Back()
         {
-            if (page == Page.Time)
+            if (page != Page.Main)
             {
                 page = Page.Main;
                 menu.Reset();

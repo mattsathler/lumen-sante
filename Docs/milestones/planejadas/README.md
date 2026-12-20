@@ -1,6 +1,5 @@
 # Planejadas
 
-- [Ride4U](ride4u.md): compra/venda, gestão de frota e serviços mecânicos pelo celular.
 - [LS Real Estate](ls-real-estate.md): compra/venda e gestão de residências com interiores e interações no jogo.
 - [phone-agenda](phone-agenda.md): agenda somente leitura agregando eventos oficiais e plantões futuros.
 

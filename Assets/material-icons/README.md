@@ -36,3 +36,5 @@ Ampliação dos menus em 13/12/2026: 23 ícones adicionais, totalizando 41 PNGs.
 - editor: format_paint usa `master/png/editor/format_paint/materialicons/24dp/2x/baseline_format_paint_black_24dp.png` como máscara de alfa.
 
 Botões e trilhos/cursor dos sliders são componentes próprios gerados em cache, não downloads de ícones.
+
+O Ride4U usa `directions_car` e os ícones `shopping_cart`, `build` e `account_balance_wallet` do [Google Material Icons](https://github.com/google/material-design-icons/tree/master/png/action), versão filled, 48dp/2x. Os três novos PNGs são máscaras para a composição da tela em GDI+.

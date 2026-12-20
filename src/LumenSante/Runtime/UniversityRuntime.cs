@@ -155,8 +155,9 @@ namespace LumenSante.Runtime
                     {
                         if (!current.BeginEvent(offer, now, debitEvent, refundEvent))
                         {
-                            Notify(offer.Price > 0 ? "Não foi possível iniciar. Confira o saldo Maze Bank e tente novamente durante a janela." :
-                                "Não foi possível registrar sua participação.");
+                            Push("Inscrição não confirmada", offer.Price > 0 ?
+                                "Confira o saldo do Maze Bank e tente novamente durante o evento." :
+                                "Não foi possível registrar sua participação.", "events");
                             return;
                         }
                         BeginEvent(player, offer, now);
@@ -321,19 +322,28 @@ namespace LumenSante.Runtime
                 bool refunded = !eventSaved && student.InterruptEvent(completedEvent.OccurrenceId, refundEvent);
                 RemoveEventMarker();
                 log($"ULSA event transition finished, rating saved={eventSaved}, refund settled={refunded}.");
-                Notify(eventSaved ? "Evento concluído. Rating do curso aumentado." :
-                    refunded ? "Não foi possível registrar o evento. O valor foi reembolsado." :
-                    "Não foi possível registrar o evento. O reembolso será conciliado automaticamente.");
+                Push(eventSaved ? "Evento concluído" : "Evento não registrado",
+                    eventSaved ? completedEvent.Title + ". Seu rating aumentou." :
+                    completedEvent.Price == 0 ? "Não foi possível registrar sua participação." :
+                    refunded ? $"O Maze Bank devolveu ${completedEvent.Price:N0}." :
+                    "O reembolso será processado automaticamente.", "events");
                 return;
             }
             bool saved = student.Finish(course, completed, entered, now);
             log("ULSA transition finished, attendance saved=" + saved);
-            Notify(!saved ? "Não foi possível salvar o registro acadêmico." : student.NeedsRestart(course) ?
-                "Reprovação em " + sessionTitle + ". Reinicie o curso no app ULSA." : student.Active == null ?
-                "Curso concluído! Nota final " + student.Grade(course) + "." :
-                sessionTitle.StartsWith("prova", StringComparison.Ordinal) ? "Resultado da " + sessionTitle + ": nota " + student.Grade(course) + "." :
-                sessionTitle == "aula de reforço" ? "Aula de reforço registrada." : "Presença registrada.");
+            string subject = Course.Find(course)?.Title ?? course;
+            if (!saved) Push("Registro acadêmico", "Não foi possível salvar a atividade.", "course");
+            else if (student.NeedsRestart(course))
+                Push("Reprovação em " + subject, "Reinicie o curso após a " + sessionTitle + ".", "courses");
+            else if (student.Active == null)
+                Push("Curso concluído", subject + " · Nota final " + student.Grade(course) + ".", "history");
+            else if (sessionTitle.StartsWith("prova", StringComparison.Ordinal))
+                Push("Resultado da " + sessionTitle, subject + " · Nota " + student.Grade(course) + ".", "course");
+            else Push("Presença registrada", subject + " · " + sessionTitle + ".", "schedule");
         }
+
+        private void Push(string title, string message, string destination) =>
+            notifications?.Push(student?.DoctorId, "ulsa", title, message, destination);
 
         internal void AdvanceTestClock(string doctorId)
         {
@@ -396,7 +406,6 @@ namespace LumenSante.Runtime
                     throw new InvalidOperationException("Game clock did not reach the requested date and time.");
                 log("ULSA test clock " + operation + " from " + before.ToString("yyyy-MM-dd HH:mm:ss") + " to " +
                     actual.ToString("yyyy-MM-dd HH:mm:ss") + ".");
-                Notify("Relógio de teste: " + actual.ToString("ddd, dd/MM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + ".");
                 return true;
             }
             catch (Exception error)
@@ -436,7 +445,9 @@ namespace LumenSante.Runtime
                 bool refunded = student?.InterruptEvent(interruptedEvent.OccurrenceId, refundEvent) == true;
                 RemoveEventMarker();
                 log("ULSA event interrupted, refund settled=" + refunded + ".");
-                if (!refunded) Notify("Evento interrompido. O reembolso será conciliado automaticamente.");
+                Push("Evento interrompido", interruptedEvent.Price == 0 ? "Participação cancelada." :
+                    refunded ? $"O Maze Bank devolveu ${interruptedEvent.Price:N0}." :
+                    "O reembolso será processado automaticamente.", "events");
             }
         }
 

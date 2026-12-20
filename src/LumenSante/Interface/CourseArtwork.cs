@@ -220,37 +220,15 @@ namespace LumenSante.Interface
                 else
                 {
                     bool canResume = view.Failed ? view.Active == null || view.Active == course.Id : !view.OnHold || view.Active == null;
-                    if (view.Pending == EnrollmentAction.None)
-                    {
-                        Text("Gerenciar matrícula", 17, 266, 21, Ink);
-                        Paragraph(!canResume ? "Tranque ou conclua o curso ativo antes de retomar esta matrícula." :
-                            view.OnHold ? "Ao retomar, você continua da última aula concluída." :
-                            "Ao trancar, você mantém as presenças e pode iniciar outro curso.", 17, 292, 323, 75, 17);
-                        Box(18, UlsaView.FirstAction, 324, 53, canResume ? Ink : Soft);
-                        Text(view.Failed ? "Reiniciar curso" : view.OnHold ? "Retomar matrícula" : "Trancar matrícula", 180, UlsaView.FirstAction + 26,
-                            18, canResume ? Color.White : Gray, true);
-                        Box(18, UlsaView.SecondAction, 324, 53, Color.White);
-                        Text(view.Failed ? "Curso reprovado" : "Desistir do curso", 180, UlsaView.SecondAction + 26, 18, Red, true);
-                        if (view.Error != null) Text(view.Error, 180, 538, 16, Red, true);
-                    }
-                    else
-                    {
-                        bool withdraw = view.Pending == EnrollmentAction.Withdraw;
-                        bool pause = view.Pending == EnrollmentAction.Pause;
-                        bool restart = view.Pending == EnrollmentAction.Restart;
-                        Box(18, 258, 324, 235, Color.White);
-                        Text(withdraw ? "Desistir do curso?" : restart ? "Reiniciar curso?" : pause ? "Trancar matrícula?" : "Retomar matrícula?",
-                            31, 296, 22, withdraw ? Red : Ink);
-                        Paragraph(withdraw ? "Seu progresso neste curso será zerado. Se voltar, começará pela primeira aula. Suas habilidades serão mantidas. Esta ação é definitiva." :
-                            restart ? "As dez aulas serão zeradas. O curso recomeça com nota B e rating B; habilidades adquiridas serão mantidas." :
-                            pause ? "Suas presenças e habilidades ficam salvas. As aulas e os avisos de falta serão suspensos até você retomar a matrícula." :
-                            "O cronograma será recalculado com base nas presenças já registradas. Você voltará a receber os avisos de falta.",
-                            31, 327, 299, 157, 17);
-                        Box(18, UlsaView.Confirm, 153, 50, Color.White);
-                        Box(189, UlsaView.Confirm, 153, 50, withdraw ? Red : Ink);
-                        Text("Cancelar", 94, UlsaView.Confirm + 25, 17, Ink, true);
-                        Text(withdraw ? "Desistir" : restart ? "Reiniciar" : pause ? "Trancar" : "Retomar", 265, UlsaView.Confirm + 25, 17, Color.White, true);
-                    }
+                    Text("Gerenciar matrícula", 17, 266, 21, Ink);
+                    Paragraph(!canResume ? "Tranque ou conclua o curso ativo antes de retomar esta matrícula." :
+                        view.OnHold ? "Ao retomar, você continua da última aula concluída." :
+                        "Ao trancar, você mantém as presenças e pode iniciar outro curso.", 17, 292, 323, 75, 17);
+                    Box(18, UlsaView.FirstAction, 324, 53, canResume ? Ink : Soft);
+                    Text(view.Failed ? "Reiniciar curso" : view.OnHold ? "Retomar matrícula" : "Trancar matrícula", 180, UlsaView.FirstAction + 26,
+                        18, canResume ? Color.White : Gray, true);
+                    Box(18, UlsaView.SecondAction, 324, 53, Color.White);
+                    Text(view.Failed ? "Curso reprovado" : "Desistir do curso", 180, UlsaView.SecondAction + 26, 18, Red, true);
                 }
             }
             return image;

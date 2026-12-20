@@ -78,7 +78,7 @@ namespace LumenSante.Interface
                 {
                     using (var button = PhoneFrameArtwork.Rounded(new RectangleF(18, UlsaView.Button, 324, 46), 12))
                         g.FillPath(navy, button);
-                    Label("Confirmar matrícula", 180, UlsaView.Button + 23, 18, Brushes.White, StringAlignment.Center);
+                    Label("Matricular-se", 180, UlsaView.Button + 23, 18, Brushes.White, StringAlignment.Center);
                 }
                 else Label("Uma aula por dia • Richman", 180, 528, 17, navy, StringAlignment.Center);
 

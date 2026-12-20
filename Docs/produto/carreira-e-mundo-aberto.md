@@ -10,7 +10,7 @@ As roupas personalizadas pertencem ao médico correspondente. O jogador poderá 
 
 Cada médico também terá residência e carro particular vinculados ao seu perfil. O protótipo de residência do projeto anterior será avaliado para reaproveitamento; o carro exige implementação e persistência próprias. Consulte a [decisão sobre residência e carro](../decisoes/residencia-e-carro-por-medico.md).
 
-A primeira entrega de veículo está na [milestone player-vehicle](../milestones/concluidas/player-vehicle.md): cada médico recebe um Blista gratuito, com marcador persistente e recuperação pelo F6 em ponto seguro. Entrega aceita pelo usuário em 13/12/2026. Compras e outros veículos permanecem para o futuro.
+A primeira entrega de veículo está na [milestone player-vehicle](../milestones/concluidas/player-vehicle.md): cada médico recebe um Blista gratuito, com marcador persistente e recuperação em ponto seguro. A chamada, a recuperação e a troca de veículo ficam na Frota do [Ride4U](ride4u.md).
 
 ## Médico híbrido
 

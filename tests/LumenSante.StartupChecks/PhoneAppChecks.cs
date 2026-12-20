@@ -9,8 +9,9 @@ internal static partial class Program
     private static void PhoneAppChecks()
     {
         var registry = new PhoneAppRegistry();
-        Assert(registry.Apps.Count == 2 && registry.Apps[0].Id == MazeBankApp.AppId && registry.Apps[1].Id == "ulsa",
-            "production phone catalog contains Maze Bank and ULSA");
+        Assert(registry.Apps.Count == 3 && registry.Apps[0].Id == MazeBankApp.AppId &&
+            registry.Apps[1].Id == "ulsa" && registry.Apps[2].Id == "ride4u",
+            "production phone catalog contains Maze Bank, ULSA and Ride4U");
 
         var fixture = new PhoneAppFixtureState();
         int factoryCalls = 0;
@@ -114,6 +115,11 @@ internal static partial class Program
         view = (MazeBankView)bank.View;
         Assert(!view.WalletAvailable && view.Error == "Falha de leitura" && view.Balance == 0,
             "Maze Bank keeps wallet read errors distinct from a real zero balance");
+        Assert(bank.Dialogs.Current?.Title == "Conta indisponível" &&
+            !bank.HandleInput(new PhoneAppInput(125, 644, 0)) && bank.Dialogs.Dismiss(),
+            "bank error modal blocks tab changes");
+        bank.Update(unavailable);
+        Assert(bank.Dialogs.Current == null, "bank alert does not reopen every frame");
         bank.Close();
         bank.Dispose();
 
@@ -142,6 +148,7 @@ internal sealed class PhoneAppFixtureState
 
 internal sealed class PhoneAppFixture : IPhoneApp
 {
+    public PhoneDialogs Dialogs { get; } = new PhoneDialogs();
     private readonly PhoneAppFixtureState state;
     private readonly string id;
     private readonly string name;

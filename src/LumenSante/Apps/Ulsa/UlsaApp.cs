@@ -6,13 +6,13 @@ namespace LumenSante.Apps.Ulsa
 {
     internal enum Portal { Home, Catalog, Course, Profile, Notices, Campus, Hours, Menu, History, Events }
     internal enum UlsaTab { Summary, Schedule, Passives, Enrollment }
-    internal enum EnrollmentAction { None, Pause, Resume, Withdraw, Restart }
+    internal enum EnrollmentAction { None, Enroll, Pause, Resume, Withdraw, Restart }
 
     internal sealed class UlsaView : IPhoneAppView
     {
         internal const int Top = 217, Pitch = 55, Button = 506;
         internal const int HeaderHeight = 105;
-        internal const int Tabs = 181, TabHeight = 48, FirstAction = 373, SecondAction = 442, Confirm = 518;
+        internal const int Tabs = 181, TabHeight = 48, FirstAction = 373, SecondAction = 442;
         internal const int CardTop = 249, Pager = 581, NavTop = 605, NavBottom = 675;
         internal int NavIndex
         {
@@ -134,6 +134,7 @@ namespace LumenSante.Apps.Ulsa
         public IPhoneAppView View { get; private set; }
         private IAcademicService service;
         private IPhoneUlsaEvents events;
+        public PhoneDialogs Dialogs { get; } = new PhoneDialogs();
         private string owner;
         private string selected;
         private string course;
@@ -153,6 +154,7 @@ namespace LumenSante.Apps.Ulsa
             events = context.UlsaEvents;
             if (owner.Length > 0 && context.Academics?.DoctorId == owner) service = context.Academics;
             Show(Portal.Home);
+            if (service == null) Dialogs.Show("Secretaria indisponível", "Não foi possível consultar sua matrícula. Tente novamente mais tarde.");
         }
 
         private void Show(Portal destination, Portal from = Portal.Home)
@@ -208,6 +210,7 @@ namespace LumenSante.Apps.Ulsa
 
         public bool HandleInput(PhoneAppInput input)
         {
+            if (Dialogs.Current != null) return Dialogs.Handle(input);
             if (service == null || service.DoctorId != owner) return false;
             var view = (UlsaView)View;
             float x = input.X, y = input.Y;
@@ -260,17 +263,6 @@ namespace LumenSante.Apps.Ulsa
                 return true;
             }
             if (tab != UlsaTab.Enrollment) return false;
-            if (pending != EnrollmentAction.None)
-            {
-                if (y < UlsaView.Confirm || y > UlsaView.Confirm + 50 || (x > 171 && x < 189)) return false;
-                if (x < 180) { Navigate(course, tab); return true; }
-                bool saved = pending == EnrollmentAction.Pause ? service.Pause(course) :
-                    pending == EnrollmentAction.Resume ? service.Resume(course) :
-                    pending == EnrollmentAction.Restart ? service.Restart(course) : service.Withdraw(course);
-                if (saved) Navigate(service.Active);
-                else { pending = EnrollmentAction.None; Refresh("Falha ao salvar. Tente novamente."); }
-                return true;
-            }
             if (y >= UlsaView.FirstAction && y <= UlsaView.FirstAction + 53)
             {
                 if (view.Failed)
@@ -290,7 +282,7 @@ namespace LumenSante.Apps.Ulsa
                 pending = EnrollmentAction.Withdraw;
             }
             else return false;
-            Refresh();
+            AskEnrollment(pending, course);
             return true;
         }
 
@@ -302,6 +294,7 @@ namespace LumenSante.Apps.Ulsa
 
         public bool TryGoBack()
         {
+            if (Dialogs.Dismiss()) return true;
             if (screen == Portal.Home || service == null) return false;
             if (selected != null || pending != EnrollmentAction.None)
             {
@@ -316,6 +309,9 @@ namespace LumenSante.Apps.Ulsa
 
         public bool TryOpenDestination(string destination)
         {
+            if (destination == "courses" && service != null) { Show(Portal.Catalog); return true; }
+            if (destination == "course" && service != null) { OpenCourse(); return true; }
+            if (destination == "history" && service != null) { Show(Portal.History); return true; }
             if (string.Equals(destination, "home", StringComparison.OrdinalIgnoreCase)) { Show(Portal.Home); return true; }
             if (string.Equals(destination, "schedule", StringComparison.OrdinalIgnoreCase)) { OpenCourse(UlsaTab.Schedule); return true; }
             if (string.Equals(destination, "events", StringComparison.OrdinalIgnoreCase)) { Show(Portal.Events); return true; }
@@ -408,16 +404,72 @@ namespace LumenSante.Apps.Ulsa
                 return true;
             }
             if (selected == null || y < UlsaView.Button || y > UlsaView.Button + 46) return false;
-            if (service.Enroll(selected)) Navigate(service.Active);
-            else Refresh("Falha ao salvar. Tente novamente.");
+            AskEnrollment(EnrollmentAction.Enroll, selected);
             return true;
         }
 
-        public void Back() { service = null; events = null; }
+        private void AskEnrollment(EnrollmentAction action, string id)
+        {
+            pending = action;
+            string name = Course.Find(id).Title;
+            string title, body, button;
+            switch (action)
+            {
+                case EnrollmentAction.Pause:
+                    title = "Trancar matrícula?"; button = "Trancar";
+                    body = $"As aulas e os avisos de {name} serão suspensos. Suas presenças e habilidades serão mantidas.";
+                    break;
+                case EnrollmentAction.Resume:
+                    title = "Retomar matrícula?"; button = "Retomar";
+                    body = $"A agenda de {name} será recalculada com as presenças registradas. Os avisos de falta serão reativados.";
+                    break;
+                case EnrollmentAction.Restart:
+                    title = "Reiniciar curso?"; button = "Reiniciar";
+                    body = $"Você voltará à primeira aula de {name} com nota e rating B. Suas habilidades serão mantidas.";
+                    break;
+                case EnrollmentAction.Withdraw:
+                    title = "Desistir do curso?"; button = "Desistir";
+                    body = $"Você perderá todo o progresso em {name}. As habilidades serão mantidas. Esta ação é definitiva.";
+                    break;
+                default:
+                    title = "Confirmar matrícula"; button = "Matricular";
+                    body = $"Deseja iniciar o curso de {name}? As aulas aparecerão na sua agenda.";
+                    break;
+            }
+            Refresh();
+            Dialogs.Show(title, body, button, () => ApplyEnrollment(action, id),
+                () => { pending = EnrollmentAction.None; Refresh(); },
+                action == EnrollmentAction.Withdraw || action == EnrollmentAction.Restart);
+        }
+
+        private void ApplyEnrollment(EnrollmentAction action, string id)
+        {
+            pending = EnrollmentAction.None;
+            if (service?.DoctorId != owner) return;
+            bool saved = action == EnrollmentAction.Pause ? service.Pause(id) :
+                action == EnrollmentAction.Resume ? service.Resume(id) :
+                action == EnrollmentAction.Restart ? service.Restart(id) :
+                action == EnrollmentAction.Withdraw ? service.Withdraw(id) : service.Enroll(id);
+            if (!saved)
+            {
+                Refresh();
+                Dialogs.Show("Falha na matrícula", "Não foi possível salvar a matrícula. Tente novamente.");
+                return;
+            }
+            string title = action == EnrollmentAction.Pause ? "Matrícula trancada" :
+                action == EnrollmentAction.Resume ? "Matrícula reativada" :
+                action == EnrollmentAction.Restart ? "Curso reiniciado" :
+                action == EnrollmentAction.Withdraw ? "Matrícula cancelada" : "Matrícula confirmada";
+            Navigate(service.Active);
+            Dialogs.Show(title, Course.Find(id).Title);
+        }
+
+        public void Back() { service = null; events = null; Dialogs.Clear(); }
         public void Close()
         {
             service = null;
             events = null;
+            Dialogs.Clear();
             doctor = owner = selected = course = null;
             notice = 0;
             View = null;

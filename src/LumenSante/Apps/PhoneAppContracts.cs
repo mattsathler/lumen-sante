@@ -81,13 +81,15 @@ namespace LumenSante.Apps
         internal Academics.IAcademicService Academics { get; }
         internal IPhoneUlsaEvents UlsaEvents { get; }
         internal IPhoneNotificationPublisher Notifications { get; }
+        internal Ride4u.IRide4uService Ride4u { get; }
 
         internal PhoneAppContext(string doctorId, string doctorName, PhoneWalletSnapshot wallet, DateTime? createdUtc = null,
             Academics.IAcademicService academics = null, IPhoneNotificationPublisher notifications = null,
-            IPhoneUlsaEvents ulsaEvents = null)
+            IPhoneUlsaEvents ulsaEvents = null, Ride4u.IRide4uService ride4u = null)
         {
             Academics = academics;
             UlsaEvents = ulsaEvents;
+            Ride4u = ride4u;
             Notifications = notifications;
             CreatedUtc = createdUtc;
             DoctorId = doctorId ?? string.Empty;
@@ -122,8 +124,53 @@ namespace LumenSante.Apps
         }
     }
 
+    internal sealed class PhoneModal
+    {
+        internal const int Left = 42, Right = 318, ButtonTop = 410, ButtonHeight = 46, Gap = 6;
+        internal readonly string Title, Message, Button;
+        internal readonly bool Destructive;
+        internal readonly Action Confirm, Cancel;
+        internal PhoneModal(string title, string message, string button, Action confirm, Action cancel, bool destructive)
+        {
+            Title = title; Message = message; Button = button;
+            Confirm = confirm; Cancel = cancel; Destructive = destructive;
+        }
+    }
+
+    internal sealed class PhoneDialogs
+    {
+        internal PhoneModal Current { get; private set; }
+        internal void Show(string title, string message, string button = "OK", Action confirm = null,
+            Action cancel = null, bool destructive = false) =>
+            Current = new PhoneModal(title, message, button, confirm, cancel, destructive);
+        internal void Clear() => Current = null;
+        internal bool Dismiss()
+        {
+            var modal = Current;
+            if (modal == null) return false;
+            Clear();
+            modal.Cancel?.Invoke();
+            return true;
+        }
+        internal bool Handle(PhoneAppInput input)
+        {
+            var modal = Current;
+            if (modal == null || input.ScrollDirection != 0 || input.X < PhoneModal.Left || input.X >= PhoneModal.Right ||
+                input.Y < PhoneModal.ButtonTop || input.Y >= PhoneModal.ButtonTop + PhoneModal.ButtonHeight) return false;
+            if (modal.Confirm != null)
+            {
+                if (input.X < 180 - PhoneModal.Gap) return Dismiss();
+                if (input.X < 180 + PhoneModal.Gap) return false;
+            }
+            Clear();
+            modal.Confirm?.Invoke();
+            return true;
+        }
+    }
+
     internal interface IPhoneApp : IDisposable
     {
+        PhoneDialogs Dialogs { get; }
         string Id { get; }
         string Name { get; }
         IPhoneAppView View { get; }

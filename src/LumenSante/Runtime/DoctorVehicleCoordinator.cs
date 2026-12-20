@@ -16,12 +16,16 @@ namespace LumenSante.Runtime
         bool TryFindRestoreSpot(CharacterLocation saved, CharacterLocation player, out CharacterLocation location, out string error);
         bool TryFindDeliverySpot(CharacterLocation near, out CharacterLocation location, out string error);
         bool IsNear(CharacterLocation point, CharacterLocation reference, float distance);
-        bool TrySpawn(DoctorVehicleRecord record, CharacterLocation location, bool repair, out DoctorVehicleRecord snapshot, out string error);
+        bool TrySpawn(DoctorVehicleRecord record, CharacterLocation location, bool repair, out DoctorVehicleRecord snapshot, out string error, int modelTimeoutMs = 0);
         bool TryStartDelivery(DoctorVehicleRecord record, CharacterLocation target, out string error);
         bool UpdateDelivery(CharacterLocation target, out bool arrived, out string error);
         void CancelDelivery();
         string VehicleDisplayName(string modelName);
+        bool IsAvailableModel(string modelName);
         bool TryDeleteOwned(DoctorVehicleRecord record, out bool occupied, out string error);
+        bool TryGetModificationOptions(DoctorVehicleRecord record, out LumenSante.Apps.Ride4u.Ride4uModOption[] options, out string error);
+        bool TrySetModification(DoctorVehicleRecord record, int type, bool toggle, int value, out string error);
+        bool TryRestoreSnapshot(DoctorVehicleRecord record, DoctorVehicleRecord snapshot, out string error);
         bool EnsureBlip(DoctorVehicleRecord record, bool entityLoaded, string label);
         void ClearBlip();
         int CurrentPlayerVehicleToken();
@@ -30,6 +34,7 @@ namespace LumenSante.Runtime
 
     internal sealed class DoctorVehicleCoordinator : IDisposable
     {
+        private const float NearbyVehicleDeliveryDistance = 75f;
         private readonly DoctorVehicleStore store;
         private readonly IDoctorVehicleRuntime runtime;
         private readonly Action<string> log;
@@ -55,21 +60,6 @@ namespace LumenSante.Runtime
         internal string Error => store.Error;
 
         private string activeLabel;
-
-        internal bool SetActiveVehicle(string ownerId, string vehicleId)
-        {
-            if (pendingDeliveryOwner == ownerId)
-            { notify("Aguarde a entrega atual antes de trocar o veículo ativo."); return false; }
-            var previous = store.FindByOwner(ownerId);
-            if (ownerId == activeOwner && previous != null && runtime.TryFindOwned(previous, out _, out _, out bool complete) &&
-                complete && runtime.TryCapture(previous, out var snapshot) && !store.Save(snapshot))
-            { notify("Não foi possível salvar o veículo ativo antes da troca: " + store.Error); return false; }
-            if (!store.SetActiveVehicle(ownerId, vehicleId))
-            { notify("Não foi possível ativar esse veículo: " + store.Error); return false; }
-            if (ownerId == activeOwner) runtime.ClearBlip();
-            log("Active vehicle for doctor " + ownerId + " set to " + vehicleId + ".");
-            return true;
-        }
 
         internal void Update(string ownerId, string ownerName, CharacterLocation playerLocation)
         {
@@ -130,6 +120,17 @@ namespace LumenSante.Runtime
                 return;
             }
 
+            if (record.State == DoctorVehicleStates.InService || record.State == DoctorVehicleStates.PendingPurchase ||
+                record.State == DoctorVehicleStates.PendingSale || record.State == DoctorVehicleStates.Sold)
+            {
+                runtime.ClearBlip();
+                if (record.State == DoctorVehicleStates.InService && runtime.TryFindOwned(record, out _, out bool occupiedInService, out bool serviceScan) &&
+                    serviceScan && !occupiedInService && runtime.TryDeleteOwned(record, out _, out string cleanupError) &&
+                    !string.IsNullOrWhiteSpace(record.ServiceCommandId))
+                    log("Removed in-service vehicle entity after recovery: " + record.Id + ".");
+                return;
+            }
+
             if (pendingDeliveryOwner == ownerId)
             {
                 bool stillDelivering = runtime.UpdateDelivery(playerLocation, out bool arrived, out string deliveryError);
@@ -162,7 +163,11 @@ namespace LumenSante.Runtime
                     if (runtime.TryCapture(record, out var snapshot))
                     {
                         snapshot.State = DoctorVehicleStates.Destroyed;
-                        if (store.Save(snapshot)) record = snapshot;
+                        if (store.Save(snapshot))
+                        {
+                            record = snapshot;
+                            notify("O " + VehicleName(record) + " foi destruído. Use Buscar na Frota para recuperá-lo.");
+                        }
                         else log("Could not persist destroyed vehicle " + record.Id + ": " + store.Error);
                     }
                 }
@@ -222,7 +227,7 @@ namespace LumenSante.Runtime
                     else if (spawnAttempts >= 15 && !spawnFailureNotified)
                     {
                         spawnFailureNotified = true;
-                        NotifyOnce(ownerId, VehicleName(record) + " reservado, mas não foi possível materializá-lo. Tente novamente em F6 > Gerenciar médicos. " + reason);
+                        NotifyOnce(ownerId, VehicleName(record) + " reservado, mas não foi possível materializá-lo. Tente novamente em Ride4U > Frota > Buscar. " + reason);
                         log("Initial vehicle spawn deferred after " + spawnAttempts + " attempts: " + reason);
                     }
                 }
@@ -233,7 +238,7 @@ namespace LumenSante.Runtime
             if (record.State == DoctorVehicleStates.Available && (record.EngineHealth <= 0 || record.BodyHealth <= 0))
             {
                 record.State = DoctorVehicleStates.Destroyed;
-                if (store.Save(record)) notify("O " + VehicleName(record) + " foi marcado como destruído. Recupere-o gratuitamente em F6 > Gerenciar médicos.");
+                if (store.Save(record)) notify("O " + VehicleName(record) + " foi marcado como destruído. Recupere-o gratuitamente em Ride4U > Frota > Buscar.");
                 else log("Lost snapshot could not be marked destroyed: " + store.Error);
             }
 
@@ -279,7 +284,7 @@ namespace LumenSante.Runtime
                         record.State = DoctorVehicleStates.Lost;
                         if (store.Save(record))
                         {
-                            NotifyOnce(ownerId, "O " + VehicleName(record) + " não pôde voltar ao último local. Use F6 > Gerenciar médicos para tentar novamente.");
+                            NotifyOnce(ownerId, "O " + VehicleName(record) + " não pôde voltar ao último local. Use Ride4U > Frota > Buscar para tentar novamente.");
                             log("Unmaterialized vehicle marked lost after bounded retries: " + record.Id);
                         }
                     }
@@ -298,102 +303,124 @@ namespace LumenSante.Runtime
                 record.State == DoctorVehicleStates.Reserved);
         }
 
-        internal bool CanRequestDelivery(string ownerId)
+        internal bool RequestFleetDelivery(string ownerId, string vehicleId, CharacterLocation playerLocation, Action<string> report = null)
         {
-            var record = store.FindByOwner(ownerId);
-            return record != null && record.State == DoctorVehicleStates.Available;
+            report = report ?? notify;
+            var record = store.FindById(vehicleId);
+            if (record == null || record.OwnerId != ownerId || (record.State != DoctorVehicleStates.Available &&
+                record.State != DoctorVehicleStates.Reserved && record.State != DoctorVehicleStates.Destroyed &&
+                record.State != DoctorVehicleStates.Lost))
+            { report("O veículo não está disponível para entrega."); return false; }
+            return BeginDelivery(record, activeLabel, playerLocation, report);
         }
 
-        internal bool RequestDelivery(string ownerId, string ownerName, CharacterLocation playerLocation)
+        private bool BeginDelivery(DoctorVehicleRecord record, string ownerName, CharacterLocation playerLocation, Action<string> report)
         {
-            return BeginDelivery(ownerId, ownerName, playerLocation, false);
-        }
-
-        internal string GetActionLabel(string ownerId)
-        {
-            var record = store.FindByOwner(ownerId);
-            if (record == null) return "Trazer meu veículo";
-            string vehicleName = VehicleName(record);
-            if (record.State == DoctorVehicleStates.Available) return "Trazer meu " + vehicleName;
-            if (record.State == DoctorVehicleStates.Reserved) return "Gerar " + vehicleName + " · Grátis";
-            return "Recuperar " + vehicleName + " · Grátis";
-        }
-
-        internal bool TryRecover(string ownerId, string ownerName, CharacterLocation playerLocation)
-        {
-            return BeginDelivery(ownerId, ownerName, playerLocation, true);
-        }
-
-        private bool BeginDelivery(string ownerId, string ownerName, CharacterLocation playerLocation, bool recovery)
-        {
+            string ownerId = record.OwnerId;
             if (pendingDeliveryOwner != null)
-            { notify(pendingDeliveryOwner == ownerId ? "Seu veículo já está a caminho." : "Outro veículo já está em entrega."); return false; }
+            { report("Aguarde a conclusão da entrega atual."); return false; }
             if (ownerId != activeOwner || playerLocation == null || !playerLocation.IsValid)
-            { notify("Ative o médico para solicitar o veículo."); return false; }
+            { report("Ative o médico para solicitar o veículo."); return false; }
+            if (!runtime.OwnershipReady || !store.Writable)
+            { report("A identificação ou o registro do veículo está indisponível."); return false; }
 
-            var record = store.FindByOwner(ownerId);
-            bool recoverable = record != null && (record.State == DoctorVehicleStates.Destroyed ||
-                record.State == DoctorVehicleStates.Lost || record.State == DoctorVehicleStates.Reserved);
-            if (record == null || (recovery ? !recoverable : record.State != DoctorVehicleStates.Available))
-            { notify(recovery ? "O veículo não precisa de recuperação neste momento." : "O veículo não está disponível para entrega."); return false; }
-            if (!runtime.OwnershipReady)
-            { notify("O jogo ainda não liberou a identificação segura do veículo. Consulte characters.log."); return false; }
-
-            bool exists = runtime.TryFindOwned(record, out bool destroyed, out bool occupied, out bool scanComplete);
-            if (!scanComplete)
-            { notify("Aguarde a verificação segura do veículo e tente novamente."); return false; }
-            if (occupied)
-            { notify("O " + VehicleName(record) + " já está ocupado; não será movido."); return false; }
-            if (destroyed && !recovery)
+            var previous = store.FindByOwner(ownerId);
+            if (previous == null) return false;
+            bool switching = previous.Id != record.Id;
+            bool removePrevious = false;
+            if (switching && previous.State != DoctorVehicleStates.InService)
             {
-                if (runtime.TryCapture(record, out var destroyedSnapshot)) record = destroyedSnapshot;
-                record.State = DoctorVehicleStates.Destroyed;
-                if (store.Save(record)) runtime.EnsureBlip(record, false, VehicleName(record) + " de " + SafeLabel(ownerName, ownerId));
-                notify("O " + VehicleName(record) + " está destruído. Use a recuperação gratuita em F6 > Gerenciar médicos.");
-                return false;
+                removePrevious = runtime.TryFindOwned(previous, out bool wreck, out bool busy, out bool complete);
+                if (!complete || busy)
+                { report(busy ? "Desocupe o veículo atual antes da troca." : "Aguarde a verificação do veículo atual."); return false; }
+                if (removePrevious)
+                {
+                    if (!runtime.TryCapture(previous, out var snapshot))
+                    { report("Não foi possível verificar o veículo atual."); return false; }
+                    snapshot.State = wreck ? DoctorVehicleStates.Destroyed : DoctorVehicleStates.Available;
+                    if (!store.Save(snapshot))
+                    { report("Não foi possível salvar o veículo atual."); return false; }
+                }
             }
 
-            if (exists && !recovery)
+            bool exists = runtime.TryFindOwned(record, out bool destroyed, out bool occupied, out bool scanComplete);
+            if (!scanComplete || occupied)
+            { report(occupied ? "O veículo solicitado está ocupado." : "Aguarde a verificação do veículo solicitado."); return false; }
+
+            // A purchase awaiting its first spawn must keep the condition of the offer.
+            bool recovery = destroyed || record.State == DoctorVehicleStates.Destroyed || record.State == DoctorVehicleStates.Lost;
+            bool spawn = !exists || recovery;
+            if (!spawn)
             {
                 if (!runtime.TryCapture(record, out var snapshot))
-                { notify("Não foi possível confirmar com segurança o estado do " + VehicleName(record) + "."); return false; }
+                { report("Não foi possível verificar o veículo solicitado."); return false; }
                 record = snapshot;
+                if (runtime.IsNear(record.Location, playerLocation, NearbyVehicleDeliveryDistance))
+                {
+                    if (removePrevious && !runtime.TryDeleteOwned(previous, out _, out string removalError))
+                    { report("N\u00e3o foi poss\u00edvel guardar o ve\u00edculo atual: " + removalError); return false; }
+                    record.State = DoctorVehicleStates.Available;
+                    if (!store.Save(record, makeActive: switching))
+                    {
+                        log("Nearby vehicle selection commit failed for " + record.Id + ": " + store.Error);
+                        report("N\u00e3o foi poss\u00edvel registrar o ve\u00edculo selecionado.");
+                        return false;
+                    }
+                    activeLabel = ownerName;
+                    runtime.EnsureBlip(record, true, VehicleName(record) + " de " + SafeLabel(ownerName, ownerId));
+                    report("Seu " + VehicleName(record) + " j\u00e1 est\u00e1 pr\u00f3ximo. V\u00e1 at\u00e9 ele; nenhum motorista foi enviado.");
+                    log("Skipped vehicle delivery because " + record.Id + " was within " + NearbyVehicleDeliveryDistance + " metres.");
+                    return true;
+                }
             }
             else
             {
                 if (!runtime.TryFindDeliverySpot(playerLocation, out var location, out string spotError))
-                {
-                    log("Nearby vehicle delivery spot unavailable for " + ownerId + ": " + spotError);
-                    notify("Não foi encontrada uma via livre nas quadras próximas: " + spotError);
-                    return false;
-                }
-                if (exists && !runtime.TryDeleteOwned(record, out occupied, out string deleteError))
-                { notify(occupied ? "Recuperação adiada: o veículo está ocupado." : "Não foi possível liberar o veículo anterior: " + deleteError); return false; }
-                if (!runtime.TrySpawn(record, location, recovery, out var spawned, out string spawnError))
+                { report("Não foi encontrada uma via livre nas quadras próximas: " + spotError); return false; }
+                if (exists && !runtime.TryDeleteOwned(record, out _, out string deleteError))
+                { report("Não foi possível liberar o veículo anterior: " + deleteError); return false; }
+                if (!runtime.TrySpawn(record, location, recovery, out var spawned, out string spawnError, 1500))
                 {
                     log("Vehicle delivery materialization failed for " + record.Id + ": " + spawnError);
-                    notify((recovery ? "Não foi possível recuperar" : "Não foi possível materializar") + " o " + VehicleName(record) + ": " + spawnError);
+                    report("Não foi possível trazer o " + VehicleName(record) + ": " + spawnError);
                     return false;
                 }
                 record = spawned;
             }
 
             record.State = DoctorVehicleStates.Available;
-            if (!store.Save(record)) log("Delivery vehicle checkpoint will retry for " + record.Id + ": " + store.Error);
-            runtime.EnsureBlip(record, true, VehicleName(record) + " de " + SafeLabel(ownerName, ownerId));
-            if (!runtime.TryStartDelivery(record, playerLocation, out string startError))
+            bool started = false;
+            try
             {
-                notify(recovery
-                    ? VehicleName(record) + " recuperado, mas o motorista não pôde iniciar: " + startError
-                    : "O " + VehicleName(record) + " está disponível, mas não foi possível iniciar a entrega: " + startError);
-                return false;
+                if (!runtime.TryStartDelivery(record, playerLocation, out string startError))
+                { report("Não foi possível iniciar a entrega: " + startError); return false; }
+                started = true;
+                if (removePrevious && !runtime.TryDeleteOwned(previous, out _, out string removalError))
+                { report("Não foi possível guardar o veículo atual: " + removalError); return false; }
+                if (!store.Save(record, makeActive: switching))
+                {
+                    log("Delivery commit failed for " + record.Id + ": " + store.Error);
+                    report("Não foi possível registrar a entrega.");
+                    return false;
+                }
+                pendingDeliveryOwner = ownerId;
             }
-
-            pendingDeliveryOwner = ownerId;
+            finally
+            {
+                if (pendingDeliveryOwner == null)
+                {
+                    if (started) runtime.CancelDelivery();
+                    if (spawn && !runtime.TryDeleteOwned(record, out _, out string cleanupError))
+                        log("Delivery cleanup failed for " + record.Id + ": " + cleanupError);
+                }
+            }
             activeLabel = ownerName;
-            notify(recovery ? VehicleName(record) + " recuperado gratuitamente; motorista a caminho." : "Motorista a caminho com o seu " + VehicleName(record) + ".");
-            log((recovery ? "Started recovery delivery for " : "Started driver delivery for ") + VehicleName(record) + " " +
-                record.Id + " owned by " + ownerId + ".");
+            restoreAttempts = 0;
+            lastRestoreAttempt = DateTime.MinValue;
+            runtime.EnsureBlip(record, true, VehicleName(record) + " de " + SafeLabel(ownerName, ownerId));
+            report(recovery ? VehicleName(record) + " recuperado gratuitamente. Motorista a caminho." :
+                "Motorista a caminho com o seu " + VehicleName(record) + ".");
+            log("Started vehicle delivery for " + record.Id + " owned by " + ownerId + ".");
             return true;
         }
 
@@ -412,7 +439,7 @@ namespace LumenSante.Runtime
                 log("Simulated loss persisted but owned entity cleanup is pending: " + deleteError);
             activeLabel = ownerName;
             runtime.EnsureBlip(record, false, VehicleName(record) + " de " + SafeLabel(ownerName, ownerId));
-            notify("Perda simulada com segurança. Abra F6 > Gerenciar médicos e selecione a recuperação gratuita.");
+            notify("Perda simulada com segurança. Use Ride4U > Frota > Buscar para recuperar o veículo.");
             log("Simulated recoverable vehicle loss for doctor " + ownerId + ".");
             return true;
         }
@@ -433,7 +460,7 @@ namespace LumenSante.Runtime
                 ["X"] = record.Location?.X, ["Y"] = record.Location?.Y, ["Z"] = record.Location?.Z,
                 ["Heading"] = record.Location?.Heading, ["Plate"] = record.Plate,
                 ["EngineHealth"] = record.EngineHealth, ["BodyHealth"] = record.BodyHealth,
-                ["TankHealth"] = record.TankHealth, ["CanRecover"] = CanRecover(ownerId),
+                ["CanRecover"] = CanRecover(ownerId),
                 ["StoreWritable"] = store.Writable, ["StoreError"] = store.Error,
                 ["Runtime"] = runtime.CaptureDiagnostics(record, label)
             };

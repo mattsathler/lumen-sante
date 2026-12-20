@@ -15,6 +15,10 @@ namespace LumenSante.Persistence
         internal const string Lost = "Lost";
         internal const string Destroyed = "Destroyed";
         internal const string Retired = "Retired";
+        internal const string PendingPurchase = "PendingPurchase";
+        internal const string PendingSale = "PendingSale";
+        internal const string InService = "InService";
+        internal const string Sold = "Sold";
     }
 
     internal sealed class DoctorVehicleRecord
@@ -48,7 +52,34 @@ namespace LumenSante.Persistence
         public int CustomSecondaryBlue { get; set; }
         public float EngineHealth { get; set; }
         public float BodyHealth { get; set; }
-        public float TankHealth { get; set; }
+        public string PurchaseCommandId { get; set; }
+        public int PurchasePrice { get; set; }
+        public string SaleCommandId { get; set; }
+        public int SaleValue { get; set; }
+        public string ServiceCommandId { get; set; }
+        public string ServiceKind { get; set; }
+        public int ServiceFee { get; set; }
+        public long ServiceDueTicks { get; set; }
+        public bool ServicePaid { get; set; }
+        public bool ServiceRefundPending { get; set; }
+        public int[] ServiceOriginalModIndices { get; set; }
+        public bool[] ServiceOriginalModVariations { get; set; }
+        public bool[] ServiceOriginalToggleMods { get; set; }
+        public int ServiceOriginalPrimaryColor { get; set; }
+        public int ServiceOriginalSecondaryColor { get; set; }
+        public int ServiceOriginalPearlescentColor { get; set; }
+        public int ServiceOriginalRimColor { get; set; }
+        public int ServiceOriginalWheelType { get; set; }
+        public int ServiceOriginalWindowTint { get; set; }
+        public int ServiceOriginalLivery { get; set; }
+        public bool ServiceOriginalHasCustomPrimary { get; set; }
+        public int ServiceOriginalCustomPrimaryRed { get; set; }
+        public int ServiceOriginalCustomPrimaryGreen { get; set; }
+        public int ServiceOriginalCustomPrimaryBlue { get; set; }
+        public bool ServiceOriginalHasCustomSecondary { get; set; }
+        public int ServiceOriginalCustomSecondaryRed { get; set; }
+        public int ServiceOriginalCustomSecondaryGreen { get; set; }
+        public int ServiceOriginalCustomSecondaryBlue { get; set; }
 
         internal DoctorVehicleRecord Copy() => new DoctorVehicleRecord
         {
@@ -63,7 +94,26 @@ namespace LumenSante.Persistence
             CustomPrimaryGreen = CustomPrimaryGreen, CustomPrimaryBlue = CustomPrimaryBlue,
             HasCustomSecondary = HasCustomSecondary, CustomSecondaryRed = CustomSecondaryRed,
             CustomSecondaryGreen = CustomSecondaryGreen, CustomSecondaryBlue = CustomSecondaryBlue,
-            EngineHealth = EngineHealth, BodyHealth = BodyHealth, TankHealth = TankHealth
+            EngineHealth = EngineHealth, BodyHealth = BodyHealth,
+            PurchaseCommandId = PurchaseCommandId, PurchasePrice = PurchasePrice,
+            SaleCommandId = SaleCommandId, SaleValue = SaleValue,
+            ServiceCommandId = ServiceCommandId, ServiceKind = ServiceKind, ServiceFee = ServiceFee,
+            ServiceDueTicks = ServiceDueTicks, ServicePaid = ServicePaid, ServiceRefundPending = ServiceRefundPending,
+            ServiceOriginalModIndices = ServiceOriginalModIndices == null ? null : (int[])ServiceOriginalModIndices.Clone(),
+            ServiceOriginalModVariations = ServiceOriginalModVariations == null ? null : (bool[])ServiceOriginalModVariations.Clone(),
+            ServiceOriginalToggleMods = ServiceOriginalToggleMods == null ? null : (bool[])ServiceOriginalToggleMods.Clone(),
+            ServiceOriginalPrimaryColor = ServiceOriginalPrimaryColor, ServiceOriginalSecondaryColor = ServiceOriginalSecondaryColor,
+            ServiceOriginalPearlescentColor = ServiceOriginalPearlescentColor, ServiceOriginalRimColor = ServiceOriginalRimColor,
+            ServiceOriginalWheelType = ServiceOriginalWheelType, ServiceOriginalWindowTint = ServiceOriginalWindowTint,
+            ServiceOriginalLivery = ServiceOriginalLivery,
+            ServiceOriginalHasCustomPrimary = ServiceOriginalHasCustomPrimary,
+            ServiceOriginalCustomPrimaryRed = ServiceOriginalCustomPrimaryRed,
+            ServiceOriginalCustomPrimaryGreen = ServiceOriginalCustomPrimaryGreen,
+            ServiceOriginalCustomPrimaryBlue = ServiceOriginalCustomPrimaryBlue,
+            ServiceOriginalHasCustomSecondary = ServiceOriginalHasCustomSecondary,
+            ServiceOriginalCustomSecondaryRed = ServiceOriginalCustomSecondaryRed,
+            ServiceOriginalCustomSecondaryGreen = ServiceOriginalCustomSecondaryGreen,
+            ServiceOriginalCustomSecondaryBlue = ServiceOriginalCustomSecondaryBlue
         };
 
         internal bool Valid(bool allowRetired = true)
@@ -77,7 +127,20 @@ namespace LumenSante.Persistence
                  State == DoctorVehicleStates.Available && validLocation ||
                  State == DoctorVehicleStates.Lost && validLocation ||
                  State == DoctorVehicleStates.Destroyed && validLocation ||
-                 allowRetired && State == DoctorVehicleStates.Retired &&
+                allowRetired && State == DoctorVehicleStates.Retired &&
+                    ((PreviousState == DoctorVehicleStates.Reserved || PreviousState == DoctorVehicleStates.PendingPurchase) && Location == null ||
+                     (PreviousState == DoctorVehicleStates.Available || PreviousState == DoctorVehicleStates.Lost ||
+                      PreviousState == DoctorVehicleStates.Destroyed || PreviousState == DoctorVehicleStates.InService ||
+                      PreviousState == DoctorVehicleStates.PendingSale || PreviousState == DoctorVehicleStates.Sold) && validLocation) ||
+                 State == DoctorVehicleStates.PendingPurchase && Location == null && !string.IsNullOrWhiteSpace(PurchaseCommandId) && PurchasePrice > 0 ||
+                 State == DoctorVehicleStates.PendingSale && !string.IsNullOrWhiteSpace(SaleCommandId) && SaleValue > 0 &&
+                    (PreviousState == DoctorVehicleStates.Reserved && Location == null ||
+                     (PreviousState == DoctorVehicleStates.Available || PreviousState == DoctorVehicleStates.Lost || PreviousState == DoctorVehicleStates.Destroyed) && validLocation) ||
+                 State == DoctorVehicleStates.InService &&
+                    (PreviousState == DoctorVehicleStates.Reserved && Location == null && ServiceKind == "repair" ||
+                     validLocation && (PreviousState == DoctorVehicleStates.Available || PreviousState == DoctorVehicleStates.Lost || PreviousState == DoctorVehicleStates.Destroyed)) &&
+                    !string.IsNullOrWhiteSpace(ServiceCommandId) && (ServiceKind == "repair" || ServiceKind == "modification") && ServiceDueTicks > 0 ||
+                 State == DoctorVehicleStates.Sold && !string.IsNullOrWhiteSpace(SaleCommandId) && SaleValue > 0 &&
                     (PreviousState == DoctorVehicleStates.Reserved && Location == null ||
                      (PreviousState == DoctorVehicleStates.Available || PreviousState == DoctorVehicleStates.Lost || PreviousState == DoctorVehicleStates.Destroyed) && validLocation)) &&
                 (Plate == null || Plate.Length <= 8) && PlateStyle >= 0 && PlateStyle < 16 &&
@@ -87,11 +150,16 @@ namespace LumenSante.Persistence
                 Livery >= -1 && Livery < 256 && ModIndices != null && ModIndices.Length == 50 &&
                 ModIndices.All(x => x >= -1 && x < 10000) && ModVariations != null && ModVariations.Length == 50 &&
                 ToggleMods != null && ToggleMods.Length == 6 &&
+                (ServiceOriginalModIndices == null || ServiceOriginalModIndices.Length == 50 && ServiceOriginalModIndices.All(x => x >= -1 && x < 10000)) &&
+                (ServiceOriginalModVariations == null || ServiceOriginalModVariations.Length == 50) &&
+                (ServiceOriginalToggleMods == null || ServiceOriginalToggleMods.Length == 6) &&
                 ColorChannel(CustomPrimaryRed) && ColorChannel(CustomPrimaryGreen) && ColorChannel(CustomPrimaryBlue) &&
                 ColorChannel(CustomSecondaryRed) && ColorChannel(CustomSecondaryGreen) && ColorChannel(CustomSecondaryBlue) &&
+                ColorChannel(ServiceOriginalCustomPrimaryRed) && ColorChannel(ServiceOriginalCustomPrimaryGreen) && ColorChannel(ServiceOriginalCustomPrimaryBlue) &&
+                ColorChannel(ServiceOriginalCustomSecondaryRed) && ColorChannel(ServiceOriginalCustomSecondaryGreen) && ColorChannel(ServiceOriginalCustomSecondaryBlue) &&
                 Finite(EngineHealth) && EngineHealth >= -4000 && EngineHealth <= 1000 &&
                 Finite(BodyHealth) && BodyHealth >= 0 && BodyHealth <= 1000 &&
-                Finite(TankHealth) && TankHealth >= -4000 && TankHealth <= 1000;
+                PurchasePrice >= 0 && SaleValue >= 0 && ServiceFee >= 0;
         }
 
         private static bool ColorChannel(int value) => value >= 0 && value <= 255;
@@ -102,7 +170,7 @@ namespace LumenSante.Persistence
             Id = Guid.NewGuid().ToString("N"), OwnerId = ownerId, Model = "blista", OwnershipToken = token,
             State = DoctorVehicleStates.Reserved, PlateStyle = 0, Livery = -1,
             ModIndices = Enumerable.Repeat(-1, 50).ToArray(), ModVariations = new bool[50],
-            ToggleMods = new bool[6], BodyHealth = 1000, EngineHealth = 1000, TankHealth = 1000
+            ToggleMods = new bool[6], BodyHealth = 1000, EngineHealth = 1000
         };
     }
 
@@ -117,7 +185,7 @@ namespace LumenSante.Persistence
 
         private sealed class Document
         {
-            public int Version { get; set; } = 2;
+            public int Version { get; set; } = 3;
             public List<OwnerVehicles> Doctors { get; set; } = new List<OwnerVehicles>();
         }
 
@@ -167,7 +235,8 @@ namespace LumenSante.Persistence
         {
             var owner = FindOwner(data, ownerId);
             return owner == null ? null : owner.Vehicles.FirstOrDefault(x =>
-                x.Id == owner.ActiveVehicleId && x.State != DoctorVehicleStates.Retired)?.Copy();
+                x.Id == owner.ActiveVehicleId && x.State != DoctorVehicleStates.Retired &&
+                x.State != DoctorVehicleStates.Sold && x.State != DoctorVehicleStates.PendingSale)?.Copy();
         }
 
         internal string ActiveVehicleId(string ownerId) => FindOwner(data, ownerId)?.ActiveVehicleId;
@@ -213,21 +282,95 @@ namespace LumenSante.Persistence
                 next.Doctors.Add(owner);
             }
             owner.Vehicles.Add(vehicle.Copy());
-            if (makeActive || string.IsNullOrEmpty(owner.ActiveVehicleId)) owner.ActiveVehicleId = vehicle.Id;
+            if (makeActive || (string.IsNullOrEmpty(owner.ActiveVehicleId) && vehicle.State != DoctorVehicleStates.PendingPurchase))
+                owner.ActiveVehicleId = vehicle.Id;
             return Commit(next);
         }
 
-        internal bool SetActiveVehicle(string ownerId, string vehicleId)
+        internal DoctorVehicleRecord FindByPurchaseCommand(string commandId) => data.Doctors.SelectMany(x => x.Vehicles)
+            .FirstOrDefault(x => x.PurchaseCommandId == commandId)?.Copy();
+
+        internal DoctorVehicleRecord FindBySaleCommand(string commandId) => data.Doctors.SelectMany(x => x.Vehicles)
+            .FirstOrDefault(x => x.SaleCommandId == commandId)?.Copy();
+
+        internal bool CompletePurchase(string commandId)
         {
+            var current = FindByPurchaseCommand(commandId);
+            if (current == null) return false;
+            if (current.State != DoctorVehicleStates.PendingPurchase) return true;
+            var next = Copy();
+            var owner = FindOwner(next, current.OwnerId);
+            var item = owner?.Vehicles.FirstOrDefault(x => x.Id == current.Id);
+            if (item == null) return false;
+            item.State = DoctorVehicleStates.Reserved;
+            return Commit(next);
+        }
+
+        internal bool CancelPendingPurchase(string commandId)
+        {
+            var current = FindByPurchaseCommand(commandId);
+            if (current == null) return true;
+            if (current.State != DoctorVehicleStates.PendingPurchase) return false;
+            var next = Copy();
+            var owner = FindOwner(next, current.OwnerId);
+            owner.Vehicles.RemoveAll(x => x.Id == current.Id);
+            if (owner.Vehicles.Count == 0) next.Doctors.Remove(owner);
+            return Commit(next);
+        }
+
+        internal bool BeginSale(string ownerId, string vehicleId, string replacementId, string commandId, int value)
+        {
+            if (string.IsNullOrWhiteSpace(commandId) || value <= 0) return false;
+            var previousSale = FindBySaleCommand(commandId);
+            if (previousSale != null) return previousSale.OwnerId == ownerId && previousSale.Id == vehicleId;
             var next = Copy();
             var owner = FindOwner(next, ownerId);
-            if (owner == null || !owner.Vehicles.Any(x => x.Id == vehicleId && x.State != DoctorVehicleStates.Retired))
-            { Error = "Active vehicle must belong to the doctor and cannot be retired."; return false; }
-            owner.ActiveVehicleId = vehicleId;
+            var item = owner?.Vehicles.FirstOrDefault(x => x.Id == vehicleId && x.State != DoctorVehicleStates.Retired && x.State != DoctorVehicleStates.Sold);
+            if (item == null || item.State == DoctorVehicleStates.InService || item.State == DoctorVehicleStates.PendingPurchase ||
+                item.State == DoctorVehicleStates.PendingSale) return false;
+            if (owner.ActiveVehicleId == vehicleId)
+            {
+                var replacement = owner.Vehicles.FirstOrDefault(x => x.Id == replacementId && x.Id != vehicleId &&
+                    x.State != DoctorVehicleStates.Retired && x.State != DoctorVehicleStates.Sold &&
+                    x.State != DoctorVehicleStates.PendingPurchase && x.State != DoctorVehicleStates.PendingSale &&
+                    x.State != DoctorVehicleStates.InService && x.EngineHealth > 0 && x.BodyHealth > 0);
+                if (replacement == null) return false;
+                owner.ActiveVehicleId = replacement.Id;
+            }
+            item.PreviousState = item.State;
+            item.State = DoctorVehicleStates.PendingSale;
+            item.SaleCommandId = commandId;
+            item.SaleValue = value;
             return Commit(next);
         }
 
-        internal bool Save(DoctorVehicleRecord vehicle)
+        internal bool CompleteSale(string commandId)
+        {
+            var current = FindBySaleCommand(commandId);
+            if (current == null) return true;
+            if (current.State == DoctorVehicleStates.Sold) return true;
+            if (current.State != DoctorVehicleStates.PendingSale) return false;
+            var next = Copy();
+            var owner = FindOwner(next, current.OwnerId);
+            var item = owner?.Vehicles.FirstOrDefault(x => x.Id == current.Id);
+            if (item == null) return true;
+            item.State = DoctorVehicleStates.Sold;
+            return Commit(next);
+        }
+
+        internal bool RemoveSold(string id)
+        {
+            var current = FindById(id);
+            if (current == null) return true;
+            if (current.State != DoctorVehicleStates.Sold) return false;
+            var next = Copy();
+            var owner = FindOwner(next, current.OwnerId);
+            owner.Vehicles.RemoveAll(x => x.Id == id);
+            if (owner.Vehicles.Count == 0) next.Doctors.Remove(owner);
+            return Commit(next);
+        }
+
+        internal bool Save(DoctorVehicleRecord vehicle, bool makeActive = false)
         {
             if (vehicle == null || !vehicle.Valid()) { Error = "Vehicle record is invalid."; return false; }
             var next = Copy();
@@ -235,6 +378,12 @@ namespace LumenSante.Persistence
             int index = owner?.Vehicles.FindIndex(x => x.Id == vehicle.Id) ?? -1;
             if (index < 0 || owner.Vehicles[index].OwnershipToken != vehicle.OwnershipToken)
             { Error = "Vehicle identity cannot be changed or added through Save."; return false; }
+            if (makeActive)
+            {
+                if (vehicle.State != DoctorVehicleStates.Available)
+                { Error = "Only an available vehicle can start delivery."; return false; }
+                owner.ActiveVehicleId = vehicle.Id;
+            }
             owner.Vehicles[index] = vehicle.Copy();
             return Commit(next);
         }
@@ -246,7 +395,14 @@ namespace LumenSante.Persistence
             var owner = FindOwner(next, ownerId);
             if (owner == null) return true;
             foreach (var item in owner.Vehicles.Where(x => x.State != DoctorVehicleStates.Retired))
-            { item.PreviousState = item.State; item.State = DoctorVehicleStates.Retired; }
+            {
+                string previous = item.State;
+                if (item.State == DoctorVehicleStates.InService || item.State == DoctorVehicleStates.PendingSale ||
+                    item.State == DoctorVehicleStates.Sold)
+                    previous = item.PreviousState;
+                item.PreviousState = previous;
+                item.State = DoctorVehicleStates.Retired;
+            }
             owner.ActiveVehicleId = null;
             return Commit(next);
         }
@@ -259,7 +415,9 @@ namespace LumenSante.Persistence
             foreach (var item in owner.Vehicles.Where(x => x.State == DoctorVehicleStates.Retired))
             { item.State = item.PreviousState; item.PreviousState = null; }
             if (string.IsNullOrEmpty(owner.ActiveVehicleId))
-                owner.ActiveVehicleId = owner.Vehicles.FirstOrDefault(x => x.State != DoctorVehicleStates.Retired)?.Id;
+                owner.ActiveVehicleId = owner.Vehicles.FirstOrDefault(x => x.State != DoctorVehicleStates.Retired &&
+                    x.State != DoctorVehicleStates.Sold && x.State != DoctorVehicleStates.PendingPurchase &&
+                    x.State != DoctorVehicleStates.PendingSale)?.Id;
             return Commit(next);
         }
 
@@ -272,14 +430,16 @@ namespace LumenSante.Persistence
             var owner = FindOwner(next, current.OwnerId);
             owner.Vehicles.RemoveAll(x => x.Id == id);
             if (owner.ActiveVehicleId == id || string.IsNullOrEmpty(owner.ActiveVehicleId))
-                owner.ActiveVehicleId = owner.Vehicles.FirstOrDefault(x => x.State != DoctorVehicleStates.Retired)?.Id;
+                owner.ActiveVehicleId = owner.Vehicles.FirstOrDefault(x => x.State != DoctorVehicleStates.Retired &&
+                    x.State != DoctorVehicleStates.Sold && x.State != DoctorVehicleStates.PendingPurchase &&
+                    x.State != DoctorVehicleStates.PendingSale)?.Id;
             if (owner.Vehicles.Count == 0) next.Doctors.Remove(owner);
             return Commit(next);
         }
 
         private Document Copy() => new Document
         {
-            Version = 2,
+            Version = 3,
             Doctors = data.Doctors.Select(x => new OwnerVehicles
             {
                 OwnerId = x.OwnerId, ActiveVehicleId = x.ActiveVehicleId,
@@ -296,7 +456,7 @@ namespace LumenSante.Persistence
                 string text = File.ReadAllText(source, Encoding.UTF8);
                 var fields = json.DeserializeObject(text) as Dictionary<string, object>;
                 if (fields == null || !fields.TryGetValue("Version", out var version) || !(version is int)) return null;
-                future = (int)version > 2;
+                future = (int)version > 3;
                 if (future) return null;
                 if ((int)version == 1)
                 {
@@ -310,7 +470,7 @@ namespace LumenSante.Persistence
                     migrated = true;
                     return new Document
                     {
-                        Version = 2,
+                        Version = 3,
                         Doctors = legacy.Vehicles.GroupBy(x => x.OwnerId).Select(group => new OwnerVehicles
                         {
                             OwnerId = group.Key,
@@ -320,9 +480,14 @@ namespace LumenSante.Persistence
                     };
                 }
 
-                if ((int)version != 2 || !fields.TryGetValue("Doctors", out var doctors) ||
+                if (((int)version != 2 && (int)version != 3) || !fields.TryGetValue("Doctors", out var doctors) ||
                     !(doctors is System.Collections.IEnumerable)) return null;
                 var value = json.Deserialize<Document>(text);
+                if (value != null && value.Version == 2)
+                {
+                    value.Version = 3;
+                    migrated = true;
+                }
                 if (!ValidDocument(value)) return null;
                 return value;
             }
@@ -331,7 +496,7 @@ namespace LumenSante.Persistence
 
         private static bool ValidDocument(Document value)
         {
-            if (value == null || value.Version != 2 || value.Doctors == null) return false;
+            if (value == null || value.Version != 3 || value.Doctors == null) return false;
             if (value.Doctors.Any(x => x == null || !ValidId(x.OwnerId) || x.Vehicles == null)) return false;
             if (value.Doctors.Select(x => x.OwnerId).Distinct(StringComparer.Ordinal).Count() != value.Doctors.Count) return false;
             var all = value.Doctors.SelectMany(x => x.Vehicles).ToArray();
@@ -341,13 +506,11 @@ namespace LumenSante.Persistence
             foreach (var owner in value.Doctors)
             {
                 if (owner.Vehicles.Any(x => x.OwnerId != owner.OwnerId)) return false;
-                var active = owner.Vehicles.Where(x => x.State != DoctorVehicleStates.Retired).ToArray();
-                if (active.Length == 0)
-                {
-                    if (!string.IsNullOrEmpty(owner.ActiveVehicleId)) return false;
-                }
-                else if (string.IsNullOrEmpty(owner.ActiveVehicleId) ||
-                    active.Count(x => x.Id == owner.ActiveVehicleId) != 1) return false;
+                var active = owner.Vehicles.Where(x => x.State != DoctorVehicleStates.Retired &&
+                    x.State != DoctorVehicleStates.Sold && x.State != DoctorVehicleStates.PendingPurchase &&
+                    x.State != DoctorVehicleStates.PendingSale).ToArray();
+                if (!string.IsNullOrEmpty(owner.ActiveVehicleId) && active.Count(x => x.Id == owner.ActiveVehicleId) != 1)
+                    return false;
             }
             return true;
         }
@@ -358,7 +521,7 @@ namespace LumenSante.Persistence
         private bool Commit(Document next)
         {
             if (!Writable) { Error = "Vehicle store is read-only."; return false; }
-            next.Version = 2;
+            next.Version = 3;
             if (!ValidDocument(next)) { Error = "Vehicle collection invariant failed."; return false; }
             string temporary = path + ".tmp";
             try

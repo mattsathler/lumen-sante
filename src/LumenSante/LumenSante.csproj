@@ -45,6 +45,18 @@
       <Link>LumenSante\assets\phone\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\assets\phone\ride4u_*.png">
+      <Link>LumenSante\assets\phone\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\ride4u-vehicles\*.jpg">
+      <Link>LumenSante\assets\phone\ride4u-vehicles\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\assets\phone\ride4u-vehicles\SOURCES.md">
+      <Link>LumenSante\assets\phone\ride4u-vehicles\SOURCES.md</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\assets\phone\mazebank.png">
       <Link>LumenSante\assets\phone\mazebank.png</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

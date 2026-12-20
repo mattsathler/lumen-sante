@@ -14,6 +14,7 @@ using LumenSante.Apps;
 using LumenSante.Apps.Ulsa;
 using System.Collections.Generic;
 using LumenSante.Apps.MazeBank;
+using LumenSante.Apps.Ride4u;
 
 namespace LumenSante.Interface
 {
@@ -65,7 +66,7 @@ namespace LumenSante.Interface
         internal const int BannerTop = 43;
         internal bool IsBannerHovered(float screenX, float screenY) =>
             ContainsLocal(screenX, screenY, NotificationArtwork.Inset, BannerTop,
-                NotificationArtwork.Width, NotificationArtwork.Banner);
+                NotificationArtwork.Width, NotificationArtwork.Height);
 
         internal bool StartsCenterPull(float x, float y) => ContainsLocal(x, y, 0, 0, 360, 104);
 
@@ -76,18 +77,18 @@ namespace LumenSante.Interface
 
         internal bool IsDeleteHovered(int row, float x, float y)
         {
-            var button = NotificationArtwork.DeleteBounds(NotificationArtwork.Height(row));
+            var button = NotificationArtwork.DeleteBounds;
             return ContainsLocal(x, y, NotificationArtwork.Inset + button.X,
                 NotificationArtwork.Top(row) + button.Y, button.Width, button.Height);
         }
 
         internal bool IsNotificationHovered(int index, float screenX, float screenY) =>
             ContainsLocal(screenX, screenY, NotificationArtwork.Inset, NotificationArtwork.Top(index),
-                NotificationArtwork.Width, NotificationArtwork.Height(index));
+                NotificationArtwork.Width, NotificationArtwork.Height);
 
         internal const float HiddenOffset = .60f;
         internal static float PreviewOffset(float progress) =>
-            HiddenOffset - .26f * progress * progress * (3f - 2f * progress);
+            HiddenOffset - .14f * progress * progress * (3f - 2f * progress);
 
         private static bool Inside(float x, float y, float left, float top, float width, float height) =>
             x >= left && x <= left + width && y >= top && y <= top + height;
@@ -110,6 +111,13 @@ namespace LumenSante.Interface
         private readonly System.Diagnostics.Stopwatch ulsaClock = new System.Diagnostics.Stopwatch();
         private float previousTab;
         private UlsaView lastUlsaView;
+        private string ride4uRenderKey;
+        private CustomSprite ride4uPage;
+        private Image ride4uHeader;
+        private bool ride4uHeaderAttempted;
+        private readonly Ride4uCardCache<CustomSprite> ride4uCards;
+        private CustomSprite ride4uBorder, ride4uFetch, ride4uUse;
+        private readonly Dictionary<string, Image> ride4uIcons = new Dictionary<string, Image>();
         private Bitmap ulsaHeader;
         private Bitmap ulsaCampus;
         private CustomSprite statusArtwork;
@@ -129,12 +137,21 @@ namespace LumenSante.Interface
             this.assetDirectory = assetDirectory;
             this.textureCache = textureCache;
             this.log = log;
+            ride4uCards = new Ride4uCardCache<CustomSprite>(assetDirectory, textureCache, log,
+                path => new CustomSprite(path, SizeF.Empty, PointF.Empty, Color.White));
             mazeBankRenderer = new MazeBankRenderer(assetDirectory, textureCache, log);
         }
 
+        private PhoneModal renderedModal;
+        private CustomSprite modalArtwork;
+
         internal void ResetAppTransition()
         {
+            renderedModal = null;
+            modalArtwork = null;
             lastUlsaView = null;
+            ride4uRenderKey = null;
+            ride4uPage = null;
             ulsaPage = null;
             ulsaCache.Clear();
             ulsaClock.Reset();
@@ -145,6 +162,9 @@ namespace LumenSante.Interface
         {
             ulsaHeader?.Dispose();
             ulsaCampus?.Dispose();
+            ride4uHeader?.Dispose();
+            foreach (Image icon in ride4uIcons.Values) icon.Dispose();
+            ride4uIcons.Clear();
         }
         internal PhoneAppInput MapAppInput(float x, float y, int scroll) => mazeBankRenderer.MapInput(x, y, scroll);
 
@@ -152,7 +172,7 @@ namespace LumenSante.Interface
             IPhoneAppView appView, string appError, IReadOnlyList<PhoneNotification> notifications,
             int notificationScroll,
             float deviceScale, float deviceOpacity, float deviceSlideOffset, float pageProgress, bool pageAnimating,
-            float mouseX, float mouseY, PhoneNotification banner, float bannerAlpha)
+            float mouseX, float mouseY, PhoneNotification banner, float bannerAlpha, PhoneModal modal, string appName)
         {
             if (Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) || Function.Call<bool>(Hash.IS_HUD_HIDDEN))
                 return null;
@@ -164,8 +184,18 @@ namespace LumenSante.Interface
             // Finish GDI and texture work before submitting any layers of this frame.
             if (appView is UlsaView university && lastUlsaView != university)
                 PrepareUniversity(university);
+            if (appView is Ride4uView rideView && ride4uRenderKey != rideView.RenderKey)
+                PrepareRide4u(rideView);
 
-            if (banner != null) PrepareCard(0, banner, NotificationArtwork.Banner);
+            if (modal != renderedModal)
+            {
+                renderedModal = modal;
+                modalArtwork = null;
+                if (modal != null)
+                    using (var bitmap = PhoneModalArtwork.Render(modal, appName))
+                        modalArtwork = CreateArtwork(bitmap);
+            }
+            if (banner != null) PrepareCard(0, banner, false);
             if (page == PhonePage.Notifications || (pageAnimating && previousPage == PhonePage.Notifications))
             {
                 bool empty = notifications.Count == 0;
@@ -175,10 +205,10 @@ namespace LumenSante.Interface
                         notificationBackdrop = CreateArtwork(bitmap);
                     emptyBackdrop = empty;
                 }
-                for (int i = 0; i < 4 && i + notificationScroll < notifications.Count; i++)
+                for (int i = 0; i < NotificationArtwork.VisibleRows && i + notificationScroll < notifications.Count; i++)
                 {
                     var item = notifications[notificationScroll + i];
-                    PrepareCard(i, item, NotificationArtwork.Height(i));
+                    PrepareCard(i, item, true);
                 }
             }
 
@@ -188,7 +218,7 @@ namespace LumenSante.Interface
                 pageAnimating && previousPage == PhonePage.Notifications ? 1f - pageProgress : 0f;
             if (shade > 0)
                 DrawLiveText(notificationBackdrop, layout.Left, layout.Top, layout.Width, layout.Height, shade);
-            if (page == PhonePage.App && !(appView is UlsaView))
+            if (page == PhonePage.App && !(appView is UlsaView) && !(appView is Ride4uView))
                 DrawDevice(appWallpaper, layout);
 
             float homeAlpha = pageProgress;
@@ -199,7 +229,8 @@ namespace LumenSante.Interface
                         112f * layout.UnitX, 112f * layout.UnitY, homeAlpha);
             }
 
-            if (!(appView is UlsaView)) DrawStatus(layout);
+            bool fullScreenApp = appView is UlsaView || appView is Ride4uView;
+            if (!fullScreenApp) DrawStatus(layout);
 
             if (page != PhonePage.Home)
                 DrawPageContent(page, doctorName, appView, appError, notifications,
@@ -208,7 +239,7 @@ namespace LumenSante.Interface
                 DrawPageContent(previousPage, doctorName, appView, appError, notifications,
                     notificationScroll, layout, 1f - pageProgress);
 
-            if (appView is UlsaView) DrawStatus(layout);
+            if (fullScreenApp) DrawStatus(layout);
             if (page != PhonePage.Home) DrawTime(gameTime, layout, 44f, 19f, .25f, 1f);
             if (page == PhonePage.Home)
             {
@@ -220,9 +251,13 @@ namespace LumenSante.Interface
             bool darkFooter = appView is UlsaView;
             DrawHomeIndicator(layout, closeY, mouseX, mouseY, page == PhonePage.App && !darkFooter);
 
-            if (banner != null) DrawCard(0, layout, PhoneFrameLayout.BannerTop, bannerAlpha);
+            if (modalArtwork != null)
+                DrawLiveText(modalArtwork, layout.Left, layout.Top, layout.Width, layout.Height, 1f);
+            else if (banner != null) DrawCard(0, layout, PhoneFrameLayout.BannerTop, bannerAlpha);
             DrawPointer(mouseX, mouseY, layout);
             opacity = 1f;
+            // Do not accept a confirmation if its texture could not be displayed.
+            if (modal != null && modalArtwork == null) return null;
             return layout;
         }
 
@@ -231,7 +266,7 @@ namespace LumenSante.Interface
             if (notification == null || Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) ||
                 Function.Call<bool>(Hash.IS_HUD_HIDDEN)) return;
             var layout = new PhoneFrameLayout(1f, PhoneFrameLayout.PreviewOffset(progress));
-            PrepareCard(0, notification, NotificationArtwork.Preview);
+            PrepareCard(0, notification, false);
             DrawDevice(homeWallpaper, layout);
             DrawStatus(layout);
             DrawTime(GameClock.Now, layout, 44f, 19f, .25f, 1f);
@@ -254,6 +289,11 @@ namespace LumenSante.Interface
                 DrawUniversity(layout, alpha);
                 return;
             }
+            if (appView is Ride4uView ride4u)
+            {
+                DrawRide4u(ride4u, layout, alpha);
+                return;
+            }
             var bankView = appView as MazeBankView;
             if (bankView == null)
                 bankView = new MazeBankView(doctorName,
@@ -263,17 +303,17 @@ namespace LumenSante.Interface
         }
 
         // The game's native text and rectangles are composited behind CustomSprite.
-        private readonly CustomSprite[] cards = new CustomSprite[4];
-        private readonly PhoneNotification[] cardItems = new PhoneNotification[4];
-        private readonly int[] cardHeights = new int[4];
+        private readonly CustomSprite[] cards = new CustomSprite[NotificationArtwork.VisibleRows];
+        private readonly PhoneNotification[] cardItems = new PhoneNotification[NotificationArtwork.VisibleRows];
+        private readonly bool[] cardCanDelete = new bool[NotificationArtwork.VisibleRows];
         private CustomSprite notificationBackdrop;
         private bool? emptyBackdrop;
-        private void PrepareCard(int slot, PhoneNotification item, int height)
+        private void PrepareCard(int slot, PhoneNotification item, bool canDelete)
         {
-            if (cardItems[slot] == item && cardHeights[slot] == height) return;
+            if (cardItems[slot] == item && cardCanDelete[slot] == canDelete) return;
             cardItems[slot] = item;
-            cardHeights[slot] = height;
-            using (var bitmap = NotificationArtwork.Render(item, height))
+            cardCanDelete[slot] = canDelete;
+            using (var bitmap = NotificationArtwork.Render(item, canDelete))
                 cards[slot] = CreateArtwork(bitmap);
         }
 
@@ -281,13 +321,13 @@ namespace LumenSante.Interface
         {
             DrawLiveText(cards[slot], layout.Left + NotificationArtwork.Inset * layout.UnitX,
                 layout.Top + top * layout.UnitY, NotificationArtwork.Width * layout.UnitX,
-                cardHeights[slot] * layout.UnitY, alpha);
+                NotificationArtwork.Height * layout.UnitY, alpha);
         }
 
         private void DrawNotificationCenter(IReadOnlyList<PhoneNotification> notifications,
             int notificationScroll, PhoneFrameLayout layout, float alpha)
         {
-            for (int i = 0; i < 4 && i + notificationScroll < notifications.Count; i++)
+            for (int i = 0; i < NotificationArtwork.VisibleRows && i + notificationScroll < notifications.Count; i++)
                 DrawCard(i, layout, NotificationArtwork.Top(i), alpha);
         }
 
@@ -295,6 +335,73 @@ namespace LumenSante.Interface
         {
             using (var bitmap = UlsaArtwork.Render(view, ulsaHeader, ulsaCampus, ulsaIndicator == null))
                 return CreateArtwork(bitmap);
+        }
+
+        internal void PreloadRide4u(IRide4uService service, Ride4uView view)
+        {
+            ride4uCards.Tick(service, view);
+        }
+
+        private void DrawRide4u(Ride4uView view, PhoneFrameLayout layout, float alpha)
+        {
+            if (ride4uPage == null) return;
+            void Layer(CustomSprite sprite, int x, int y, int width, int height) =>
+                DrawLiveText(sprite, layout.Left + x * layout.UnitX, layout.Top + y * layout.UnitY,
+                    width * layout.UnitX, height * layout.UnitY, alpha);
+            Layer(ride4uPage, 0, 0, 360, 700);
+            if (view.Tab == Ride4uTab.Workshop)
+            {
+                Layer(ride4uCards.Photo(view.SelectedVehicle?.Model), 30, 175, 112, 63);
+                return;
+            }
+            bool store = view.Tab == Ride4uTab.Store;
+            int count = store ? view.Offers.Length : view.Fleet.Length;
+            if (!store && view.SelectedVehicle != null)
+                Layer(view.SelectedVehicle.Active ? ride4uFetch : ride4uUse, Ride4uView.Inset, Ride4uView.ActionTop,
+                    Ride4uView.Half, Ride4uView.ActionHeight);
+            Layer(ride4uCards.Counter(view.Selection, count), 266, 119, 76, 32);
+            for (int row = 0; row < Ride4uView.Rows && view.FirstRow + row < count; row++)
+            {
+                int index = view.FirstRow + row;
+                int top = Ride4uView.ListTop + row * Ride4uView.RowPitch;
+                string id = store ? view.Offers[index].Id : view.Fleet[index].Id;
+                string model = store ? view.Offers[index].Model : view.Fleet[index].Model;
+                var card = ride4uCards.Row(id);
+                if (card == null) continue;
+                Layer(card, Ride4uView.Inset, top, Ride4uView.Width, Ride4uView.RowHeight);
+                Layer(ride4uCards.Photo(model), 26, top + 8, 96, 56);
+                if (view.Selection == index)
+                    Layer(ride4uBorder, Ride4uView.Inset, top, Ride4uView.Width, Ride4uView.RowHeight);
+            }
+        }
+
+        private void PrepareRide4u(Ride4uView view)
+        {
+            try
+            {
+                if (!ride4uHeaderAttempted)
+                {
+                    ride4uHeaderAttempted = true;
+                    using (var border = Ride4uArtwork.SelectionBorder()) ride4uBorder = CreateArtwork(border);
+                    using (var fetch = Ride4uArtwork.FleetButton("Buscar")) ride4uFetch = CreateArtwork(fetch);
+                    using (var use = Ride4uArtwork.FleetButton("Usar")) ride4uUse = CreateArtwork(use);
+                    try { ride4uHeader = Image.FromFile(Path.Combine(assetDirectory, "phone", "ride4u_header.png")); }
+                    catch (Exception error) { log?.Invoke("Ride4U header unavailable: " + error.Message); }
+                    foreach (var name in new[] { "shopping_cart", "directions_car", "build", "account_balance_wallet" })
+                    {
+                        try { ride4uIcons[name] = Image.FromFile(Path.Combine(assetDirectory, "material-icons", name + ".png")); }
+                        catch (Exception error) { log?.Invoke("Ride4U icon " + name + ": " + error.Message); }
+                    }
+                }
+                using (var bitmap = Ride4uArtwork.Render(view, ride4uHeader, ride4uIcons))
+                {
+                    var page = CreateArtwork(bitmap);
+                    if (page == null) return;
+                    ride4uPage = page;
+                }
+                ride4uRenderKey = view.RenderKey;
+            }
+            catch (Exception error) { log?.Invoke("Ride4U artwork failed: " + error); }
         }
 
         private void PrepareUniversity(UlsaView view)

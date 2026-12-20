@@ -5,6 +5,7 @@ using GTA;
 using GTA.Native;
 using LumenSante.Apps;
 using LumenSante.Apps.MazeBank;
+using LumenSante.Apps.Ride4u;
 using LumenSante.Runtime;
 
 namespace LumenSante.Interface
@@ -16,6 +17,7 @@ namespace LumenSante.Interface
         private const int PageAnimationMilliseconds = 280;
         private const int CursorScrollUp = 241;
         private const int CursorScrollDown = 242;
+        private const int CursorCancel = 238;
         private static readonly Control[] WalkingControls =
         {
             Control.MoveLeftRight, Control.MoveUpDown,
@@ -36,10 +38,14 @@ namespace LumenSante.Interface
         private PhonePage previousPage;
         private IPhoneApp activeApp;
         private string appError;
+        private PhoneModal errorModal;
+        private PhoneModal CurrentModal => page == PhonePage.App ? activeApp?.Dialogs.Current ?? errorModal : null;
         private Academics.IAcademicService academics;
         private PhoneAcademics appAcademics;
         private IPhoneUlsaEvents ulsaEventSource;
         private PhoneUlsaEvents appUlsaEvents;
+        private IRide4uService ride4uSource;
+        private PhoneRide4u appRide4u;
         private string doctorId;
         private string observedDoctorId;
         private string doctorName;
@@ -66,9 +72,10 @@ namespace LumenSante.Interface
 
         internal void Update(bool available, string activeDoctorId, string activeDoctor, DateTime? activeCreatedUtc,
             Func<PhoneWalletSnapshot> activeWalletReader, Academics.IAcademicService academicService,
-            IPhoneUlsaEvents eventService)
+            IPhoneUlsaEvents eventService, IRide4uService ride4uService)
         {
             // Called from the first plugin tick, including startup before a doctor is active.
+            renderer.PreloadRide4u(ride4uService, activeApp?.View as Ride4uView);
             if (activeApp == null && page == PhonePage.Home)
                 renderer.Preload(activeDoctorId, activeDoctor, activeCreatedUtc, activeWalletReader);
 
@@ -128,6 +135,7 @@ namespace LumenSante.Interface
 
             academics = academicService;
             ulsaEventSource = eventService;
+            ride4uSource = ride4uService;
             doctorName = activeDoctor ?? string.Empty;
             createdUtc = activeCreatedUtc;
             if (page == PhonePage.App && activeApp != null)
@@ -142,7 +150,9 @@ namespace LumenSante.Interface
             bool click = Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)Control.CursorAccept) ||
                 Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, (int)Control.CursorAccept);
             bool back = Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)Control.FrontendCancel) ||
-                Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, (int)Control.FrontendCancel);
+                Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, (int)Control.FrontendCancel) ||
+                Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, CursorCancel) ||
+                Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, CursorCancel);
             bool scrollUp = Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, CursorScrollUp) ||
                 Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, CursorScrollUp);
             bool scrollDown = Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, CursorScrollDown) ||
@@ -150,7 +160,7 @@ namespace LumenSante.Interface
             var bannerTime = DateTime.UtcNow;
             PhoneNotification banner = null;
             if (page == PhonePage.Notifications || deviceClosing) previewTimer.Clear();
-            else if (!deviceAnimating && !pageAnimating && !back &&
+            else if (CurrentModal == null && !deviceAnimating && !pageAnimating && !back &&
                 (!centerPull.HasValue || previewTimer.IsActive(bannerTime)))
                 banner = previewTimer.CurrentOrNext(notifications, bannerTime);
             bool overBanner = banner != null && new PhoneFrameLayout(1f).IsBannerHovered(mouseX, mouseY);
@@ -184,12 +194,12 @@ namespace LumenSante.Interface
                 click = false;
                 if (page != PhonePage.Home)
                 {
-                    if (!SafeBack()) Navigate(PhonePage.Home);
+                    if (activeApp?.Dialogs.Dismiss() != true && !SafeBack()) Navigate(PhonePage.Home);
                 }
                 else BeginClose();
             }
 
-            if (!overBanner && page == PhonePage.App && activeApp != null && (scrollUp || scrollDown))
+            if (!overBanner && CurrentModal == null && page == PhonePage.App && activeApp != null && (scrollUp || scrollDown))
                 SafeInput(new PhoneFrameLayout(DeviceScale()), mouseX, mouseY, scrollUp ? -1 : 1);
             else if (page == PhonePage.Notifications && (scrollUp || scrollDown))
                 ScrollNotifications(scrollUp ? -1 : 1);
@@ -203,14 +213,27 @@ namespace LumenSante.Interface
             float pageProgress = PageProgress();
             IPhoneAppView appView = activeApp?.View;
             if (appView == null && page == PhonePage.App && !string.IsNullOrWhiteSpace(appError))
+            {
+                if (errorModal == null || errorModal.Message != appError)
+                    errorModal = new PhoneModal("Aplicativo indisponível", appError, "Voltar", null, null, false);
                 appView = new MazeBankView(doctorName, PhoneWalletSnapshot.Unavailable(appError), 0, 3);
+            }
             var items = notifications.Ordered;
             PhoneFrameLayout? renderedLayout = renderer.Draw(page, previousPage, doctorName, appView, appError,
                 items, notificationScroll, DeviceScale(), DeviceOpacity(),
-                DeviceSlideOffset(), pageProgress, pageAnimating, mouseX, mouseY, banner, bannerAlpha);
+                DeviceSlideOffset(), pageProgress, pageAnimating, mouseX, mouseY, banner, bannerAlpha,
+                CurrentModal, activeApp?.Name ?? "Lumen Santé");
             if (!click || deviceAnimating || pageAnimating || !renderedLayout.HasValue) return;
 
             PhoneFrameLayout layout = renderedLayout.Value;
+            if (CurrentModal != null)
+            {
+                if (activeApp != null) SafeInput(layout, mouseX, mouseY, 0);
+                else if (layout.LocalX(mouseX) >= PhoneModal.Left && layout.LocalX(mouseX) < PhoneModal.Right &&
+                    layout.LocalY(mouseY) >= PhoneModal.ButtonTop && layout.LocalY(mouseY) < PhoneModal.ButtonTop + PhoneModal.ButtonHeight)
+                    Navigate(PhonePage.Home);
+                return;
+            }
             if (banner != null && layout.IsBannerHovered(mouseX, mouseY))
             {
                 previewTimer.Clear();
@@ -225,7 +248,7 @@ namespace LumenSante.Interface
                 HandleHomeClick(mouseX, mouseY, layout, activeWalletReader);
             else if (page == PhonePage.Notifications)
             {
-                for (int row = 0; row < 4 && notificationScroll + row < items.Count; row++)
+                for (int row = 0; row < NotificationArtwork.VisibleRows && notificationScroll + row < items.Count; row++)
                 {
                     if (!layout.IsNotificationHovered(row, mouseX, mouseY)) continue;
                     var item = items[notificationScroll + row];
@@ -256,13 +279,13 @@ namespace LumenSante.Interface
         private void MarkVisibleNotificationsPresented()
         {
             if (!open || page != PhonePage.Notifications) return;
-            foreach (PhoneNotification item in notifications.Ordered.Skip(notificationScroll).Take(4))
+            foreach (PhoneNotification item in notifications.Ordered.Skip(notificationScroll).Take(NotificationArtwork.VisibleRows))
                 if (item.State == PhoneNotificationState.Unread) notifications.MarkPresented(item.Id);
         }
 
         private void ScrollNotifications(int direction)
         {
-            int maximum = Math.Max(0, notifications.ActiveCount - 1);
+            int maximum = Math.Max(0, notifications.ActiveCount - NotificationArtwork.VisibleRows);
             notificationScroll = Math.Max(0, Math.Min(maximum, notificationScroll + direction));
         }
 
@@ -270,7 +293,8 @@ namespace LumenSante.Interface
         {
             PhoneNotification latest = notifications.Latest;
             int index = latest == null ? -1 : notifications.Ordered.ToList().FindIndex(item => item.Id == latest.Id);
-            notificationScroll = Math.Max(0, index);
+            notificationScroll = index;
+            ScrollNotifications(0);
         }
 
         private void OpenNotification(PhoneNotification item, Func<PhoneWalletSnapshot> walletReader)
@@ -308,6 +332,7 @@ namespace LumenSante.Interface
         private void OpenApp(string id, Func<PhoneWalletSnapshot> walletReader)
         {
             DisposeActiveApp();
+            errorModal = null;
             try
             {
                 activeApp = appRegistry.Create(id);
@@ -326,19 +351,24 @@ namespace LumenSante.Interface
         private PhoneAppContext CreateAppContext(string appId,
             Func<PhoneWalletSnapshot> walletReader)
         {
+            if (appAcademics == null && academics != null) appAcademics = new PhoneAcademics(academics);
+            if (appUlsaEvents == null && ulsaEventSource != null) appUlsaEvents = new PhoneUlsaEvents(ulsaEventSource);
+            if (appId == "ride4u" && appRide4u == null && ride4uSource != null) appRide4u = new PhoneRide4u(ride4uSource);
+            PhoneWalletSnapshot wallet = null;
+            if (appId == MazeBankApp.AppId || appId == "ride4u")
+            {
+                try { wallet = walletReader == null ? null : walletReader(); }
+                catch (Exception error)
+                {
+                    appError = "Carteira indisponível.";
+                    SafeLog("Phone wallet snapshot failed: " + error);
+                    wallet = PhoneWalletSnapshot.Unavailable(appError);
+                }
+            }
             if (appId != MazeBankApp.AppId)
             {
-                if (appAcademics == null && academics != null) appAcademics = new PhoneAcademics(academics);
-                if (appUlsaEvents == null && ulsaEventSource != null) appUlsaEvents = new PhoneUlsaEvents(ulsaEventSource);
-                return new PhoneAppContext(doctorId, doctorName, null, createdUtc, appAcademics, notifications, appUlsaEvents);
-            }
-            PhoneWalletSnapshot wallet = null;
-            try { wallet = walletReader == null ? null : walletReader(); }
-            catch (Exception error)
-            {
-                appError = "Carteira indisponível.";
-                SafeLog("Phone wallet snapshot failed: " + error);
-                wallet = PhoneWalletSnapshot.Unavailable(appError);
+                return new PhoneAppContext(doctorId, doctorName, wallet, createdUtc, appAcademics, notifications,
+                    appUlsaEvents, appId == "ride4u" ? appRide4u : null);
             }
             return new PhoneAppContext(doctorId, doctorName, wallet, createdUtc, null, notifications);
         }
@@ -359,7 +389,7 @@ namespace LumenSante.Interface
         {
             try
             {
-                var input = !(activeApp is MazeBankApp)
+                var input = activeApp.Dialogs.Current != null || !(activeApp is MazeBankApp)
                     ? new PhoneAppInput(layout.LocalX(mouseX), layout.LocalY(mouseY), direction)
                     : renderer.MapAppInput(layout.LocalX(mouseX), layout.LocalY(mouseY), direction);
                 bool handled = activeApp.HandleInput(input);
@@ -397,6 +427,8 @@ namespace LumenSante.Interface
             appAcademics = null;
             appUlsaEvents?.Revoke();
             appUlsaEvents = null;
+            appRide4u?.Revoke(doctorId);
+            appRide4u = null;
             renderer.ResetAppTransition();
             if (activeApp == null) return;
             try { activeApp.Close(); }
@@ -486,6 +518,7 @@ namespace LumenSante.Interface
             pendingOpen = false;
             previewTimer.Clear();
             academics = null;
+            ride4uSource = null;
             doctorId = null;
             page = PhonePage.Home;
             previousPage = PhonePage.Home;

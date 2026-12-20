@@ -171,9 +171,9 @@ internal static partial class Program
         Assert(View().Dates[0] == monday.AddDays(1).AddHours(8), "ULSA agenda rolls to next day after both windows");
         Assert(Click(221, 204) && View().Passives.Length == 0, "ULSA empty earned list");
         Preview("empty");
-        Assert(Click(320, 204) && Click(135, 398) && service.Active == cardio && Click(60, 542) &&
+        Assert(Click(320, 204) && Click(135, 398) && service.Active == cardio && Click(60, PhoneModal.ButtonTop + 15) &&
             service.Active == cardio && View().Pending == EnrollmentAction.None, "ULSA cancel pause preserves enrollment");
-        Assert(Click(135, 398) && Click(250, 542) && service.Active == null && View().Paused[0] &&
+        Assert(Click(135, 398) && Click(250, PhoneModal.ButtonTop + 15) && service.Active == null && View().Paused[0] &&
             File.ReadAllText(path + ".bak") == v1, "ULSA confirmed pause migrates with previous backup");
         service = Load();
         app.Open(Context());
@@ -188,7 +188,8 @@ internal static partial class Program
         Preview("catalog");
         Assert(Click(180, 640) && View().Screen == Portal.Hours && Click(109, 635) &&
             View().Screen == Portal.Catalog, "ULSA catalog footer opens hours and courses without enrollment");
-        Assert(Click(75, 290) && Click(110, 530) && service.Active == other && !service.Resume(cardio),
+        Assert(Click(75, 290) && Click(110, 530) && Click(250, PhoneModal.ButtonTop + 15) &&
+            app.Dialogs.Dismiss() && service.Active == other && !service.Resume(cardio),
             "ULSA allows another course and blocks concurrent resume");
         Assert(!Click(40, 65) && Click(325, 635) && View().Screen == Portal.Profile &&
             View().Enrollments.Length == 2, "ULSA profile shows only existing enrollments");
@@ -198,7 +199,7 @@ internal static partial class Program
         Preview("paused");
         Assert(service.Pause(other) && service.Paused(cardio) && service.Paused(other), "ULSA multiple paused courses");
         app.Open(Context());
-        Assert(Click(45, 277) && Click(70, 240) && Click(100, 350) && Click(100, 398) && Click(260, 542) &&
+        Assert(Click(45, 277) && Click(70, 240) && Click(100, 350) && Click(100, 398) && Click(260, PhoneModal.ButtonTop + 15) &&
             service.Active == cardio && View().Progress == 1 && !service.Missed(now), "ULSA resume restores progress without retroactive absence");
         now = monday.AddDays(1).AddHours(8);
         var requirement = new AcademicRequirement { CourseId = cardio, RequiredLessons = 2 };
@@ -210,7 +211,7 @@ internal static partial class Program
         Assert(Click(45, 277) && Click(317, 204) && Click(134, 468) && View().Pending == EnrollmentAction.Withdraw &&
             service.Count(cardio) == 2, "ULSA withdrawal requires explicit confirmation");
         Preview("withdraw");
-        Assert(Click(60, 542) && service.Active == cardio && Click(90, 468) && Click(250, 542),
+        Assert(Click(60, PhoneModal.ButtonTop + 15) && service.Active == cardio && Click(90, 468) && Click(250, PhoneModal.ButtonTop + 15),
             "ULSA withdrawal supports cancel then confirm");
         service = Load();
         app.Open(Context());

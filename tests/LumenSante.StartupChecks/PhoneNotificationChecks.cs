@@ -17,7 +17,7 @@ internal static partial class Program
             PhoneNotificationPriority.High);
         Assert(service.Publish(normal) && service.Publish(high), "phone notification service accepts valid app publications");
         var layout = new PhoneFrameLayout(1, PhoneFrameLayout.PreviewOffset(1));
-        Assert(layout.Top > .74f && layout.Top + (48 + NotificationArtwork.Preview) * layout.UnitY < 1 &&
+        Assert(layout.Top > .74f && layout.Top + (48 + NotificationArtwork.Height) * layout.UnitY < 1 &&
             layout.Top + layout.Height > 1, "notification preview keeps the card visible and the lower device offscreen");
         var sample = Notice("preview", "ulsa", "Teste de notificação",
             "Use este aviso para validar a prévia, o centro e o destino do app ULSA.", now, PhoneNotificationPriority.Normal);
@@ -32,12 +32,12 @@ internal static partial class Program
                 !phone.OpensCenter(X(180), Y(200), X(180), Y(390)) &&
                 !phone.OpensCenter(X(-10), Y(24), X(50), Y(160)),
                 "only a downward pull from the Home top opens the center at scale " + scale);
-            for (int row = 0; row < 4; row++)
+            for (int row = 0; row < NotificationArtwork.VisibleRows; row++)
             {
-                float y = Y(NotificationArtwork.Top(row) + (row == 0 ? 28 : 41));
+                float y = Y(NotificationArtwork.Top(row) + NotificationArtwork.Height / 2);
                 Assert(phone.IsNotificationHovered(row, X(295), y) && phone.IsDeleteHovered(row, X(295), y) &&
                     phone.IsNotificationHovered(row, X(100), y) && !phone.IsDeleteHovered(row, X(100), y) &&
-                    !phone.IsDeleteHovered(row, X(345), y) && !phone.IsDeleteHovered((row + 1) % 4, X(295), y),
+                    !phone.IsDeleteHovered(row, X(345), y) && !phone.IsDeleteHovered((row + 1) % NotificationArtwork.VisibleRows, X(295), y),
                     $"only the selected card's delete button matches row {row} at scale {scale}");
             }
         }
@@ -49,16 +49,16 @@ internal static partial class Program
         {
             g.DrawImage(frame, 0, 0, 392, 732);
             g.DrawImage(frame, 392, 0, 392, 732);
-            void DrawCard(PhoneNotification item, int x, int y, int height)
+            void DrawCard(PhoneNotification item, int x, int y, bool canDelete)
             {
-                using (var card = NotificationArtwork.Render(item, height))
+                using (var card = NotificationArtwork.Render(item, canDelete))
                 {
                     HudTextureFiles.SaveGenerated(card, root);
                     Assert(card.GetPixel(0, 0).A == 0 && card.GetPixel(50, 50).A > 200, "notification layer has rounded opaque content");
-                    g.DrawImage(card, x + 34, y + 16, NotificationArtwork.Width, height);
+                    g.DrawImage(card, x + 34, y + 16, NotificationArtwork.Width, NotificationArtwork.Height);
                 }
             }
-            DrawCard(sample, 0, 48, NotificationArtwork.Preview);
+            DrawCard(sample, 0, 48, false);
             using (var shade = NotificationArtwork.Backdrop(false))
             {
                 HudTextureFiles.SaveGenerated(shade, root);
@@ -66,10 +66,10 @@ internal static partial class Program
                     shade.GetPixel(256, 512).R == 0, "notification shade darkens only the rounded screen");
                 g.DrawImage(shade, 392 + PhoneFrameArtwork.Margin, PhoneFrameArtwork.Margin, 360, 700);
             }
-            Assert(NotificationArtwork.Top(0) == 43 && NotificationArtwork.Top(3) + NotificationArtwork.Compact < 676,
+            Assert(NotificationArtwork.Top(0) == 43 && NotificationArtwork.Top(NotificationArtwork.VisibleRows - 1) + NotificationArtwork.Height < 676,
                 "cards start immediately below status and clear the home indicator");
-            for (int i = 0; i < 4; i++)
-                DrawCard(i == 0 ? sample : normal, 392, NotificationArtwork.Top(i), NotificationArtwork.Height(i));
+            for (int i = 0; i < NotificationArtwork.VisibleRows; i++)
+                DrawCard(i == 0 ? sample : normal, 392, NotificationArtwork.Top(i), true);
             output.Save(Path.Combine(root, "notifications.png"), System.Drawing.Imaging.ImageFormat.Png);
         }
         Assert(service.ActiveCount == 2 && service.Ordered[0].Id == high.Id,

@@ -41,6 +41,14 @@ namespace LumenSante.Characters
         internal DateTime? ActiveCreatedUtc => store.CreatedUtc(activeId);
         internal bool ContainsProfile(string id) => store.Find(id) != null;
         internal int? ActiveBalance => activeId != null && wallets.TryGet(activeId, out int balance) ? balance : (int?)null;
+        internal bool TryAdjustTestBalance(int delta)
+        {
+            if (activeId == null || !IsCurrent(activeId)) return false;
+            const string description = "Ajuste de teste";
+            return delta > 0
+                ? wallets.TryCredit(activeId, delta, description, "dev-settings", null)
+                : delta < 0 && wallets.TryDebit(activeId, -delta, description, "dev-settings", null);
+        }
         internal bool TryDebitUlsaEvent(string doctorId, string occurrenceId, int amount, string title)
         {
             if (doctorId == null || doctorId != activeId || !ContainsProfile(doctorId) ||
@@ -53,6 +61,16 @@ namespace LumenSante.Characters
             if (doctorId == null || !ContainsProfile(doctorId) || string.IsNullOrWhiteSpace(occurrenceId) || amount <= 0) return false;
             return wallets.TryCredit(doctorId, amount, "ULSA reembolso: " + title, "ulsa-event-refund",
                 "ulsa-event:" + doctorId + ":" + occurrenceId + ":refund");
+        }
+        internal bool TryDebitRide4u(string doctorId, int amount, string description, string commandId)
+        {
+            if (!ContainsProfile(doctorId) || amount <= 0 || string.IsNullOrWhiteSpace(commandId)) return false;
+            return wallets.TryDebit(doctorId, amount, description, "ride4u", commandId);
+        }
+        internal bool TryCreditRide4u(string doctorId, int amount, string description, string commandId)
+        {
+            if (!ContainsProfile(doctorId) || amount <= 0 || string.IsNullOrWhiteSpace(commandId)) return false;
+            return wallets.TryCredit(doctorId, amount, description, "ride4u", commandId);
         }
         internal PhoneWalletSnapshot ActivePhoneWallet
         {
@@ -86,11 +104,6 @@ namespace LumenSante.Characters
             }
         }
         internal Func<string, bool> ForgetSession { get; set; }
-        internal Func<string, bool> CanRecoverVehicle { get; set; }
-        internal Func<string, bool> CanRequestVehicleDelivery { get; set; }
-        internal Func<string, string> VehicleActionLabel { get; set; }
-        internal Func<string, string, bool> RecoverVehicle { get; set; }
-        internal Func<string, string, bool> RequestVehicleDelivery { get; set; }
         internal Func<string, bool> ForgetVehicle { get; set; }
         internal Func<string, bool> RestoreVehicle { get; set; }
 
@@ -321,22 +334,6 @@ namespace LumenSante.Characters
                     if (startupCreation) { createdId = picked.Id; result = CharacterCreationStatus.Confirmed; }
                     else { SelectionReturnsFromEditor = false; selectionRestoresCharacter = true; pendingSelection = picked.Id; Close(); }
                 });
-                bool canRecoverVehicle = picked.Id == activeId && CanRecoverVehicle != null && CanRecoverVehicle(picked.Id);
-                bool canRequestVehicle = picked.Id == activeId && CanRequestVehicleDelivery != null && CanRequestVehicleDelivery(picked.Id);
-                if (canRecoverVehicle || canRequestVehicle)
-                {
-                    rows.Add(new CharacterMenu.Row
-                    {
-                        Label = VehicleActionLabel?.Invoke(picked.Id) ??
-                            (canRecoverVehicle ? "Recuperar veículo · Grátis" : "Trazer meu veículo"),
-                        Icon = "directions_car",
-                        Select = () =>
-                        {
-                            if (canRecoverVehicle) RecoverVehicle?.Invoke(picked.Id, picked.Name);
-                            else RequestVehicleDelivery?.Invoke(picked.Id, picked.Name);
-                        }
-                    });
-                }
                 Action("Editar personagem", () => Edit(picked, false));
                 Action("Excluir médico", () => Navigate(Page.Delete));
                 Action("Voltar", () => Navigate(Page.List));

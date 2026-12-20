@@ -25,9 +25,11 @@ namespace LumenSante
         private bool pauseHeaderUnavailable;
         private readonly StoryBlipVisibility storyBlips = new StoryBlipVisibility();
         private readonly DoctorVehicleCoordinator vehicles;
+        private Ride4uService ride4u;
+        private Ride4uWorkshopBlips workshopBlips;
         private readonly PlayerPhoneScreen phone;
         private readonly UniversityRuntime university;
-        private readonly PhoneNotificationService notifications = new PhoneNotificationService();
+        private readonly PhoneNotificationService notifications = new PhoneNotificationService(UniversityRuntime.Now);
         private readonly PhoneNotificationCatalog notificationCatalog;
         private readonly UlsaNotificationProducer ulsaNotifications = new UlsaNotificationProducer();
         private bool testClockHeld;
@@ -53,40 +55,29 @@ namespace LumenSante
                 LogRuntime(dataDirectory, "Plugin disabled: requires SHVDNE 1.1.0.6 or newer (ASI file version 3.9.0.6+) and API v3.9+. No game natives were called.");
                 return;
             }
+            workshopBlips = new Ride4uWorkshopBlips(storyBlips, LogVehicle);
             characters = new CharacterProvider(dataDirectory);
             university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message), notifications,
                 characters.TryDebitUlsaEvent, characters.TryRefundUlsaEvent);
             devSettings = new DeveloperSettingsMenu(Path.Combine(BaseDirectory, "LumenSante"),
                 message => LogRuntime(dataDirectory, message), UniversityRuntime.Now, university.ShiftTestDay,
-                university.SetTestTime, characters.OpenManager);
+                university.SetTestTime, characters.OpenManager, () => characters.ActiveBalance,
+                characters.TryAdjustTestBalance, message => notifications.Push(characters.ActiveId, "maze-bank",
+                    "Ajuste recusado", message, "statement"));
             CharacterServices.Provider = characters;
             pluginStart = new PluginStart(dataDirectory);
             characters.ForgetSession = pluginStart.ForgetCharacter;
             try
             {
-                vehicles = new DoctorVehicleCoordinator(new DoctorVehicleStore(dataDirectory, LogVehicle),
-                    new NativeDoctorVehicleRuntime(storyBlips, LogVehicle), LogVehicle,
-                    message => GTA.UI.Notification.PostTicker("Lumen Santé: " + message, false, false));
+                var vehicleStore = new DoctorVehicleStore(dataDirectory, LogVehicle);
+                var vehicleRuntime = new NativeDoctorVehicleRuntime(storyBlips, LogVehicle);
+                vehicles = new DoctorVehicleCoordinator(vehicleStore, vehicleRuntime, LogVehicle,
+                    message => notifications.Push(characters.ActiveId, "ride4u", "Entrega e frota", message, "fleet"));
                 vehicles.ProfileExists = characters.ContainsProfile;
-                characters.CanRecoverVehicle = id => GuardVehicle(() => vehicles.CanRecover(id));
-                characters.CanRequestVehicleDelivery = id => GuardVehicle(() => vehicles.CanRequestDelivery(id));
-                characters.VehicleActionLabel = vehicles.GetActionLabel;
-                characters.RecoverVehicle = (id, name) => GuardVehicle(() =>
-                {
-                    var ped = Game.Player.Character;
-                    if (ped == null || !ped.Exists()) return false;
-                    var position = ped.Position;
-                    return vehicles.TryRecover(id, name, new CharacterLocation
-                    { X = position.X, Y = position.Y, Z = position.Z, Heading = ped.Heading });
-                });
-                characters.RequestVehicleDelivery = (id, name) => GuardVehicle(() =>
-                {
-                    var ped = Game.Player.Character;
-                    if (ped == null || !ped.Exists()) return false;
-                    var position = ped.Position;
-                    return vehicles.RequestDelivery(id, name, new CharacterLocation
-                    { X = position.X, Y = position.Y, Z = position.Z, Heading = ped.Heading });
-                });
+                ride4u = new Ride4uService(vehicleStore, vehicleRuntime, characters.TryDebitRide4u,
+                    characters.TryCreditRide4u, (id, vehicleId, location, report) => GuardVehicle(() =>
+                        vehicles.RequestFleetDelivery(id, vehicleId, location, report)), characters.ContainsProfile,
+                    notifications, LogVehicle);
                 characters.ForgetVehicle = id => GuardVehicle(() => vehicles.RetireOwner(id));
                 characters.RestoreVehicle = id => GuardVehicle(() => vehicles.RestoreOwner(id));
                 LogVehicle("Player-vehicle runtime enabled with corrected ground output pointer and managed exception guards.");
@@ -160,14 +151,16 @@ namespace LumenSante
                 ulsaNotifications.Update(academics, true, notifications, UniversityRuntime.Now(), university.Busy);
             university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
             phone.Update(doctorActive && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
-                characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics, university);
+                characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics, university, ride4u);
             CharacterLocation vehiclePlayerPosition = null;
             if (doctorActive)
             {
                 var position = Game.Player.Character.Position;
                 vehiclePlayerPosition = new CharacterLocation { X = position.X, Y = position.Y, Z = position.Z, Heading = Game.Player.Character.Heading };
             }
+            ride4u?.Update(doctorActive ? vehicleOwner : null, vehiclePlayerPosition, UniversityRuntime.Now());
             vehicles?.Update(doctorActive ? vehicleOwner : null, doctorActive ? characters.ActiveName : null, vehiclePlayerPosition);
+            workshopBlips?.Update(doctorActive && ride4u != null);
             storyBlips.Update(doctorActive);
             if (doctorActive && !characters.IsOpen && !devSettings.IsOpen)
             {
@@ -187,8 +180,12 @@ namespace LumenSante
             university.Dispose();
             try { vehicles?.Dispose(); }
             catch (Exception error) { LogVehicle("Vehicle unload failed: " + error); }
+            try { ride4u?.Dispose(); }
+            catch (Exception error) { LogVehicle("Ride4U cleanup failed: " + error); }
             phone.Dispose();
             notifications.Clear();
+            try { workshopBlips?.Dispose(); }
+            catch (Exception error) { LogVehicle("Ride4U workshop blip cleanup failed: " + error); }
             storyBlips.Dispose();
             try { pluginStart.Dispose(); }
             finally

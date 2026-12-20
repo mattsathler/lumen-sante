@@ -29,6 +29,7 @@ namespace LumenSante.Apps
             Register(new PhoneAppRegistration(MazeBank.MazeBankApp.AppId, MazeBank.MazeBankApp.AppName,
                 () => new MazeBank.MazeBankApp(), "mazebank.png"));
             Register(new PhoneAppRegistration("ulsa", "ULSA", () => new Ulsa.UlsaApp(), "ulsa_logo.png"));
+            Register(new PhoneAppRegistration("ride4u", "Ride4U", () => new Ride4u.Ride4uApp(), "ride4u_logo.png"));
         }
 
         internal IReadOnlyList<PhoneAppRegistration> Apps => apps.AsReadOnly();

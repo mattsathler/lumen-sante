@@ -14,6 +14,8 @@ O renderizador usa `CustomSprite`, natives de texto e imagens PNG pelo caminho d
 
 ## Controles
 
+- O botão direito do mouse usa a mesma navegação de retorno que Escape: fecha modais e volta uma tela por vez, retorna à Home e fecha o telefone quando já estiver na Home.
+
 - O controle de telefone abre a tela durante uma sessão válida de médico. O plugin reserva o controle vanilla nesse contexto e consulta a mesma pressão como controle desabilitado.
 - Clicar no atalho Maze Bank abre o app. Escape volta do app para a Home; Escape novamente fecha o telefone. Na Home, clicar no indicador inferior também fecha.
 - A barra inferior navega entre Início, Extrato, Cartões e Perfil. A rolagem no painel de transações percorre os lançamentos disponíveis.
@@ -49,6 +51,7 @@ O arquivo `.bak` conserva a última gravação durável. Originais inválidos s�
 - `scripts/Build-Plugin.ps1 -Edition Enhanced` compila e monta o pacote. O manifest registra a API externa e declara que o runtime do jogo não foi validado pelo build.
 - `scripts/Validate-Startup.ps1` roda regressões sem GTA em diretórios temporários. As fixtures da carteira cobrem abertura, migração v1, ordem/idempotência, commit com falha controlada, backup/corrupção e schema futuro. As verificações do telefone cobrem catálogo, contrato/ciclo de vida de um app de fixture, navegação, controles decorativos, estado de erro e alinhamento/hit testing lógico.
 - `scripts/LumenSante/startup.log` registra runtime, abertura dos componentes e erros de leitura/renderização. O caminho real é a pasta `LumenSante` junto da instalação do plugin; `characters.log` registra eventos de personagens e limpeza da apresentação.
+- O Ride4U inicia o carregamento no primeiro ciclo do plugin. Procure `Ride4U preload complete` em `startup.log` para conferir quantas ofertas ficaram prontas com foto. O total depende dos modelos disponíveis no jogo. O catálogo completo usa 24 fotos em 31 ofertas. Se o app abrir antes do fim, os cartões visíveis têm prioridade. A rolagem reutiliza as imagens já carregadas.
 - Nenhuma fixture edita os dados do jogador: os testes usam diretórios temporários. Para uma análise local, preserve `doctor-wallets.json`, `.bak` e arquivos `.invalid-*` antes de compartilhar logs.
 
 Build e regressões locais não provam escala, cursor, animação/prop, supressão vanilla, estabilidade em diferentes assentos nem compatibilidade com scripts no Enhanced. Essas observações pertencem ao checklist ingame da milestone.
