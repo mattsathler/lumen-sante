@@ -35,6 +35,6 @@
 - Distinguir atividades jogáveis, eventos cinematográficos e compromissos de deslocamento.
 - Validar câmera, avanço de tempo e sincronização da agenda no GTA V Enhanced.
 - Definir persistência, interfaces próprias e integração de voz, incluindo alternativa quando indisponível.
-- Validar instalação e comportamento do hospital customizado no Enhanced.
+- [Eclipse Hospital Navigation](../milestones/planejadas/eclipse-hospital-navigation.md): preparar e validar instalação do hospital Eclipse, colisão e pathfinding nativo pedestre em todas as salas e pisos no Enhanced.
 
 Ao resolver um item, registrar a decisão em `../decisoes/` e atualizar a especificação de produto ou arquitetura correspondente. Só então detalhar milestones, se pertinente.

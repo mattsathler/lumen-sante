@@ -20,6 +20,7 @@ namespace LumenSante
         private bool clockStarted;
         private readonly CharacterCapabilitiesProbe characterProbe;
         private readonly CharacterProvider characters;
+        private readonly WaypointTeleporter waypointTeleporter;
         private readonly DeveloperSettingsMenu devSettings;
         private bool removedOldPreviews;
         private bool pauseHeaderUnavailable;
@@ -56,13 +57,14 @@ namespace LumenSante
                 return;
             }
             workshopBlips = new Ride4uWorkshopBlips(storyBlips, LogVehicle);
+            waypointTeleporter = new WaypointTeleporter(message => LogRuntime(dataDirectory, message));
             characters = new CharacterProvider(dataDirectory);
             university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message), notifications,
                 characters.TryDebitUlsaEvent, characters.TryRefundUlsaEvent);
             devSettings = new DeveloperSettingsMenu(Path.Combine(BaseDirectory, "LumenSante"),
                 message => LogRuntime(dataDirectory, message), UniversityRuntime.Now, university.ShiftTestDay,
                 university.SetTestTime, characters.OpenManager, () => characters.ActiveBalance,
-                characters.TryAdjustTestBalance, message => notifications.Push(characters.ActiveId, "maze-bank",
+                characters.TryAdjustTestBalance, waypointTeleporter.Teleport, message => notifications.Push(characters.ActiveId, "maze-bank",
                     "Ajuste recusado", message, "statement"));
             CharacterServices.Provider = characters;
             pluginStart = new PluginStart(dataDirectory);

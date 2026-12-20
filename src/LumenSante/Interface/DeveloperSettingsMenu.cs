@@ -19,8 +19,10 @@ namespace LumenSante.Interface
         private readonly Action openCharacterManager;
         private readonly Func<int?> currentBalance;
         private readonly Func<int, bool> adjustBalance;
+        private readonly Func<string> teleportToWaypoint;
         private readonly Func<string, bool> reportBankError;
         private string bankError;
+        private string waypointStatus;
         private Page page;
         private int selectedHour, selectedMinute;
 
@@ -28,7 +30,8 @@ namespace LumenSante.Interface
 
         internal DeveloperSettingsMenu(string directory, Action<string> log, Func<DateTime> currentTime,
             Func<int, bool> shiftDay, Func<int, int, bool> setTime, Action openCharacterManager,
-            Func<int?> currentBalance, Func<int, bool> adjustBalance, Func<string, bool> reportBankError)
+            Func<int?> currentBalance, Func<int, bool> adjustBalance, Func<string> teleportToWaypoint,
+            Func<string, bool> reportBankError)
         {
             menu = new CharacterMenu(directory, log);
             this.log = log;
@@ -38,6 +41,7 @@ namespace LumenSante.Interface
             this.openCharacterManager = openCharacterManager;
             this.currentBalance = currentBalance;
             this.adjustBalance = adjustBalance;
+            this.teleportToWaypoint = teleportToWaypoint;
             this.reportBankError = reportBankError;
         }
 
@@ -46,6 +50,7 @@ namespace LumenSante.Interface
             if (IsOpen) return;
             menu.Reset();
             page = Page.Main;
+            waypointStatus = null;
             IsOpen = true;
         }
 
@@ -73,30 +78,43 @@ namespace LumenSante.Interface
             }
         }
 
-        private List<CharacterMenu.Row> MainRows(DateTime now) => new List<CharacterMenu.Row>
+        private List<CharacterMenu.Row> MainRows(DateTime now)
         {
-            new CharacterMenu.Row
+            var rows = new List<CharacterMenu.Row>
             {
-                Label = "Relógio do jogo: " + now.ToString("ddd, dd/MM/yyyy  HH:mm", Portuguese),
-                Icon = "watch"
-            },
-            new CharacterMenu.Row { Label = "Gerenciar horário atual", Icon = "watch_later", Select = OpenTimeEditor },
-            new CharacterMenu.Row { Label = "Avançar um dia", Icon = "add", Select = () => shiftDay(1) },
-            new CharacterMenu.Row { Label = "Retroceder um dia", Icon = "arrow_back", Select = () => shiftDay(-1) },
-            new CharacterMenu.Row
-            {
-                Label = "Gerenciar dinheiro",
-                Icon = "account_balance_wallet",
-                Select = () => { bankError = null; page = Page.Money; menu.Reset(); }
-            },
-            new CharacterMenu.Row
-            {
-                Label = "Gerenciar médicos",
-                Icon = "people",
-                Select = () => { Close(); openCharacterManager(); }
-            },
-            new CharacterMenu.Row { Label = "Fechar", Icon = "close", Select = Close }
-        };
+                new CharacterMenu.Row
+                {
+                    Label = "Relógio do jogo: " + now.ToString("ddd, dd/MM/yyyy  HH:mm", Portuguese),
+                    Icon = "watch"
+                },
+                new CharacterMenu.Row { Label = "Gerenciar horário atual", Icon = "watch_later", Select = OpenTimeEditor },
+                new CharacterMenu.Row { Label = "Avançar um dia", Icon = "add", Select = () => shiftDay(1) },
+                new CharacterMenu.Row { Label = "Retroceder um dia", Icon = "arrow_back", Select = () => shiftDay(-1) },
+                new CharacterMenu.Row { Label = "Teleportar até o waypoint", Icon = "directions_walk", Select = TeleportToWaypoint },
+                new CharacterMenu.Row
+                {
+                    Label = "Gerenciar dinheiro",
+                    Icon = "account_balance_wallet",
+                    Select = () => { bankError = null; page = Page.Money; menu.Reset(); }
+                },
+                new CharacterMenu.Row
+                {
+                    Label = "Gerenciar médicos",
+                    Icon = "people",
+                    Select = () => { Close(); openCharacterManager(); }
+                },
+                new CharacterMenu.Row { Label = "Fechar", Icon = "close", Select = Close }
+            };
+            if (!string.IsNullOrWhiteSpace(waypointStatus))
+                rows.Insert(5, new CharacterMenu.Row { Label = waypointStatus, Icon = "directions_walk" });
+            return rows;
+        }
+
+        private void TeleportToWaypoint()
+        {
+            waypointStatus = teleportToWaypoint?.Invoke() ?? "Teleport indisponível.";
+            menu.Reset();
+        }
 
         private List<CharacterMenu.Row> MoneyRows()
         {

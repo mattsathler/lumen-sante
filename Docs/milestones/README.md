@@ -19,3 +19,4 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Time Adjustments](concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com o ajuste da duração dos dias e noites.
 - [phone-agenda](planejadas/phone-agenda.md): agenda pessoal do médico com eventos oficiais e plantões futuros.
 - [Phone Notifications](concluidas/phone-notifications.md) foi encerrada em 18/12/2026 com prévias, centro de notificações e integração ULSA.
+- [Eclipse Hospital Navigation](planejadas/eclipse-hospital-navigation.md): pacote `.OIV` para GTA V Enhanced e navmesh pedestre conectada em todos os pisos, salas caminháveis, escadarias, acessos e estacionamento.
