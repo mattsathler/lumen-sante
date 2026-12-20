@@ -6,6 +6,10 @@ A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plug
 
 [player-vehicle](Docs/milestones/concluidas/player-vehicle.md), [Legacy Version](Docs/milestones/concluidas/legacy-version.md) e [player-cellphone](Docs/milestones/concluidas/player-cellphone.md) foram concluídas por aceite do usuário. O celular substitui o telefone durante a sessão do médico e inclui o Maze Bank; o [estudo de compatibilidade](Docs/arquitetura/legacy-version-viabilidade.md) registra a matriz Legacy/Enhanced validada.
 
+## Eclipse Hospital no Legacy
+
+O [hospital Eclipse](tools/Eclipse/README.md) está validado no GTA V Legacy, com as 563 rotas da matriz concluindo entre o lote e os retestes. O pacote de navegação 1.5 contorna as estantes da farmácia e a passagem estreita junto ao café. A integração do elevador com a navegação da cobertura está planejada separadamente.
+
 ## Universidade ULSA
 
 A [milestone ULSA](Docs/milestones/em-andamento/medical-specialization.md) aguarda validação no Enhanced. Com o jogo fechado, copie `artifacts/Enhanced/LumenSante.dll` e `artifacts/Enhanced/LumenSante/assets` para `scripts/` e `scripts/LumenSante/assets/`, respectivamente. Preserve os dados existentes, inclusive a pasta `lsu/`. O pacote inclui o ícone, o cabeçalho e o banner do campus da ULSA.

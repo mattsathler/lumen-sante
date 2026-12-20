@@ -3,3 +3,4 @@
 Dependencies/*.dll
 .dotnet-cli/
 artifacts/
+tools/Eclipse/__pycache__/
