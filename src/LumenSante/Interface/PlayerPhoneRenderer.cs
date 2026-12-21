@@ -158,8 +158,13 @@ namespace LumenSante.Interface
             mazeBankRenderer.ResetTransition();
         }
 
+        private CustomSprite healthPage;
+        private LshpView healthView;
+        private Image healthHeader;
+
         internal void Dispose()
         {
+            healthHeader?.Dispose();
             ulsaHeader?.Dispose();
             ulsaCampus?.Dispose();
             ride4uHeader?.Dispose();
@@ -186,6 +191,18 @@ namespace LumenSante.Interface
                 PrepareUniversity(university);
             if (appView is Ride4uView rideView && ride4uRenderKey != rideView.RenderKey)
                 PrepareRide4u(rideView);
+
+            if (appView is LshpView health && healthView != health)
+            {
+                if (healthHeader == null)
+                {
+                    try { healthHeader = Image.FromFile(Path.Combine(assetDirectory, "phone", "lshp_header.png")); }
+                    catch (Exception error) { log?.Invoke("LSHP header: " + error.Message); }
+                }
+                using (var bitmap = LshpArtwork.Render(health, healthHeader))
+                    healthPage = CreateArtwork(bitmap);
+                healthView = health;
+            }
 
             if (modal != renderedModal)
             {
@@ -218,7 +235,7 @@ namespace LumenSante.Interface
                 pageAnimating && previousPage == PhonePage.Notifications ? 1f - pageProgress : 0f;
             if (shade > 0)
                 DrawLiveText(notificationBackdrop, layout.Left, layout.Top, layout.Width, layout.Height, shade);
-            if (page == PhonePage.App && !(appView is UlsaView) && !(appView is Ride4uView))
+            if (page == PhonePage.App && !(appView is UlsaView) && !(appView is Ride4uView) && !(appView is LshpView))
                 DrawDevice(appWallpaper, layout);
 
             float homeAlpha = pageProgress;
@@ -229,7 +246,7 @@ namespace LumenSante.Interface
                         112f * layout.UnitX, 112f * layout.UnitY, homeAlpha);
             }
 
-            bool fullScreenApp = appView is UlsaView || appView is Ride4uView;
+            bool fullScreenApp = appView is LshpView || appView is UlsaView || appView is Ride4uView;
             if (!fullScreenApp) DrawStatus(layout);
 
             if (page != PhonePage.Home)
@@ -287,6 +304,11 @@ namespace LumenSante.Interface
             if (appView is UlsaView)
             {
                 DrawUniversity(layout, alpha);
+                return;
+            }
+            if (appView is LshpView)
+            {
+                DrawLiveText(healthPage, layout.Left, layout.Top, layout.Width, layout.Height, alpha);
                 return;
             }
             if (appView is Ride4uView ride4u)

@@ -25,7 +25,7 @@ namespace LumenSante.Interface
         };
         private readonly PlayerPhoneRenderer renderer;
         private readonly NativePlayerPhonePresentation pedPresentation;
-        private readonly PhoneAppRegistry appRegistry = new PhoneAppRegistry();
+        private readonly PhoneAppRegistry appRegistry;
         private readonly PhoneNotificationService notifications;
         private readonly HashSet<string> audioPlayed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Action<string> log;
@@ -58,8 +58,9 @@ namespace LumenSante.Interface
         private int notificationScroll;
 
         internal PlayerPhoneScreen(string assetDirectory, string textureCache, Action<string> log,
-            PhoneNotificationService notifications)
+            PhoneNotificationService notifications, Persistence.HealthSettings health, Action<Persistence.StaffUniform> edit)
         {
+            appRegistry = new PhoneAppRegistry(health, edit);
             this.log = log;
             this.notifications = notifications;
             renderer = new PlayerPhoneRenderer(assetDirectory, textureCache, log, appRegistry.Apps);

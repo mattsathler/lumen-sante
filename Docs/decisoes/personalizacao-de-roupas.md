@@ -6,7 +6,7 @@
 
 O Lumen Santé terá um menu próprio de personalização de roupas, com experiência semelhante à do EUP. O jogador poderá montar e gerenciar roupas dos médicos criados no plugin. A interface deve seguir a identidade visual do Lumen Santé e permitir prévia antes de salvar.
 
-Em 20/12/2026, o usuário incluiu no app planejado [Los Santos Health Program (LSHP)](../milestones/planejadas/lshp.md) a configuração dos uniformes de Enfermeiros, Médicos e Cirurgiões. O app reutiliza o mesmo menu de roupas da edição de personagem. Os padrões vêm nos arquivos do plugin, e as alterações do jogador são persistidas em arquivos próprios e permanentes. A edição do uniforme da equipe não altera a roupa do médico jogável.
+Em 20/12/2026, o usuário incluiu no app [Los Santos Health Program (LSHP)](../milestones/concluidas/lshp.md) a configuração dos uniformes de Enfermeiros, Médicos e Cirurgiões. O app reutiliza o mesmo menu de roupas da edição de personagem. Os padrões vêm nos arquivos do plugin, e as alterações do jogador são persistidas em arquivos próprios e permanentes. A edição do uniforme da equipe não altera a roupa do médico jogável.
 
 ## Referência no projeto anterior
 
@@ -19,10 +19,6 @@ O repositório `lspdfr-lumensante` já contém uma base a avaliar:
 
 Esses arquivos dependem de RAGE Plugin Hook e RAGENativeUI. São referência de comportamento e dados, não código aprovado para cópia direta. O limite de 20 roupas também não é automaticamente requisito da nova versão.
 
-## A definir
+## Implementação da equipe
 
-- Quais peças e acessórios estarão disponíveis no Enhanced e como lidar com variações de modelo.
-- Quais componentes e modelos de uniforme cada categoria da equipe poderá usar e quantos presets padrão virão para cada categoria.
-- Como o editor compartilhado apresenta a prévia sem alterar o perfil do médico jogável e como os sistemas aplicam cada configuração à equipe.
-- Onde o jogador abre o editor das roupas do médico jogável, como funciona a prévia e quando a roupa é aplicada.
-- Esquema e locais exatos dos arquivos de uniformes padrão e dos dados permanentes editáveis pelo jogador; migração de roupas do projeto anterior permanece opcional e precisa de decisão específica.
+Cada médico salva dois uniformes independentes por categoria, um masculino e um feminino. O editor usa os modelos freemode, as páginas de roupas e acessórios e a cena de prévia do criador. Os padrões, arquivos por médico e limites estão documentados na [milestone LSHP](../milestones/concluidas/lshp.md). Por decisão do usuário, os padrões de médicos e enfermagem reproduzem os quatro uniformes salvos em StaffUniformDefaults.json. Cirurgiões usam as duas roupas de plantão que o projeto anterior adotava por padrão.

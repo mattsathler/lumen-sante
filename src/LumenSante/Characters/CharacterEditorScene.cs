@@ -97,6 +97,13 @@ namespace LumenSante.Characters
                 Function.Call(Hash.DO_SCREEN_FADE_IN, 500);
             }
         }
+        internal void ResetUniform(CharacterAppearance preset)
+        {
+            appearance = preset;
+            if (female == preset.Female) Changed();
+            else clock.Restart();
+        }
+
         internal void FocusFace(bool value)
         {
             closeup = value;
