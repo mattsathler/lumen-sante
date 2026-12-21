@@ -20,6 +20,7 @@ namespace LumenSante.Characters
         public int[] OverlayColors { get; set; }
         public int[] Clothing { get; set; }
         public int[] Textures { get; set; }
+        internal int[] Palettes { get; set; } = new int[12];
         public int[] Props { get; set; }
         public int[] PropTextures { get; set; }
 
@@ -32,6 +33,35 @@ namespace LumenSante.Characters
             Props = Enumerable.Repeat(-1, 8).ToArray(), PropTextures = new int[8]
         };
 
+        internal bool CopyUniformFrom(CharacterAppearance source, Func<int, int, int> clothingTextures,
+            Func<int, int, int> propTextures)
+        {
+            bool complete = true;
+            void CopySlot(int slot, int drawable, int texture, int[] items, int[] textures,
+                Func<int, int, int> textureCount, int[] palettes = null)
+            {
+                int count = drawable < 0 ? 1 : textureCount(slot, drawable);
+                if (count <= 0)
+                {
+                    complete = false;
+                    return;
+                }
+                if (palettes != null) palettes[slot] = source.Palettes[slot];
+                items[slot] = drawable;
+                textures[slot] = texture < count ? texture : 0;
+                if (texture >= count) complete = false;
+            }
+
+            for (int slot = 1; slot < 12; slot++)
+            {
+                if (slot == 2) continue;
+                CopySlot(slot, source.Clothing[slot], source.Textures[slot], Clothing, Textures, clothingTextures, Palettes);
+            }
+            foreach (int slot in new[] { 0, 1, 2, 6, 7 })
+                CopySlot(slot, source.Props[slot], source.PropTextures[slot], Props, PropTextures, propTextures);
+            return complete;
+        }
+
         internal bool Valid() => Father >= 0 && Father <= 100 && Mother >= 0 && Mother <= 100 &&
             Unit(ShapeMix) && Unit(SkinMix) && Hair >= 0 && Hair <= 10000 && HairColor >= 0 && HairColor < 256 &&
             HairHighlight >= 0 && HairHighlight < 256 && EyeColor >= 0 && EyeColor < 256 &&
@@ -41,6 +71,7 @@ namespace LumenSante.Characters
             OverlayColors != null && OverlayColors.Length == 13 && OverlayColors.All(x => x >= 0 && x < 256) &&
             Clothing != null && Clothing.Length == 12 && Clothing.All(x => x >= 0 && x < 10000) &&
             Textures != null && Textures.Length == 12 && Textures.All(x => x >= 0 && x < 10000) &&
+            Palettes != null && Palettes.Length == 12 && Palettes.All(x => x >= 0 && x <= 3) &&
             Props != null && Props.Length == 8 && Props.All(x => x >= -1 && x < 10000) &&
             PropTextures != null && PropTextures.Length == 8 && PropTextures.All(x => x >= 0 && x < 10000);
 

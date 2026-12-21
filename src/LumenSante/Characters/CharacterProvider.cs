@@ -33,6 +33,10 @@ namespace LumenSante.Characters
         private int editTransition;
         private DateTime editTransitionStarted;
         private bool editResetClothing;
+        internal Action<string> DoctorChanged { get; set; }
+        private HealthSettings uniformSettings;
+        private StaffUniform selectedUniform;
+        private string uniformTitle;
         internal bool SelectionReturnsFromEditor { get; private set; }
         internal bool IsOpen => page != Page.Closed;
         internal bool IsEditing => scene != null || editTransition != 0;
@@ -144,6 +148,7 @@ namespace LumenSante.Characters
             Function.Call(Hash.SET_MODEL_AS_NO_LONGER_NEEDED, requestedModel);
             if (!wallets.Ensure(id)) log("Wallet unavailable for " + id + ": " + wallets.Error);
             activeId = id;
+            DoctorChanged?.Invoke(id);
             log("Character restore: completed for " + id + ".");
             return true;
         }
@@ -208,6 +213,65 @@ namespace LumenSante.Characters
             scene?.Changed();
             log("Hair drawable filter replaced unavailable drawable " + previous + " with " + draft.Appearance.Hair + ".");
         }
+        internal void OpenUniform(HealthSettings settings, StaffUniform uniform)
+        {
+            if (IsOpen || activeId == null || settings.Owner != activeId) return;
+            startupCreation = false;
+            uniformSettings = settings;
+            selectedUniform = uniform;
+            switch (uniform.Role)
+            {
+                case StaffRole.Nurse: uniformTitle = uniform.Female ? "Enfermeira" : "Enfermeiro"; break;
+                case StaffRole.Doctor: uniformTitle = uniform.Female ? "Médica" : "Médico"; break;
+                case StaffRole.Surgeon: uniformTitle = uniform.Female ? "Cirurgiã" : "Cirurgião"; break;
+            }
+            draft = new CharacterProfile { Id = activeId, Appearance = settings.Uniform(uniform) };
+            try
+            {
+                scene = new CharacterEditorScene(log);
+                scene.Open(draft.Appearance, false);
+                Navigate(Page.Editor);
+            }
+            catch
+            {
+                Close();
+                throw;
+            }
+        }
+
+        private void CopyOppositeUniform()
+        {
+            int ped = scene.PedHandle;
+            int ClothingTextures(int slot, int drawable)
+            {
+                if (drawable >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, slot)) return 0;
+                return Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, slot, drawable);
+            }
+            int PropTextures(int slot, int drawable)
+            {
+                if (drawable >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_DRAWABLE_VARIATIONS, ped, slot)) return 0;
+                return Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_TEXTURE_VARIATIONS, ped, slot, drawable);
+            }
+
+            var source = uniformSettings.Uniform(selectedUniform.Opposite);
+            bool complete = draft.Appearance.CopyUniformFrom(source, ClothingTextures, PropTextures);
+            scene.Changed();
+            if (!complete)
+                Notification.PostTicker("LSHP: peças incompatíveis foram mantidas e texturas indisponíveis voltaram a zero.", false, false);
+        }
+
+        private void SaveUniform()
+        {
+            if (draft.Id != activeId || uniformSettings.Owner != activeId ||
+                !uniformSettings.SaveUniform(selectedUniform, draft.Appearance))
+            {
+                Notification.PostTicker("LSHP: não foi possível salvar o uniforme.", false, false);
+                return;
+            }
+            Close();
+            Notification.PostTicker("LSHP: uniforme salvo.", false, false);
+        }
+
         private void Edit(CharacterProfile profile, bool resetClothing)
         {
             if (!store.Writable) throw new InvalidOperationException(store.Error);
@@ -291,7 +355,7 @@ namespace LumenSante.Characters
 
         private string Title() => page == Page.List ? "Seus médicos" : page == Page.Delete ? "Confirmar exclusão" :
             page == Page.Discard ? "Descartar alterações?" : scene != null ?
-            (editResetClothing ? "Novo Médico" : "Editar Médico") : picked?.Name ?? "Médicos";
+            (uniformTitle ?? (editResetClothing ? "Novo Médico" : "Editar Médico")) : picked?.Name ?? "Médicos";
 
         private List<CharacterMenu.Row> Rows()
         {
@@ -354,7 +418,11 @@ namespace LumenSante.Characters
                     }
                     Academics.Delete(picked.Id);
                     if (!wallets.Delete(picked.Id)) log("Wallet cleanup unavailable for " + picked.Id + ": " + wallets.Error);
-                    if (activeId == picked.Id) activeId = null;
+                    if (activeId == picked.Id)
+                    {
+                        activeId = null;
+                        DoctorChanged?.Invoke(null);
+                    }
                     Navigate(Page.List);
                 });
             }
@@ -362,6 +430,19 @@ namespace LumenSante.Characters
             {
                 Action("Continuar editando", () => Navigate(Page.Editor));
                 Action("Descartar alterações", Discard);
+            }
+            else if (page == Page.Editor && uniformSettings != null)
+            {
+                Action("Roupas", () => Navigate(Page.Clothing));
+                Action("Acessórios", () => Navigate(Page.Props));
+                Action("Copia do sexo oposto", CopyOppositeUniform);
+                Action("Restaurar padrão", () =>
+                {
+                    draft.Appearance = uniformSettings.Preset(selectedUniform);
+                    scene.ResetUniform(draft.Appearance);
+                });
+                Action("Salvar uniforme", SaveUniform);
+                Action("Cancelar", () => Navigate(Page.Discard));
             }
             else if (page == Page.Editor)
             {
@@ -435,7 +516,7 @@ namespace LumenSante.Characters
                     for (int i = 1; i < 12; i++)
                     {
                         if (i == 2) continue; int slot = i;
-                        Int(labels[i], a.Clothing[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, i) - 1), value => { a.Clothing[slot] = value; a.Textures[slot] = 0; });
+                        Int(labels[i], a.Clothing[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, i) - 1), value => { a.Clothing[slot] = value; a.Textures[slot] = 0; a.Palettes[slot] = 0; });
                         Int("Textura · " + labels[i], a.Textures[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, i, a.Clothing[i]) - 1), value => a.Textures[slot] = value);
                     }
                 }
@@ -472,7 +553,7 @@ namespace LumenSante.Characters
         private void Discard()
         {
             result = CharacterCreationStatus.Cancelled;
-            if (!startupCreation)
+            if (!startupCreation && uniformSettings == null)
             {
                 SelectionReturnsFromEditor = true;
                 selectionRestoresCharacter = false;
@@ -493,7 +574,15 @@ namespace LumenSante.Characters
                 }
                 scene?.Dispose();
             }
-            finally { keyboard = false; scene = null; page = Page.Closed; draft = null; }
+            finally
+            {
+                keyboard = false;
+                scene = null;
+                page = Page.Closed;
+                draft = null;
+                uniformSettings = null;
+                uniformTitle = null;
+            }
         }
         public void Dispose() => Close();
     }

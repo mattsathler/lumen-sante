@@ -10,6 +10,14 @@
     <ScriptHookVDotNetApiPath Condition="'$(ScriptHookVDotNetApiPath)' == ''">..\..\Dependencies\ScriptHookVDotNet3.dll</ScriptHookVDotNetApiPath>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="..\..\Assets\phone\lshp*.png">
+      <Link>LumenSante\assets\phone\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\Assets\lshp\*.json">
+      <Link>LumenSante\assets\lshp\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <EmbeddedResource Include="Runtime\Eclipse.tsv" LogicalName="Eclipse.tsv" />
     <EmbeddedResource Include="..\..\Docs\produto\universidade-ulsa-cronograma.md" LogicalName="ULSA.Curriculum.md" />
     <EmbeddedResource Include="..\..\Docs\produto\ulsa-eventos.json" LogicalName="ULSA.Events.json" />

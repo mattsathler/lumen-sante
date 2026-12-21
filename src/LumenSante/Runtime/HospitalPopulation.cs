@@ -7,6 +7,9 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 
+using LumenSante.Characters;
+using LumenSante.Persistence;
+
 namespace LumenSante.Runtime
 {
     internal sealed class HospitalPopulation
@@ -43,6 +46,7 @@ namespace LumenSante.Runtime
             public int Since;
             public int Duration;
             public Model Model;
+            public CharacterAppearance Uniform;
             public Ped Ped;
             public Vector3 Exit;
             public int WalkRetries;
@@ -59,8 +63,10 @@ namespace LumenSante.Runtime
             "a_m_y_hipster_01", "a_f_y_hipster_02", "a_m_m_genfat_01", "a_m_y_stbla_01",
             "a_m_m_eastsa_01", "a_f_y_eastsa_01", "a_m_y_latino_01", "a_m_o_genstreet_01"
         };
-        private const int PatientLimit = 20, VisitorLimit = 12, DoctorLimit = 5, ReceptionLimit = 5;
-        private const int Capacity = PatientLimit + VisitorLimit + DoctorLimit + ReceptionLimit;
+        private readonly IHealthSettings health;
+        private int PatientLimit => health.PatientLimit;
+        private const int VisitorLimit = 12, DoctorLimit = 5, ReceptionLimit = 5;
+        private int Capacity => PatientLimit + VisitorLimit + DoctorLimit + ReceptionLimit;
         private int last, lastReport;
         private static readonly Vector3 Center = new Vector3(-676,330,87);
         // Exterior sidewalk points from the validated Eclipse route matrix.
@@ -74,8 +80,9 @@ namespace LumenSante.Runtime
         private bool initialized;
         private bool populationCleared;
 
-        public HospitalPopulation(Action<string> log)
+        public HospitalPopulation(Action<string> log, IHealthSettings health)
         {
+            this.health = health;
             this.log = log;
             using (var reader = new StreamReader(typeof(HospitalPopulation).Assembly.GetManifestResourceStream("Eclipse.tsv")))
             {
@@ -235,7 +242,7 @@ namespace LumenSante.Runtime
 
         private void Reserve(Vector3 player, int now, bool initial = false)
         {
-            if (actors.Count >= Capacity) return;
+            if (actors.Count >= Capacity || health.Owner == null) return;
             var remaining = new Dictionary<string,int> {
                 ["Patient"] = PatientLimit, ["Visitor"] = VisitorLimit,
                 ["Doctor"] = DoctorLimit, ["Receptionist"] = ReceptionLimit
@@ -248,11 +255,14 @@ namespace LumenSante.Runtime
                 .OrderBy(p => actors.Count(a => a.Place.Zone == p.Zone && a.Place.Role == p.Role) / (double)Quota(p.Zone))
                 .ThenBy(p => random.Next()).FirstOrDefault();
             if (candidate == null) return;
-            var modelName = candidate.Role == "Doctor" ? "s_m_m_doctor_01" :
+            var uniform = candidate.Role == "Doctor"
+                ? health.Uniform(new StaffUniform(StaffRole.Doctor, random.Next(2) == 0))
+                : null;
+            var modelName = uniform != null ? (uniform.Female ? "mp_f_freemode_01" : "mp_m_freemode_01") :
                 candidate.Role == "Receptionist" ? (random.Next(2)==0 ? "a_f_y_business_02" : "a_m_y_business_01") :
                 models[random.Next(models.Length)];
             var actor = new Actor { Place = candidate, Since = now, Duration = random.Next(65000,155000),
-                Model = new Model(modelName) };
+                Model = new Model(modelName), Uniform = uniform };
             if (candidate.IsBed) SetBedAnimation(actor);
             if (candidate.Scene == "Talk")
             {
@@ -325,6 +335,9 @@ namespace LumenSante.Runtime
             var p = a.Place;
             if (a.Phase == Phase.Loading)
             {
+                // Cancel reservations that no longer fit before spawning a new patient.
+                if (p.Role == "Patient" && actors.Count(actor => actor.Place.Role == "Patient") > PatientLimit)
+                    return false;
                 if (age > 10000 || !a.Model.IsValid || !a.Model.IsPed)
                     throw new InvalidOperationException("Unavailable model or animation " + a.Model.Hash + " " + a.Dictionary);
                 a.Model.Request();
@@ -350,6 +363,7 @@ namespace LumenSante.Runtime
                 a.Ped = World.CreatePed(a.Model,spawn + Vector3.WorldUp,p.Heading);
                 if (a.Ped == null || !a.Ped.Exists()) throw new InvalidOperationException("Spawn failed");
                 a.Ped.IsPersistent = true;
+                if (a.Uniform != null) NativeCharacterAppearance.Apply(a.Ped.Handle, a.Uniform);
                 a.Ped.BlockPermanentEvents = true;
                 if (initial)
                 {

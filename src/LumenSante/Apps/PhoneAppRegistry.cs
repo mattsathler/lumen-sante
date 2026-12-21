@@ -24,12 +24,13 @@ namespace LumenSante.Apps
     {
         private readonly List<PhoneAppRegistration> apps = new List<PhoneAppRegistration>();
 
-        internal PhoneAppRegistry()
+        internal PhoneAppRegistry(Persistence.HealthSettings health = null, Action<Persistence.StaffUniform> edit = null)
         {
             Register(new PhoneAppRegistration(MazeBank.MazeBankApp.AppId, MazeBank.MazeBankApp.AppName,
                 () => new MazeBank.MazeBankApp(), "mazebank.png"));
             Register(new PhoneAppRegistration("ulsa", "ULSA", () => new Ulsa.UlsaApp(), "ulsa_logo.png"));
             Register(new PhoneAppRegistration("ride4u", "Ride4U", () => new Ride4u.Ride4uApp(), "ride4u_logo.png"));
+            Register(new PhoneAppRegistration("lshp", "LSHP", () => new LshpApp(health, edit), "lshp.png"));
         }
 
         internal IReadOnlyList<PhoneAppRegistration> Apps => apps.AsReadOnly();

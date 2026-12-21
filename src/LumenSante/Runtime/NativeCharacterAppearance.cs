@@ -117,7 +117,7 @@ namespace LumenSante.Runtime
                 if (drawable >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, i)) continue;
                 int texture = value.Textures[i];
                 if (texture >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, i, drawable)) texture = 0;
-                Function.Call(Hash.SET_PED_COMPONENT_VARIATION, ped, i, drawable, texture, 0);
+                Function.Call(Hash.SET_PED_COMPONENT_VARIATION, ped, i, drawable, texture, value.Palettes[i]);
             }
             int hair = value.Hair;
             int hairCount = Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, 2);

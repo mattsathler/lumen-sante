@@ -48,8 +48,10 @@ namespace LumenSante
             string dataDirectory = Path.Combine(BaseDirectory, "LumenSante");
             notificationCatalog = PhoneNotificationCatalog.Load(
                 Path.Combine(dataDirectory, "assets", "phone", "notifications.json"), message => LogRuntime(dataDirectory, message));
+            var health = new HealthSettings(dataDirectory);
             phone = new PlayerPhoneScreen(Path.Combine(dataDirectory, "assets"),
-                Path.Combine(dataDirectory, "cache", "phone-icons"), message => LogRuntime(dataDirectory, message), notifications);
+                Path.Combine(dataDirectory, "cache", "phone-icons"), message => LogRuntime(dataDirectory, message), notifications, health,
+                uniform => characters.OpenUniform(health, uniform));
             var runtime = RuntimeEnvironmentInfo.CaptureCurrent(typeof(Script).Assembly.GetName().Version,
                 typeof(Plugin).Assembly.GetName().Version);
             LogRuntime(dataDirectory, "Runtime " + runtime.Describe());
@@ -69,7 +71,8 @@ namespace LumenSante
                 characters.TryAdjustTestBalance, waypointTeleporter.Teleport, message => notifications.Push(characters.ActiveId, "maze-bank",
                     "Ajuste recusado", message, "statement"));
             CharacterServices.Provider = characters;
-            hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message));
+            characters.DoctorChanged = health.Select;
+            hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health);
             pluginStart = new PluginStart(dataDirectory, hospital.PrepareArrival);
             characters.ForgetSession = pluginStart.ForgetCharacter;
             try
@@ -163,6 +166,7 @@ namespace LumenSante
             university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
             phone.Update(doctorActive && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
                 characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics, university, ride4u);
+            if (characters.IsEditing && phone.IsOpen) phone.Interrupt();
             CharacterLocation vehiclePlayerPosition = null;
             if (doctorActive)
             {

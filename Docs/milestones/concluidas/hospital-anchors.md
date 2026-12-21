@@ -22,7 +22,7 @@ Definir e implementar um catálogo de posições utilizáveis no hospital para p
 
 - O alvo atual é o Eclipse 1.6 no Legacy. A portabilidade do interior para Enhanced continua futura.
 - Esta milestone cobre ambientação e posições de cena para pacientes e acompanhantes. Regras de casos clínicos, triagem, atendimento e desfecho continuam fora do escopo.
-- A quantidade simultânea de pacientes e acompanhantes precisa ser definida e calibrada com desempenho no runtime escolhido. A configuração de máximo de pacientes da [LSHP](../planejadas/lshp.md) ainda precisa distinguir capacidade clínica de população visual; acompanhantes não devem ser contados como pacientes sem uma decisão explícita.
+- A quantidade simultânea de pacientes e acompanhantes precisa ser definida e calibrada com desempenho no runtime escolhido. A configuração de máximo de pacientes da [LSHP](lshp.md) controla a população visual de pacientes. Acompanhantes e capacidade clínica ficam fora desse limite.
 - A quantidade e proporção de acompanhantes, e a lista de cenas por zona, serão registradas após o inventário do interior e dos recursos de animação disponíveis.
 - Os dados de anchor acompanham os recursos do plugin/hospital e são versionados com eles; edição desses pontos pelo jogador não faz parte do escopo.
 
@@ -30,7 +30,7 @@ Definir e implementar um catálogo de posições utilizáveis no hospital para p
 
 - Um interior de hospital e recursos de colisão/navegação identificados para a edição alvo. A [Eclipse Hospital Navigation](../concluidas/eclipse-hospital-navigation.md) oferece referência e fontes Legacy, mas não comprova compatibilidade com Enhanced.
 - Inspeção das APIs Enhanced de peds, tarefas, animações, objetos e navegação antes de selecionar cenas e modelos.
-- Definição do significado da configuração de capacidade da [LSHP](../planejadas/lshp.md), caso essa capacidade controle também os pacientes visíveis nesta milestone.
+- Definição do significado da configuração de capacidade da [LSHP](lshp.md), caso essa capacidade controle também os pacientes visíveis nesta milestone.
 
 ## Fora do escopo
 
@@ -62,7 +62,7 @@ Definir e implementar um catálogo de posições utilizáveis no hospital para p
 - [x] Levantar em cada zona os anchors de assento, repouso em cama/leito, espera, conversa e alimentação previstos.
 - [x] Escolher cenas, animações, modelos e objetos compatíveis com a API v3 no Legacy, incluindo fallback para recursos indisponíveis.
 - [ ] Definir contagem-alvo de pacientes e acompanhantes por zona e contagem simultânea total após medir custo de peds e animações.
-- [ ] Resolver e documentar se o limite de pacientes configurado na LSHP controla a população visual de pacientes, a capacidade clínica ou apenas uma delas.
+- [x] Resolver e documentar se o limite de pacientes configurado na LSHP controla a população visual de pacientes, a capacidade clínica ou apenas uma delas.
 - [x] Editar a posição e o heading das cadeiras de todas as salas de consultório incluídas para aproximá-las das mesas e manter folga de circulação.
 - [ ] Conferir colisão e área de sentar/levantar de cada cadeira editada com os modelos e poses selecionados.
 - [x] Verificar rotas de aproximação e saída para cada anchor contra a navmesh do alvo.
