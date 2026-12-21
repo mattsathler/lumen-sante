@@ -8,6 +8,8 @@ namespace LumenSante.Startup
     internal interface IStartupWorld
     {
         bool Ready { get; }
+        bool CanSaveClock { get; }
+        System.DateTime GameTime { get; set; }
         bool Paused { get; }
         bool PlayerAlive { get; }
         bool Interrupted { get; }

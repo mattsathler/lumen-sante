@@ -10,7 +10,8 @@ namespace LumenSante.Persistence
     {
         public sealed class Data
         {
-            public int Version { get; set; } = 1;
+            public int Version { get; set; } = 2;
+            public Dictionary<string, long> GameTimeTicks { get; set; } = new Dictionary<string, long>();
             public string LastCharacterId { get; set; }
             public Dictionary<string, CharacterLocation> Positions { get; set; } = new Dictionary<string, CharacterLocation>();
         }
@@ -36,33 +37,59 @@ namespace LumenSante.Persistence
                 ? record.Copy() : null;
         }
 
-        internal bool SelectCharacter(string id, CharacterLocation location)
+        internal DateTime? GetGameTime(string id)
         {
-            if (string.IsNullOrWhiteSpace(id) || location == null || !location.IsValid) return false;
-            return Commit(id, location, true);
+            if (string.IsNullOrWhiteSpace(id) || !data.GameTimeTicks.TryGetValue(id, out long ticks)) return null;
+            return new DateTime(ticks, DateTimeKind.Unspecified);
         }
 
-        internal bool SavePosition(string id, CharacterLocation location)
+        private static bool ValidTime(long ticks) => ticks >= TimeSpan.TicksPerDay &&
+            ticks < DateTime.MaxValue.Date.Ticks && ticks % TimeSpan.TicksPerSecond == 0;
+
+        internal bool SelectCharacter(string id, CharacterLocation location, DateTime? gameTime = null)
         {
             if (string.IsNullOrWhiteSpace(id) || location == null || !location.IsValid) return false;
-            return Commit(id, location, false);
+            return Commit(id, location, true, gameTime);
         }
 
-        private bool Commit(string id, CharacterLocation location, bool select)
+        internal bool SavePosition(string id, CharacterLocation location, DateTime? gameTime = null)
+        {
+            if (string.IsNullOrWhiteSpace(id) || location == null || !location.IsValid) return false;
+            return Commit(id, location, false, gameTime);
+        }
+
+        internal bool SaveGameTime(string id, DateTime gameTime) =>
+            !string.IsNullOrWhiteSpace(id) && data.Positions.ContainsKey(id) && Commit(id, null, false, gameTime);
+
+        private Data Snapshot() => new Data
+        {
+            LastCharacterId = data.LastCharacterId,
+            Positions = new Dictionary<string, CharacterLocation>(data.Positions),
+            GameTimeTicks = new Dictionary<string, long>(data.GameTimeTicks)
+        };
+
+        private bool Commit(string id, CharacterLocation location, bool select, DateTime? gameTime)
         {
             if (!writable) return false;
-            var next = new Data { LastCharacterId = select ? id : data.LastCharacterId,
-                Positions = new Dictionary<string, CharacterLocation>(data.Positions) };
-            next.Positions[id] = location.Copy();
+            var next = Snapshot();
+            if (select) next.LastCharacterId = id;
+            if (location != null) next.Positions[id] = location.Copy();
+            if (gameTime.HasValue)
+            {
+                var time = gameTime.Value;
+                if (time.Kind != DateTimeKind.Unspecified || !ValidTime(time.Ticks)) return false;
+                next.GameTimeTicks[id] = time.Ticks;
+            }
             return Commit(next);
         }
 
         internal bool ForgetCharacter(string id)
         {
             if (string.IsNullOrWhiteSpace(id)) return false;
-            var next = new Data { LastCharacterId = data.LastCharacterId == id ? null : data.LastCharacterId,
-                Positions = new Dictionary<string, CharacterLocation>(data.Positions) };
+            var next = Snapshot();
+            if (next.LastCharacterId == id) next.LastCharacterId = null;
             next.Positions.Remove(id);
+            next.GameTimeTicks.Remove(id);
             return Commit(next);
         }
 
@@ -120,7 +147,7 @@ namespace LumenSante.Persistence
             if (File.Exists(path) || File.Exists(path + ".bak"))
             {
                 writable = false;
-                log("Session has no readable version-1 copy; preserving files, writes disabled.");
+                log("Session has no readable copy; preserving files, writes disabled.");
             }
             return new Data();
         }
@@ -135,11 +162,20 @@ namespace LumenSante.Persistence
                 var fields = serializer.DeserializeObject(json) as Dictionary<string, object>;
                 object version, positions, selection;
                 if (fields == null || !fields.TryGetValue("Version", out version) || !(version is int)) return null;
-                if ((int)version != 1) { unsupported = true; return null; }
+                if ((int)version != 1 && (int)version != 2) { unsupported = true; return null; }
+                if ((int)version == 2)
+                {
+                    if (!fields.TryGetValue("GameTimeTicks", out var raw) || !(raw is Dictionary<string, object> clocks)) return null;
+                    foreach (var item in clocks)
+                        if (string.IsNullOrWhiteSpace(item.Key) || !(item.Value is long ticks) || !ValidTime(ticks)) return null;
+                }
+                else if (fields.ContainsKey("GameTimeTicks")) return null;
                 if (!fields.TryGetValue("Positions", out positions) || !(positions is Dictionary<string, object>) ||
                     !fields.TryGetValue("LastCharacterId", out selection) || (selection != null && !(selection is string))) return null;
                 Data value = serializer.Deserialize<Data>(json);
-                if (value == null || value.Positions == null) return null;
+                if (value == null || value.Positions == null || value.GameTimeTicks == null) return null;
+                foreach (string id in value.GameTimeTicks.Keys)
+                    if (!value.Positions.ContainsKey(id)) return null;
                 foreach (var entry in (Dictionary<string, object>)positions)
                 {
                     // Missing fields cannot silently become zero-valued coordinates on deserialization.

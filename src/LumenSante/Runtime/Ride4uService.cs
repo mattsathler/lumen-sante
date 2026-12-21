@@ -118,7 +118,7 @@ namespace LumenSante.Runtime
                 {
                     Id = x.Id, Model = x.Model, Name = runtime.VehicleDisplayName(x.Model), State = DisplayState(x),
                     Active = x.Id == active, Engine = x.EngineHealth, Body = x.BodyHealth,
-                    ServiceDueTicks = x.ServiceDueTicks, SaleValue = ResaleValue(x)
+                    ServiceCommandId = x.ServiceCommandId, ServiceDueTicks = x.ServiceDueTicks, SaleValue = ResaleValue(x)
                 }).ToArray();
         }
 

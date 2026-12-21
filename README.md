@@ -44,7 +44,11 @@ Dependencies/           API externa de compilação
 
 **Ctrl+Shift+F9** grava um relatório somente de leitura em `scripts/LumenSante/diagnostics/`, incluindo o estado do veículo próprio. Consulte o [estudo de viabilidade](Docs/arquitetura/character-selection-viabilidade.md) para os limites do diagnóstico de personagens e a [milestone player-vehicle](Docs/milestones/concluidas/player-vehicle.md) para os testes controlados do Blista (`Ctrl+Shift+F10` com UI fechada e médico ativo).
 
+Na segunda linha da Home, [**Agenda**](Docs/milestones/em-andamento/phone-agenda.md) reúne aulas, provas, eventos da ULSA e previsões da oficina Ride4U por médico. Use o menu para mudar a vista e a lupa para pesquisar. A ULSA salva o histórico de aulas, faltas, trancamentos e retomadas no arquivo acadêmico v5. A primeira gravação após a atualização conserva o arquivo anterior em `.bak`. Instale a DLL junto com a pasta de assets para incluir o ícone.
+
 Na Home do celular, **LSHP** permite ajustar o limite de pacientes do Eclipse, escolher a frequência de callouts e editar uniformes da equipe. As opções são salvas por médico. Consulte o [guia da LSHP](Docs/milestones/concluidas/lshp.md) para instalação, padrões e testes no jogo.
+
+Cada médico salva a data e a hora do GTA junto com sua sessão. Ao entrar ou trocar de médico, um timelapse de três segundos na câmera aérea leva ao horário salvo. Perfis antigos adotam a data e a hora do jogo na primeira chegada. Consulte [dados e recuperação](Docs/arquitetura/plugin-start.md).
 
 **F6** abre o gerenciamento de médicos após a abertura do plugin. Sem perfis, o criador abre automaticamente depois da subida e do fade. Use setas para navegar/alterar, Enter para confirmar e Esc para voltar. É possível criar, selecionar, editar e excluir médicos; exclusão e descarte exigem confirmação. A prévia usa a sala mugshot, com câmera aproximada nas opções faciais. O antigo teste Ctrl+F8 foi retirado.
 

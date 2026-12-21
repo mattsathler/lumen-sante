@@ -33,6 +33,7 @@ namespace LumenSante.Startup
         }
 
         internal void Update() => flow.Update(clock.ElapsedMilliseconds);
+        internal bool SessionReady => flow.SessionReady;
         internal bool CanOpenCharacterMenu => flow.State == StartupFlow.Phase.Finished;
         internal bool ForgetCharacter(string id) => store.ForgetCharacter(id);
         internal void Select(string id, bool returnFromEditor = false, bool restoreCharacter = true)

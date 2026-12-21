@@ -1,6 +1,6 @@
 # Integração técnica da ULSA
 
-[Medical Specialization — ULSA](../milestones/em-andamento/medical-specialization.md) está implementada e aguarda validação no Enhanced.
+[Medical Specialization — ULSA](../milestones/concluidas/medical-specialization.md) está implementada e aguarda validação no Enhanced.
 
 ## Operação e diagnóstico
 
@@ -30,7 +30,16 @@ O painel de gestão é renderizado por `CourseArtwork`. O app recalcula a agenda
 | App ULSA | Catálogo, curso atual, horários, frequência, eventos e ações de matrícula/mapa | Natives de câmera/relógio ou acesso direto à persistência |
 | Runtime de aula/evento | Checagem presencial, câmera, avanço do relógio, notificações, pagamento/reembolso e cleanup | Regras de elegibilidade ou desenho do app |
 
-O arquivo `scripts/LumenSante/lsu/<id>.json` v4 surge na primeira gravação. O leitor aceita v1/v2/v3, migra em memória para rating, nota, estado de prova e transações de evento, e mantém o original como backup na próxima gravação. `Paused` guarda os cursos trancados. `PastSessions` mantém as datas já usadas após desistência sem somar presenças ao novo curso. `Passives` registra apenas aquisições explícitas com ID, curso e título. `Evaluations` guarda rating, nota, marco avaliado, reforços/tentativas e estado terminal por curso. `EventTransactions` guarda débitos iniciados, eventos concluídos e reembolsos pendentes/concluídos; a ocorrência e a chave da carteira impedem duplicação após falha ou reload. A contagem de aulas deriva somente das sessões curriculares. Os avisos do curso ativo ficam no mesmo arquivo. A gravação usa arquivo temporário e substituição com backup `.bak`. Falhas preservam o estado anterior. Campos desconhecidos e versões futuras bloqueiam a escrita. O perfil v1 e a carteira permanecem independentes. Após a exclusão do perfil, o plugin remove os arquivos acadêmicos daquele ID.
+O arquivo `scripts/LumenSante/lsu/<id>.json` v5 surge na primeira gravação. O leitor aceita v1/v2/v3/v4, migra em memória para rating, nota, estado de prova e transações de evento, e mantém o original como backup na próxima gravação. `Paused` guarda os cursos trancados. `PastSessions` mantém as datas já usadas após desistência sem somar presenças ao novo curso. `Passives` registra apenas aquisições explícitas com ID, curso e título. `Evaluations` guarda rating, nota, marco avaliado, reforços/tentativas e estado terminal por curso. `EventTransactions` guarda débitos iniciados, eventos concluídos e reembolsos pendentes/concluídos; a ocorrência e a chave da carteira impedem duplicação após falha ou reload. A contagem de aulas deriva somente das sessões curriculares. Os avisos do curso ativo ficam no mesmo arquivo. A gravação usa arquivo temporário e substituição com backup `.bak`. Falhas preservam o estado anterior. Campos desconhecidos e versões futuras bloqueiam a escrita. O perfil v1 e a carteira permanecem independentes. Após a exclusão do perfil, o plugin remove os arquivos acadêmicos daquele ID.
+
+### Calendário acadêmico por médico
+
+O campo `Calendar` reúne o planejamento e o histórico da ULSA. Cada entrada tem `CourseId`, `Ticks` no horário do jogo, `Kind`, `Number` e `Status`. Uma sessão curricular representa a aula e a reprise. O horário da presença define qual turno recebeu o crédito. A Agenda do celular consulta a ULSA, sem manter arquivos próprios.
+
+- `Recorded` guarda matrícula, trancamento, retomada, desistência e reinício. A data inicial conservada por versões anteriores aparece como início do período registrado. Um aviso antigo sem identificação de sessão aparece como ausência de dia inteiro.
+- `Planned` guarda aulas e avaliações previstas até o fim do curso. Uma mudança acadêmica recalcula as previsões com o mesmo cronograma da faculdade. Trancar retira as previsões do curso. Retomar publica as próximas datas sem preencher os dias de trancamento.
+- `Completed` e `Missed` conservam ocorrências encerradas. Apenas `Attendance` concede créditos. Desistir ou reiniciar mantém o histórico separado da nova contagem. Se o relógio pular dias letivos com o curso ativo, a ULSA registra as sessões regulares perdidas sem aplicar penalidades retroativas adicionais. A recuperação segue as datas especiais fornecidas pelo curso.
+- A migração é feita na memória. A próxima gravação acadêmica bem-sucedida atualiza o arquivo e deixa a versão anterior no backup. Datas sem evidência, pausas antigas e sessões sem identificação em `PastSessions` não recebem atribuições presumidas. O leitor anterior à v5 não reconhece o novo esquema.
 
 ## Regras de estado e tempo
 

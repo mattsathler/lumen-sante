@@ -25,6 +25,7 @@ internal static partial class Program
         try
         {
             Persistence();
+            SessionClockChecks();
             Success();
             FailureFlows();
             Creation();
@@ -33,6 +34,8 @@ internal static partial class Program
             DoctorWalletChecks();
             PhoneAppChecks();
             HealthChecks();
+            AgendaChecks();
+            AcademicCalendarChecks();
             PhoneNotificationChecks();
             GameClockRateChecks();
             UniversityChecks();

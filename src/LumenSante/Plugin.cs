@@ -154,7 +154,7 @@ namespace LumenSante
             }
             string vehicleOwner = characters.ActiveId;
             bool doctorActive = vehicleOwner != null && characters.IsCurrent(vehicleOwner) && !characters.IsEditing &&
-                pluginStart.CanOpenCharacterMenu && !Game.IsCutsceneActive && !Game.IsMissionActive &&
+                pluginStart.SessionReady && !Game.IsCutsceneActive && !Game.IsMissionActive &&
                 !Game.IsPaused && !GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE) &&
                 Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead;
             if (notifications.BeginSession(doctorActive ? vehicleOwner : null) && doctorActive)

@@ -89,6 +89,7 @@ namespace LumenSante.Runtime
                 if (recoveryNow.Ticks / TimeSpan.TicksPerMinute != lastEventRecovery.Ticks / TimeSpan.TicksPerMinute)
                 {
                     lastEventRecovery = recoveryNow;
+                    current.AdvanceCalendar(recoveryNow);
                     current.RecoverEventTransactions(debitEvent, refundEvent, activeEvent?.OccurrenceId);
                 }
                 var now = Now();

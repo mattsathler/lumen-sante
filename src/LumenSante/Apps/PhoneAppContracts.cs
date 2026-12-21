@@ -82,14 +82,18 @@ namespace LumenSante.Apps
         internal IPhoneUlsaEvents UlsaEvents { get; }
         internal IPhoneNotificationPublisher Notifications { get; }
         internal Ride4u.IRide4uService Ride4u { get; }
+        internal AgendaFeed Agenda { get; }
+        internal DateTime GameNow { get; }
 
         internal PhoneAppContext(string doctorId, string doctorName, PhoneWalletSnapshot wallet, DateTime? createdUtc = null,
             Academics.IAcademicService academics = null, IPhoneNotificationPublisher notifications = null,
-            IPhoneUlsaEvents ulsaEvents = null, Ride4u.IRide4uService ride4u = null)
+            IPhoneUlsaEvents ulsaEvents = null, Ride4u.IRide4uService ride4u = null, AgendaFeed agenda = null, DateTime gameNow = default)
         {
             Academics = academics;
             UlsaEvents = ulsaEvents;
             Ride4u = ride4u;
+            Agenda = agenda;
+            GameNow = gameNow;
             Notifications = notifications;
             CreatedUtc = createdUtc;
             DoctorId = doctorId ?? string.Empty;

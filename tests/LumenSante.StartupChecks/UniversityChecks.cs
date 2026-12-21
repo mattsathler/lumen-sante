@@ -281,7 +281,7 @@ internal static partial class Program
         var secondRecoveryDate = monday.AddDays(5);
         var secondRecoveryRecord = new AcademicRecord
         {
-            Version = 4, DoctorId = secondRecoveryId, Active = "cardiology", EnrolledTicks = monday.Ticks,
+            Version = 5, DoctorId = secondRecoveryId, Active = "cardiology", EnrolledTicks = monday.Ticks,
             Attendance = Enumerable.Range(1, 3).ToDictionary(i => morning.Key(monday.AddDays(i)), i => "cardiology"),
             Notices = new System.Collections.Generic.List<string>(), Paused = new System.Collections.Generic.List<string>(),
             PastSessions = new System.Collections.Generic.List<string>(), Passives = new System.Collections.Generic.List<EarnedPassive>(),
@@ -305,7 +305,7 @@ internal static partial class Program
         int[] classDays = { 1, 2, 3, 4, 7, 8, 9, 10, 11, 14 };
         var finalRecoveryRecord = new AcademicRecord
         {
-            Version = 4, DoctorId = finalRecoveryId, Active = "cardiology", EnrolledTicks = monday.Ticks,
+            Version = 5, DoctorId = finalRecoveryId, Active = "cardiology", EnrolledTicks = monday.Ticks,
             Attendance = classDays.ToDictionary(i => morning.Key(monday.AddDays(i)), i => "cardiology"),
             Notices = new System.Collections.Generic.List<string>(), Paused = new System.Collections.Generic.List<string>(),
             PastSessions = new System.Collections.Generic.List<string>(), Passives = new System.Collections.Generic.List<EarnedPassive>(),
@@ -354,7 +354,7 @@ internal static partial class Program
         }
         Assert(File.ReadAllText(profilePath) == profilesBefore && File.Exists(path + ".bak"), "ULSA preserves profiles and creates backup");
         string valid = File.ReadAllText(path);
-        foreach (string invalid in new[] { valid.Replace("\"Version\":4", "\"Version\":5"), valid.Insert(1, "\"Extra\":42,") })
+        foreach (string invalid in new[] { valid.Replace("\"Version\":5", "\"Version\":6"), valid.Insert(1, "\"Extra\":42,") })
         {
             File.WriteAllText(path, invalid);
             Assert(Reload().Select(a.Id, Clock) == null && File.ReadAllText(path) == invalid, "ULSA protects unsupported fields and versions");

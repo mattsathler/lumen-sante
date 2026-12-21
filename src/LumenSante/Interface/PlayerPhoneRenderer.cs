@@ -61,7 +61,7 @@ namespace LumenSante.Interface
         }
 
         internal bool IsShortcutHovered(int index, float screenX, float screenY) =>
-            ContainsLocal(screenX, screenY, 14f + 84f * index, 186f, 84f, 118f);
+            ContainsLocal(screenX, screenY, 14f + 84f * (index % 4), 186f + 118f * (index / 4), 84f, 118f);
 
         internal const int BannerTop = 43;
         internal bool IsBannerHovered(float screenX, float screenY) =>
@@ -147,6 +147,8 @@ namespace LumenSante.Interface
 
         internal void ResetAppTransition()
         {
+            agendaView = null;
+            agendaPage = null;
             renderedModal = null;
             modalArtwork = null;
             lastUlsaView = null;
@@ -158,6 +160,9 @@ namespace LumenSante.Interface
             mazeBankRenderer.ResetTransition();
         }
 
+        private AgendaView agendaView;
+        private CustomSprite agendaPage;
+        private readonly Dictionary<int, CustomSprite> agendaNeedles = new Dictionary<int, CustomSprite>();
         private CustomSprite healthPage;
         private LshpView healthView;
         private Image healthHeader;
@@ -192,6 +197,13 @@ namespace LumenSante.Interface
             if (appView is Ride4uView rideView && ride4uRenderKey != rideView.RenderKey)
                 PrepareRide4u(rideView);
 
+            if (appView is AgendaView calendar && calendar != agendaView)
+            {
+                using (var bitmap = AgendaArtwork.Render(calendar)) agendaPage = CreateArtwork(bitmap);
+                if (!agendaNeedles.ContainsKey(calendar.Days))
+                    using (var needle = AgendaArtwork.Needle(calendar.Days)) agendaNeedles[calendar.Days] = CreateArtwork(needle);
+                agendaView = calendar;
+            }
             if (appView is LshpView health && healthView != health)
             {
                 if (healthHeader == null)
@@ -235,18 +247,18 @@ namespace LumenSante.Interface
                 pageAnimating && previousPage == PhonePage.Notifications ? 1f - pageProgress : 0f;
             if (shade > 0)
                 DrawLiveText(notificationBackdrop, layout.Left, layout.Top, layout.Width, layout.Height, shade);
-            if (page == PhonePage.App && !(appView is UlsaView) && !(appView is Ride4uView) && !(appView is LshpView))
+            if (page == PhonePage.App && !(appView is UlsaView) && !(appView is Ride4uView) && !(appView is LshpView) && !(appView is AgendaView))
                 DrawDevice(appWallpaper, layout);
 
             float homeAlpha = pageProgress;
             if (page == PhonePage.Home)
             {
                 for (int i = 0; i < shortcuts.Length; i++)
-                    DrawLiveText(shortcuts[i], layout.Left + i * 84f * layout.UnitX, layout.Top + 190f * layout.UnitY,
+                    DrawLiveText(shortcuts[i], layout.Left + (i % 4) * 84f * layout.UnitX, layout.Top + (190f + (i / 4) * 118f) * layout.UnitY,
                         112f * layout.UnitX, 112f * layout.UnitY, homeAlpha);
             }
 
-            bool fullScreenApp = appView is LshpView || appView is UlsaView || appView is Ride4uView;
+            bool fullScreenApp = appView is AgendaView || appView is LshpView || appView is UlsaView || appView is Ride4uView;
             if (!fullScreenApp) DrawStatus(layout);
 
             if (page != PhonePage.Home)
@@ -304,6 +316,19 @@ namespace LumenSante.Interface
             if (appView is UlsaView)
             {
                 DrawUniversity(layout, alpha);
+                return;
+            }
+            if (appView is AgendaView calendar)
+            {
+                DrawLiveText(agendaPage, layout.Left, layout.Top, layout.Width, layout.Height, alpha);
+                var now = LumenSante.Runtime.UniversityRuntime.Now();
+                if (calendar.NeedleY(now) is float y && agendaNeedles.TryGetValue(calendar.Days, out var needle))
+                {
+                    int width = 308 / calendar.Days;
+                    int x = 38 + (now.Date - calendar.First).Days * width;
+                    DrawLiveText(needle, layout.Left + x * layout.UnitX, layout.Top + (y - 8) * layout.UnitY,
+                        (width + 5) * layout.UnitX, 16 * layout.UnitY, alpha);
+                }
                 return;
             }
             if (appView is LshpView)

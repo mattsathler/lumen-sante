@@ -17,8 +17,9 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Ride4U](concluidas/ride4u.md): app de compra/venda, gestão da frota e oficina; encerrada por solicitação do usuário em 19/12/2026, com cenários ingame mantidos sem confirmação.
 - [LS Real Estate](planejadas/ls-real-estate.md): app imobiliário, imóveis acessíveis no jogo e sono com horário escolhido.
 - [Time Adjustments](concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com o ajuste da duração dos dias e noites.
-- [phone-agenda](planejadas/phone-agenda.md): agenda pessoal do médico com eventos oficiais e plantões futuros.
+- [phone-agenda](em-andamento/phone-agenda.md): agenda pessoal do médico com eventos oficiais e plantões futuros.
 - [Phone Notifications](concluidas/phone-notifications.md) foi encerrada em 18/12/2026 com prévias, centro de notificações e integração ULSA.
 - [Eclipse Hospital Navigation](concluidas/eclipse-hospital-navigation.md) foi concluída em 20/12/2026. As 563 rotas tiveram chegada confirmada no Legacy.
 - [Los Santos Health Program (LSHP)](concluidas/lshp.md) foi concluída em 21/12/2026 com o app do telefone para configurar uniformes da equipe, limite de pacientes e frequência de callouts.
 - [Hospital Anchors](concluidas/hospital-anchors.md): catálogo e cenas de pacientes/acompanhantes, com cadeiras de consultório junto às mesas. Encerrada por aceite em 20/12/2026.
+- [medical-duty](planejadas/medical-duty.md): próxima milestone planejada para escala, uniforme e início de plantão do jogador.

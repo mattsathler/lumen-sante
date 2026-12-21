@@ -10,7 +10,7 @@
     <ScriptHookVDotNetApiPath Condition="'$(ScriptHookVDotNetApiPath)' == ''">..\..\Dependencies\ScriptHookVDotNet3.dll</ScriptHookVDotNetApiPath>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="..\..\Assets\phone\lshp*.png">
+    <Content Include="..\..\Assets\phone\lshp*.png;..\..\Assets\phone\agenda.png">
       <Link>LumenSante\assets\phone\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
