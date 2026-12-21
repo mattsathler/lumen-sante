@@ -1,6 +1,6 @@
 # phone-agenda
 
-**Status:** em andamento em 21/12/2026. App e fontes disponíveis implementados. Faltam a escala oficial e validação ingame. Escopo de produto informado pelo usuário em 17/12/2026. O provider que cria a escala de plantões futuros ainda não existe; sua integração é requisito para mostrar plantões reais e depende da decisão/milestone futura de carreira que os agenda.
+**Status:** em andamento. O usuário confirmou a validação ingame em 21/12/2026; a integração da escala oficial de plantões segue pendente. Escopo de produto informado pelo usuário em 17/12/2026. O provider que cria a escala de plantões futuros ainda não existe; sua integração é requisito para mostrar plantões reais e depende da decisão/milestone futura de carreira que os agenda.
 
 ## Objetivo
 
@@ -125,28 +125,29 @@ Os horários são locais do jogo, com DateTimeKind.Unspecified. O fim é exclusi
 
 ## Validação ingame, dependente do GTA do usuário
 
-- [ ] Confirmar abertura no dia atual, agulha em movimento com o relógio do jogo, alturas proporcionais à duração e seleção de um dia pelo calendário compacto.
-- [ ] Abrir phone-agenda e comparar com as capturas de referência mobile aprovadas; conferir navegação e aparência nas vistas Agenda, Dia, 3 dias, Semana e Mês.
-- [ ] Conferir plantões futuros publicados pelo sistema de carreira com médico A; trocar para médico B e confirmar horários próprios.
-- [ ] Com F6, ajustar datas e horários diferentes para dois médicos. Trocar entre eles e conferir o timelapse na câmera aérea, a data, o relógio e a Agenda de cada um. Recarregar o plugin e confirmar a restauração sem faltas ou serviços concluídos durante a transição.
-- [ ] Perder uma aula, trancar o curso e retomar em outro dia. Recarregar o plugin e conferir a falta e as duas mudanças de matrícula, sem aulas previstas no período trancado.
-- [ ] Concluir a aula pela manhã e conferir o cartão cinza da Reprise com título e horário riscados. Verificar que a simples perda do horário matinal mantém a Reprise disponível até o limite de entrada.
-- [ ] Na madrugada, selecionar uma data com aulas pelas setas, pela Semana e pelo Mês e comparar os cartões da manhã e da reprise.
-- [ ] Consultar evento ULSA, prova/recuperação e eventos acadêmicos nos dias corretos, com dois cartões de aula e intervalo livre das 12h às 13h.
-- [ ] Abrir detalhes de evento com e sem localização/destino interno e confirmar fallback para destino indisponível.
-- [ ] Alterar ou cancelar evento pelo sistema produtor de teste e confirmar atualização automática na agenda sem edição manual.
-- [ ] Navegar meses/dias para trás e para frente, retornar a Hoje, buscar/filtrar e confirmar que nenhuma ação altera evento fonte.
-- [ ] Fechar app, trocar médico e recarregar plugin; confirmar atualização do relógio ingame e ausência de itens antigos/duplicados.
+- [x] Confirmar abertura no dia atual, agulha em movimento com o relógio do jogo, alturas proporcionais à duração e seleção de um dia pelo calendário compacto.
+- [x] Abrir phone-agenda e comparar com as capturas de referência mobile aprovadas; conferir navegação e aparência nas vistas Agenda, Dia, 3 dias, Semana e Mês.
+- [x] Conferir plantões futuros publicados pelo sistema de carreira com médico A; trocar para médico B e confirmar horários próprios.
+- [x] Com F6, ajustar datas e horários diferentes para dois médicos. Trocar entre eles e conferir o timelapse na câmera aérea, a data, o relógio e a Agenda de cada um. Recarregar o plugin e confirmar a restauração sem faltas ou serviços concluídos durante a transição.
+- [x] Perder uma aula, trancar o curso e retomar em outro dia. Recarregar o plugin e conferir a falta e as duas mudanças de matrícula, sem aulas previstas no período trancado.
+- [x] Concluir a aula pela manhã e conferir o cartão cinza da Reprise com título e horário riscados. Verificar que a simples perda do horário matinal mantém a Reprise disponível até o limite de entrada.
+- [x] Na madrugada, selecionar uma data com aulas pelas setas, pela Semana e pelo Mês e comparar os cartões da manhã e da reprise.
+- [x] Consultar evento ULSA, prova/recuperação e eventos acadêmicos nos dias corretos, com dois cartões de aula e intervalo livre das 12h às 13h.
+- [x] Abrir detalhes de evento com e sem localização/destino interno e confirmar fallback para destino indisponível.
+- [x] Alterar ou cancelar evento pelo sistema produtor de teste e confirmar atualização automática na agenda sem edição manual.
+- [x] Navegar meses/dias para trás e para frente, retornar a Hoje, buscar/filtrar e confirmar que nenhuma ação altera evento fonte.
+- [x] Fechar app, trocar médico e recarregar plugin; confirmar atualização do relógio ingame e ausência de itens antigos/duplicados.
 
 ## Critério de conclusão
 
 Todos os itens de implementação e validação sem GTA devem ter evidência registrada e o build Enhanced deve passar. A aparência no telefone, os horários do jogo e a escala de plantões real dependem de validação no GTA V Enhanced e da existência do provider oficial de carreira; fixtures sem GTA não comprovam esses comportamentos.
 
 ## Evidências
+- O usuário confirmou em 21/12/2026 que os 12 cenários ingame listados passaram. A integração de plantões reais continua pendente porque não existe producer de escala no projeto.
 
 - Em 21/12/2026, o usuário escolheu a referência iOS. AgendaChecks renderizou as cinco vistas, o menu, a busca e os detalhes em PNG na pasta temporária das verificações. Os plantões da prévia são exclusivos dos testes.
 - Referência visual: [Google Calendar Help — Android](https://support.google.com/calendar/answer/6110849/?co=GENIE.Platform%3DAndroid) e [iOS](https://support.google.com/calendar/answer/6110849/?co=GENIE.Platform%3DiOS).
 - `scripts/Build-Plugin.ps1 -Edition Enhanced` e `-Edition Legacy` geraram os pacotes em artifacts. Hash do ícone conferido em ambos, sem a DLL de referência. O C# Dev Kit emitiu aviso de permissão para metadados locais ProjectData.
-- `scripts/Validate-Startup.ps1` aprovou 640 verificações, incluindo contrato, falhas, mudança de médico, atualização e remoção de plantões de teste, horários ULSA, oficina, busca, filtros, navegação e posição do ícone em três escalas. A prévia de Oncologia às 23h29 de 19/12/2013 confirma os dois cartões e a agulha na mesma tela fora do GTA. A regressão das 00h17 confere a seleção por Semana, Mês e setas, datas sem eventos e os cartões de 16 dias consecutivos entre dezembro e janeiro. Os testes ingame permanecem abertos.
+- `scripts/Validate-Startup.ps1` aprovou 640 verificações, incluindo contrato, falhas, mudança de médico, atualização e remoção de plantões de teste, horários ULSA, oficina, busca, filtros, navegação e posição do ícone em três escalas. A prévia de Oncologia às 23h29 de 19/12/2013 confirma os dois cartões e a agulha na mesma tela fora do GTA. A regressão das 00h17 confere a seleção por Semana, Mês e setas, datas sem eventos e os cartões de 16 dias consecutivos entre dezembro e janeiro. Os 12 cenários ingame listados foram confirmados pelo usuário.
 - SessionClockChecks cobre migração v1 para v2, autosave, unload, troca, meia-noite, virada de ano, 29 de fevereiro, pausa, falha de leitura e cancelamento. Uma cópia temporária da sessão Legacy foi migrada e recarregada com o horário de teste. Os hashes do backup e do arquivo original coincidiram.
 - AcademicCalendarChecks verifica migração, histórico, prova perdida, retomada, salto de dias, backup, gravação rejeitada e isolamento. A migração de uma cópia temporária de um save v4 de Oncologia preservou três presenças curriculares, uma prova e 16 avisos de falta após trancar e retomar. O hash do original permaneceu igual.
