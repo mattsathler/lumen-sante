@@ -12,7 +12,7 @@
 - Definir promoções, XP e recompensas de carreira e se XP geral para passivas difere do XP de cada especialização. A ULSA não concede XP nem altera a carreira; consulte [decisão ULSA](../decisoes/universidade-ulsa.md).
 - Decidir se callouts de níveis anteriores continuam disponíveis e se o jogador pode ocupar várias chefias.
 - Definir seleção, concorrência, aceitação e recusa de callouts. A milestone [LSHP](../milestones/concluidas/lshp.md) oferece Nenhuma, Baixa, Média e Alta com intervalos de 60, 30 e 15 minutos de jogo para os três níveis ativos.
-- Definir horários, duração, tolerância a atrasos e consequências dos compromissos de carreira. Os horários, frequência e formação acadêmica da ULSA estão definidos em [ULSA e formação acadêmica](../produto/universidade-ulsa.md).
+- Definir duração, tolerância a atrasos, conflitos com compromissos acadêmicos e balanceamento dos plantões. A [medical-duty](../milestones/planejadas/medical-duty.md) registra o pedido confirmado e as propostas ainda abertas. Os horários, frequência e formação acadêmica da ULSA estão definidos em [ULSA e formação acadêmica](../produto/universidade-ulsa.md).
 - Decidir escopo de perfil persistente, residência, veículo e histórico de carreira.
 
 ## Atendimento e build

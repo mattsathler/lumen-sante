@@ -43,7 +43,7 @@ internal static partial class Program
     {
         string future = Path.Combine(root, "future-backup"); Directory.CreateDirectory(future);
         string path = Path.Combine(future, "character-session.json");
-        const string newer = "{\"Version\":2,\"Positions\":{}}";
+        const string newer = "{\"Version\":3,\"Positions\":{}}";
         File.WriteAllText(path, newer);
         File.WriteAllText(path + ".bak", "{\"Version\":1,\"LastCharacterId\":\"A\",\"Positions\":{}}");
         var futureStore = Store("future-backup");

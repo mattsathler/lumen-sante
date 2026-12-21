@@ -113,6 +113,7 @@ namespace LumenSante.Academics
         public List<string> PastSessions { get; set; } = new List<string>();
         public List<EarnedPassive> Passives { get; set; } = new List<EarnedPassive>();
         public Dictionary<string, AcademicCourseState> Evaluations { get; set; } = new Dictionary<string, AcademicCourseState>();
+        public List<AcademicEntry> Calendar { get; set; } = new List<AcademicEntry>();
         public List<UlsaEventTransaction> EventTransactions { get; set; } = new List<UlsaEventTransaction>();
 
         internal int Count(string course) => Attendance.Values.Count(id => id == course);
@@ -125,7 +126,9 @@ namespace LumenSante.Academics
                 PastSessions.Any(key => !Shift.ValidKey(key)) || PastSessions.Distinct().Count() != PastSessions.Count ||
                 Passives == null || Passives.Any(p => p == null || !p.Valid()) ||
                 Passives.Select(p => p.Id).Distinct().Count() != Passives.Count) return false;
-            if (Version != 4 || DoctorId != doctor || Attendance == null || Notices == null ||
+            if (Calendar == null || Calendar.Any(e => e == null || !e.Valid() ||
+                    (e.Status == "Planned" && e.CourseId != Active))) return false;
+            if (Version != 5 || DoctorId != doctor || Attendance == null || Notices == null ||
                 PastSessions.Any(Attendance.ContainsKey) || !Attendance.All(p => Shift.ValidKey(p.Key) &&
                     (Course.Find(p.Value) != null || (p.Value != null && p.Value.Contains("|") && Course.Find(p.Value.Split('|')[0]) != null &&
                         (p.Value.EndsWith("|assessment", StringComparison.Ordinal) || p.Value.EndsWith("|recovery", StringComparison.Ordinal) || p.Value.EndsWith("|reinforcement", StringComparison.Ordinal))))) ||
@@ -151,7 +154,7 @@ namespace LumenSante.Academics
 
         internal AcademicRecord Copy() => new AcademicRecord
         {
-            Version = Version, DoctorId = DoctorId, Active = Active, EnrolledTicks = EnrolledTicks,
+            Version = Version, Calendar = new List<AcademicEntry>(Calendar), DoctorId = DoctorId, Active = Active, EnrolledTicks = EnrolledTicks,
             Attendance = new Dictionary<string, string>(Attendance), Notices = new List<string>(Notices),
             Paused = new List<string>(Paused), PastSessions = new List<string>(PastSessions),
             Passives = new List<EarnedPassive>(Passives),
@@ -219,7 +222,7 @@ namespace LumenSante.Academics
         bool Restart(string course);
     }
 
-    internal sealed class University : IAcademicService
+    internal sealed partial class University : IAcademicService
     {
         private enum SessionKind { Lesson, Assessment, Reinforcement, RecoveryAssessment }
         private static readonly string[] Grades = { "F", "D", "C", "B", "A", "A+" };
@@ -312,7 +315,8 @@ namespace LumenSante.Academics
             next.EnrolledTicks = clock().Ticks;
             next.Notices.Clear();
             next.Evaluations[id] = new AcademicCourseState();
-            return Commit(next);
+            var now = new DateTime(next.EnrolledTicks);
+            return CommitCalendar(next, now, new AcademicEntry(id, now, "Restart"));
         }
 
         internal bool Acquire(string id, string title, AcademicRequirement requirement)
@@ -342,7 +346,8 @@ namespace LumenSante.Academics
                 if (due.AddDays(state.RecoveryLessons) < clock().Date)
                     state.RecoveryDate = clock().Date.AddDays(1 - state.RecoveryLessons).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
             }
-            return Commit(next);
+            return CommitCalendar(next, new DateTime(next.EnrolledTicks),
+                new AcademicEntry(id, new DateTime(next.EnrolledTicks), Paused(id) ? "Resume" : "Enroll"));
         }
 
         private static void EndEnrollment(AcademicRecord next)
@@ -358,7 +363,8 @@ namespace LumenSante.Academics
             var next = record.Copy();
             next.Paused.Add(course);
             EndEnrollment(next);
-            return Commit(next);
+            var now = clock();
+            return CommitCalendar(next, now, new AcademicEntry(course, now, "Pause"));
         }
 
         public bool Withdraw(string course)
@@ -374,7 +380,8 @@ namespace LumenSante.Academics
                 next.Attendance.Remove(key);
                 next.PastSessions.Add(key);
             }
-            return Commit(next);
+            var now = clock();
+            return CommitCalendar(next, now, new AcademicEntry(course, now, "Withdraw"));
         }
 
         public DateTime[] Remaining(DateTime now)
@@ -505,7 +512,7 @@ namespace LumenSante.Academics
             {
                 // Keep the enrollment active for the final in-person assessment.
             }
-            return Commit(next);
+            return CommitCalendar(next, ended, SessionEntry(entered.Date.AddHours(shift.Start), "Completed"));
         }
 
         internal UlsaEventOffer EventOffer(DateTime now)
@@ -631,10 +638,13 @@ namespace LumenSante.Academics
             return Commit(next);
         }
 
+        private bool HasSession(DateTime date) => record.Evaluation(Active).RecoveryDate == null
+            ? Shift.Weekday(date) : IsRecoverySession(date);
+
         internal bool Missed(DateTime now)
         {
             var shift = Shift.Schedule.Last();
-            if (Active == null || (!Shift.Weekday(now) && record.Evaluation(Active).RecoveryDate == null) || now < shift.Deadline(now) ||
+            if (Active == null || !HasSession(now.Date) || now < shift.Deadline(now) ||
                 record.EnrolledTicks >= shift.Deadline(now).Ticks) return false;
             string key = shift.Key(now);
             if (Attended(now) || record.Notices.Contains(key)) return false;
@@ -647,11 +657,13 @@ namespace LumenSante.Academics
                 if (state.RecoveryDate != null)
                     state.RecoveryDate = now.Date.AddDays(1 - state.RecoveryLessons).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
             }
-            return Commit(next);
+            var missed = SessionEntry(now.Date.AddHours(Shift.Schedule[0].Start), "Missed");
+            return CommitCalendar(next, now, missed);
         }
 
         private bool Commit(AcademicRecord next)
         {
+            next.Version = 5;
             if (!save(next)) return false;
             record = next;
             return true;

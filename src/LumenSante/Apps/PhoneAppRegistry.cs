@@ -31,6 +31,7 @@ namespace LumenSante.Apps
             Register(new PhoneAppRegistration("ulsa", "ULSA", () => new Ulsa.UlsaApp(), "ulsa_logo.png"));
             Register(new PhoneAppRegistration("ride4u", "Ride4U", () => new Ride4u.Ride4uApp(), "ride4u_logo.png"));
             Register(new PhoneAppRegistration("lshp", "LSHP", () => new LshpApp(health, edit), "lshp.png"));
+            Register(new PhoneAppRegistration("phone-agenda", "Agenda", () => new AgendaApp(), "agenda.png"));
         }
 
         internal IReadOnlyList<PhoneAppRegistration> Apps => apps.AsReadOnly();

@@ -5,7 +5,7 @@ namespace LumenSante.Startup
 {
     internal sealed class StartupFlow : IDisposable
     {
-        internal enum Phase { Waiting, Ascending, Darkening, Creating, Preparing, Streaming, Descending, Finished }
+        internal enum Phase { Waiting, Ascending, Darkening, Creating, Preparing, Streaming, Timelapse, Descending, Finished }
         private readonly IStartupWorld world;
         private readonly CharacterSessionStore store;
         private readonly Func<ICharacterProvider> resolveProvider;
@@ -17,7 +17,11 @@ namespace LumenSante.Startup
         private int cleanupAttempts;
         private long nextCleanup;
         private long entered, readySince = -1, nextSave;
+        internal const int TimelapseMilliseconds = 3000;
+        private DateTime? targetTime, originalTime;
+        private DateTime animationStart;
         private long lastUpdate;
+        internal bool SessionReady => State == Phase.Finished && canSave;
         private bool moved, fallback, creating, ownsTransition, canSave, disposed;
         private readonly string requestedId;
         private bool directArrival;
@@ -64,11 +68,11 @@ namespace LumenSante.Startup
                         TryCleanup();
                         nextCleanup = now + 1000;
                     }
-                    if (canSave && now >= nextSave && world.Ready && world.PlayerHandle == handle &&
-                        provider != null && provider.IsCurrent(characterId))
+                    if (canSave && now >= nextSave)
                     {
-                        store.SavePosition(characterId, world.Capture());
                         nextSave = now + 5000;
+                        try { SaveSession(); }
+                        catch (Exception error) { log("Session autosave failed: " + error.Message); }
                     }
                     return;
                 }
@@ -168,9 +172,7 @@ namespace LumenSante.Startup
                                 }
                                 break;
                             }
-                            world.Descend();
-                            world.FadeIn();
-                            Enter(Phase.Descending, now);
+                            BeginArrival(now);
                         }
                         else if (now - entered > 15000)
                         {
@@ -186,14 +188,43 @@ namespace LumenSante.Startup
                             else Fail("Destination collision did not load.");
                         }
                         break;
+                    case Phase.Timelapse:
+                        if (!provider.IsCurrent(characterId)) { Fail("Doctor changed during timelapse."); break; }
+                        double elapsed = Math.Min(1d, (now - entered) / (double)TimelapseMilliseconds);
+                        var target = targetTime.Value;
+                        if (elapsed < 1)
+                        {
+                            double progress = elapsed * elapsed * (3 - 2 * elapsed);
+                            world.GameTime = animationStart.AddSeconds(Math.Floor((target - animationStart).TotalSeconds * progress));
+                        }
+                        else
+                        {
+                            world.GameTime = target;
+                            world.Descend();
+                            Enter(Phase.Descending, now);
+                        }
+                        break;
                     case Phase.Descending:
                         if (!world.Switching && world.Visible)
                         {
                             if (characterId != null && !provider.IsCurrent(characterId)) { Fail("Active profile changed during arrival."); break; }
                             world.Cleanup(true);
                             world.ReleasePlayerMovement();
-                            if (characterId != null && !store.SelectCharacter(characterId, world.Capture()))
-                            { Fail("Could not persist character selection."); break; }
+                            if (characterId != null)
+                            {
+                                // The native player switch may advance or replace the clock during descent.
+                                if (targetTime.HasValue)
+                                {
+                                    world.GameTime = targetTime.Value;
+                                    if (world.GameTime != targetTime.Value)
+                                    { Fail("Game clock did not accept the saved date and time."); break; }
+                                }
+                                DateTime arrived = targetTime ?? world.GameTime;
+                                if (!store.SelectCharacter(characterId, world.Capture(), arrived))
+                                { Fail("Could not persist character selection."); break; }
+                                log($"Session clock ready: {arrived:yyyy-MM-dd HH:mm:ss}.");
+                                originalTime = null;
+                            }
                             ownsTransition = false;
                             moved = false;
                             canSave = characterId != null;
@@ -205,6 +236,38 @@ namespace LumenSante.Startup
                 }
             }
             catch (Exception error) { Fail(error.ToString()); }
+        }
+
+        private void SaveSession()
+        {
+            if (!canSave || world.PlayerHandle != handle || provider == null || !provider.IsCurrent(characterId)) return;
+            if (world.Ready) store.SavePosition(characterId, world.Capture(), world.GameTime);
+            else if (world.CanSaveClock) store.SaveGameTime(characterId, world.GameTime);
+        }
+
+        private void BeginArrival(long now)
+        {
+            targetTime = characterId != null && restoreCharacter ? store.GetGameTime(characterId) : null;
+            if (targetTime.HasValue)
+            {
+                var target = targetTime.Value;
+                var current = world.GameTime;
+                originalTime = current;
+                // Interpolate only the daylight cycle. Never replay years of skipped calendar days.
+                animationStart = target.Date + current.TimeOfDay;
+                if (animationStart > target || (animationStart == target && current.Date != target.Date))
+                    animationStart = animationStart.AddDays(-1);
+                if (current != target)
+                {
+                    log($"Session clock transition: {current:yyyy-MM-dd HH:mm:ss} -> {target:yyyy-MM-dd HH:mm:ss}.");
+                    world.FadeIn();
+                    Enter(Phase.Timelapse, now);
+                    return;
+                }
+            }
+            world.Descend();
+            world.FadeIn();
+            Enter(Phase.Descending, now);
         }
 
         private void RestoreAndStream(long now)
@@ -293,6 +356,12 @@ namespace LumenSante.Startup
         private void Fail(string reason)
         {
             log("Startup recovery: " + reason);
+            if (originalTime.HasValue)
+            {
+                try { world.GameTime = originalTime.Value; }
+                catch (Exception error) { log("Clock rollback failed: " + error.Message); }
+                originalTime = null;
+            }
             canSave = false;
             try
             {
@@ -322,10 +391,9 @@ namespace LumenSante.Startup
             if (disposed) return;
             try
             {
-                if (canSave && world.Ready && world.PlayerHandle == handle && provider != null && provider.IsCurrent(characterId))
-                    store.SavePosition(characterId, world.Capture());
+                SaveSession();
             }
-            catch (Exception error) { log("Final position save failed: " + error.Message); }
+            catch (Exception error) { log("Final session save failed: " + error.Message); }
             finally
             {
                 if (ownsTransition || creating) Fail("Script unloaded during startup.");

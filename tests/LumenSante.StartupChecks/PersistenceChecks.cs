@@ -23,7 +23,7 @@ internal static partial class Program
         Assert(Store("profiles").LastCharacterId == "A", "missing primary recovered from backup");
         string future = Path.Combine(root, "future"); Directory.CreateDirectory(future);
         string path = Path.Combine(future, "character-session.json");
-        const string newer = "{\"Version\":2,\"Positions\":{}}";
+        const string newer = "{\"Version\":3,\"Positions\":{}}";
         File.WriteAllText(path, newer);
         Assert(!Store("future").SelectCharacter("A", Location(10)) && File.ReadAllText(path) == newer,
             "unsupported schema protected against overwrite");

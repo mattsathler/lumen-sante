@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GTA;
 using GTA.Native;
+using GTA.Chrono;
 using GTA.UI;
 using LumenSante.Startup;
 
@@ -27,6 +28,12 @@ namespace LumenSante.Runtime
         public bool Dark => Function.Call<bool>(Hash.IS_SCREEN_FADED_OUT);
         public bool Visible => Function.Call<bool>(Hash.IS_SCREEN_FADED_IN);
         public bool CollisionReady => PlayerAlive && Function.Call<bool>(Hash.HAS_COLLISION_LOADED_AROUND_ENTITY, PlayerHandle);
+        public DateTime GameTime
+        {
+            get => UniversityRuntime.Now();
+            set => GameClock.Now = GameClockDateTime.FromSystemDateTime(value);
+        }
+        public bool CanSaveClock => PlayerAlive && !Interrupted && !Switching;
         public bool Ready => PlayerAlive && !Interrupted && !Game.IsPaused && !Switching && Visible &&
             Player.IsOnFoot && !Function.Call<bool>(Hash.GET_IS_LOADING_SCREEN_ACTIVE) &&
             !Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) &&

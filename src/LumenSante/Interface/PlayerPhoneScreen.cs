@@ -46,6 +46,7 @@ namespace LumenSante.Interface
         private PhoneUlsaEvents appUlsaEvents;
         private IRide4uService ride4uSource;
         private PhoneRide4u appRide4u;
+        private AgendaFeed agenda;
         private string doctorId;
         private string observedDoctorId;
         private string doctorName;
@@ -263,7 +264,25 @@ namespace LumenSante.Interface
                 }
             }
             else if (activeApp != null)
+            {
                 SafeInput(layout, mouseX, mouseY, 0);
+                if (activeApp is AgendaApp calendar && calendar.Requested != AgendaTarget.None)
+                {
+                    var route = AgendaApp.Route(calendar.Requested);
+                    if (route.app == null || !appRegistry.Apps.Any(a => a.Id == route.app))
+                    {
+                        calendar.Unavailable();
+                        return;
+                    }
+                    OpenApp(route.app, activeWalletReader);
+                    try
+                    {
+                        if (activeApp is IPhoneAppDestination destination && destination.TryOpenDestination(route.page)) return;
+                    }
+                    catch (Exception error) { SafeLog("Agenda: " + error.Message); }
+                    activeApp?.Dialogs.Show("Agenda", "Destino indisponível.");
+                }
+            }
         }
 
         private void PlayNewNotificationSounds()
@@ -352,6 +371,22 @@ namespace LumenSante.Interface
         private PhoneAppContext CreateAppContext(string appId,
             Func<PhoneWalletSnapshot> walletReader)
         {
+            if (appId == "phone-agenda")
+            {
+                if (agenda == null)
+                {
+                    agenda = new AgendaFeed(SafeLog);
+                    if (academics is Academics.University student)
+                    {
+                        agenda.Register("ulsa", student.Schedule);
+                        agenda.Register("events", student.OfficialEvents);
+                    }
+                    if (ride4uSource != null)
+                        agenda.Register("ride4u", (id, now) => AgendaFeed.Repairs(id, ride4uSource.Fleet(id)));
+                    SafeLog("Agenda: escala de plantões ainda não publicada.");
+                }
+                return new PhoneAppContext(doctorId, doctorName, null, agenda: agenda, gameNow: UniversityRuntime.Now());
+            }
             if (appAcademics == null && academics != null) appAcademics = new PhoneAcademics(academics);
             if (appUlsaEvents == null && ulsaEventSource != null) appUlsaEvents = new PhoneUlsaEvents(ulsaEventSource);
             if (appId == "ride4u" && appRide4u == null && ride4uSource != null) appRide4u = new PhoneRide4u(ride4uSource);
@@ -424,6 +459,8 @@ namespace LumenSante.Interface
 
         private void DisposeActiveApp()
         {
+            agenda?.Revoke();
+            agenda = null;
             appAcademics?.Revoke();
             appAcademics = null;
             appUlsaEvents?.Revoke();
@@ -450,6 +487,8 @@ namespace LumenSante.Interface
             if (page == target) return;
             if (target == PhonePage.Home)
             {
+                agenda?.Revoke();
+                agenda = null;
                 appAcademics?.Revoke();
                 appUlsaEvents?.Revoke();
             }

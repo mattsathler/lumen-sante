@@ -33,6 +33,7 @@ namespace LumenSante.Apps.Ride4u
         internal bool Active { get; set; }
         internal float Engine { get; set; }
         internal float Body { get; set; }
+        internal string ServiceCommandId { get; set; }
         internal long ServiceDueTicks { get; set; }
         internal int SaleValue { get; set; }
     }

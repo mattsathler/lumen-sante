@@ -25,9 +25,9 @@ internal static partial class Program
         var v2University = new AcademicStore(folder, Console.WriteLine).Select(v2Id, () => now);
         Assert(v2University != null && v2University.Count(cardio) == 1 && v2University.Grade(cardio) == "B" &&
             File.ReadAllText(v2Path) == v2 && v2University.Finish(cardio, Shift.Schedule[0], monday.AddDays(1).AddHours(8), monday.AddDays(1).AddHours(12)) &&
-            File.ReadAllText(v2Path).Contains("\"Version\":4") && File.ReadAllText(v2Path).Contains("\"Evaluations\"") &&
+            File.ReadAllText(v2Path).Contains("\"Version\":5") && File.ReadAllText(v2Path).Contains("\"Evaluations\"") &&
             File.ReadAllText(v2Path).Contains("\"EventTransactions\""),
-            "ULSA v2 migration keeps existing lessons and writes v4 evaluation and event state on the next commit");
+            "ULSA v2 migration keeps existing lessons and writes v5 evaluation and event state on the next commit");
         string id = Guid.NewGuid().ToString("N");
         string path = Path.Combine(folder, "lsu", id + ".json");
         string v1 = "{\"Version\":1,\"DoctorId\":\"" + id + "\",\"Active\":\"cardiology\",\"EnrolledTicks\":1," +
