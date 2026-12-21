@@ -1,10 +1,10 @@
 ﻿param([string]$Output = 'artifacts/character-hud-preview.png', [ValidateSet('Appearance','Heritage','Profile','Accessories')][string]$View = 'Appearance')
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path $PSScriptRoot -Parent
-$layout = Get-Content (Join-Path $workspace 'src/LumenSante/Interface/CharacterMenuLayout.cs') -Raw -Encoding utf8
-$badge = (Get-Content (Join-Path $workspace 'src/LumenSante/Interface/HudBadgeFiles.cs') -Raw -Encoding utf8) -replace '(?m)^using .+;\r?\n', ''
-$subjects = (Get-Content (Join-Path $workspace 'src/LumenSante/Interface/CharacterMenuIcons.cs') -Raw -Encoding utf8) -replace '(?m)^using .+;\r?\n', ''
-$controls = (Get-Content (Join-Path $workspace 'src/LumenSante/Interface/HudControlFiles.cs') -Raw -Encoding utf8) -replace '(?m)^using .+;\r?\n', ''
+$layout = Get-Content (Join-Path $workspace 'src/LumenSante/Interface/CharacterSelection/CharacterMenuLayout.cs') -Raw -Encoding utf8
+$badge = (Get-Content (Join-Path $workspace 'src/LumenSante/Interface/Shared/HudBadgeFiles.cs') -Raw -Encoding utf8) -replace '(?m)^using .+;\r?\n', ''
+$subjects = (Get-Content (Join-Path $workspace 'src/LumenSante/Interface/CharacterSelection/CharacterMenuIcons.cs') -Raw -Encoding utf8) -replace '(?m)^using .+;\r?\n', ''
+$controls = (Get-Content (Join-Path $workspace 'src/LumenSante/Interface/Shared/HudControlFiles.cs') -Raw -Encoding utf8) -replace '(?m)^using .+;\r?\n', ''
 $layout = "using System.Drawing;`nusing System.Drawing.Drawing2D;`nusing System.Drawing.Imaging;`nusing System.IO;`nusing System.Security.Cryptography;`nusing System.Text;`n" + $layout + $badge + $subjects + $controls
 $preview = @'
 namespace LumenSante.Interface

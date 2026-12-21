@@ -21,4 +21,8 @@ Esses arquivos dependem de RAGE Plugin Hook e RAGENativeUI. São referência de 
 
 ## Implementação da equipe
 
-Cada médico salva dois uniformes independentes por categoria, um masculino e um feminino. O editor usa os modelos freemode, as páginas de roupas e acessórios e a cena de prévia do criador. Os padrões, arquivos por médico e limites estão documentados na [milestone LSHP](../milestones/concluidas/lshp.md). Por decisão do usuário, os padrões de médicos e enfermagem reproduzem os quatro uniformes salvos em StaffUniformDefaults.json. Cirurgiões usam as duas roupas de plantão que o projeto anterior adotava por padrão.
+Cada médico salva dois uniformes independentes por categoria, um masculino e um feminino. O editor usa os modelos freemode, as páginas de roupas e acessórios e a cena de prévia do criador. Os padrões, arquivos por médico e limites estão documentados na [milestone LSHP](../milestones/concluidas/lshp.md).
+
+O componente de braços freemode (slot 3) é editável junto das demais peças, inclusive para escolher variações que incluem luvas. Ele é salvo e copiado junto com as outras peças do uniforme.
+
+Em 21/12/2026, o usuário pediu uma cópia independente dos uniformes Masculino e Feminino de Cirurgião para servir de ponto de partida ao Enfermeiro, facilitando ajustes próprios. Depois, decidiu usar como presets do plugin os seis uniformes Masculino/Feminino atualmente salvos para Enfermeiro, Médico e Cirurgião. Cada JSON distribuído é uma cópia independente do save; editar uma função no LSHP não altera as demais.

@@ -8,6 +8,7 @@ namespace LumenSante.Interface
         internal string Label, Value, Icon = "face";
         internal Action Select;
         internal Action<int> Adjust;
+        internal bool NumericInput;
         internal bool Slider;
         internal float Number, Minimum, Maximum;
         internal bool Destructive;
@@ -104,7 +105,7 @@ namespace LumenSante.Interface
             c.Icon("chevron_right", 378, footer + 16, 24);
             c.Text("Alterar", 412, footer + 17, 20, 79);
             c.Key("Enter", "check", 505, footer + 4, 125, accentTop, accentBottom);
-            c.Text("Confirmar", 640, footer + 17, 20, 96);
+            c.Text(rows[selected].NumericInput ? "Digitar ID" : "Confirmar", 640, footer + 17, 20, 96);
             c.Box(747, footer + 5, 1, 44, 0, 0xFFAAAAAF, 0xFFAAAAAF);
             c.Key("Esc", null, 765, footer + 6, 58, 0xED303039, 0xED1B1B23);
             c.Text("Voltar ou cancelar", 837, footer + 17, 20, 252);

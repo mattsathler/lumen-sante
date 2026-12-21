@@ -28,19 +28,24 @@ O código fica dividido em arquivos de `src/LumenSante/`. O build produz uma DLL
 
 ```text
 src/LumenSante/
+  Academics/             ULSA e calendário acadêmico
+  Apps/                  Apps do celular e feed de eventos
   Characters/Contracts/  Contrato público de personagens
-  Startup/              Fluxo e coordenação da abertura
-  Persistence/          Estado de sessão em disco
-  Runtime/              Integração com GTA e natives
-  Properties/           Metadados internos do assembly
-  Plugin.cs             Entrada do ScriptHookVDotNet
-tests/                  Verificações da DLL de produção
-scripts/                Build e validação
-Docs/                   Produto, decisões, milestones e auditorias
-Skills/                 Instruções de trabalho do projeto
-Assets/                 Identidade visual
-Dependencies/           API externa de compilação
+  Interface/             Character Selection, HUD e Phone por app
+  Persistence/           Estado de sessão em disco
+  Runtime/               Integração com GTA e natives
+  Startup/               Fluxo e coordenação da abertura
+tests/LumenSante.StartupChecks/
+  Academics/ Apps/ Characters/ Hud/ Persistence/ Runtime/ Startup/
+scripts/                 Build, exportação de arte e validação
+Docs/                    Produto, decisões, milestones e auditorias
+Skills/                  Instruções de trabalho do projeto
+Assets/                  Branding, LSHP, Phone e Material Icons
+Dependencies/            API externa de compilação
+tools/Eclipse/           Fonte e automação da navegação do hospital
 ```
+
+`artifacts/` contém pacotes e prévias locais; `.dotnet-cli/` é o cache usado pelos scripts. Ambos são ignorados pelo Git. A pasta `eclipse_hosptial/` preserva a grafia do nome DLC já registrado no jogo; o guia de `tools/Eclipse/` documenta como instalar e atualizar esse conteúdo.
 
 **Ctrl+Shift+F9** grava um relatório somente de leitura em `scripts/LumenSante/diagnostics/`, incluindo o estado do veículo próprio. Consulte o [estudo de viabilidade](Docs/arquitetura/character-selection-viabilidade.md) para os limites do diagnóstico de personagens e a [milestone player-vehicle](Docs/milestones/concluidas/player-vehicle.md) para os testes controlados do Blista (`Ctrl+Shift+F10` com UI fechada e médico ativo).
 

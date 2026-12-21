@@ -8,6 +8,7 @@ namespace LumenSante.Runtime
 {
     internal static class NativeCharacterAppearance
     {
+        private static readonly Hash IsPedPropValid = (Hash)0x2B16A3BFF1FBCE49;
         private static string mpClothesDirectory;
 
         internal static void ConfigureHairCatalog(string scriptBaseDirectory, System.Action<string> log)
@@ -98,6 +99,44 @@ namespace LumenSante.Runtime
             Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, 2, drawable) > 0 &&
             Function.Call<bool>(Hash.IS_PED_COMPONENT_VARIATION_VALID, ped, 2, drawable, 0);
 
+        internal static int[] GetValidClothingDrawables(int ped, int component)
+        {
+            int count = Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, component);
+            return PickerValueRules.Filter(count, drawable =>
+            {
+                int textures = Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, component, drawable);
+                for (int texture = 0; texture < textures; texture++)
+                    if (Function.Call<bool>(Hash.IS_PED_COMPONENT_VARIATION_VALID, ped, component, drawable, texture)) return true;
+                return false;
+            });
+        }
+
+        internal static int[] GetValidClothingTextures(int ped, int component, int drawable)
+        {
+            int count = Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, component, drawable);
+            return PickerValueRules.Filter(count, texture =>
+                Function.Call<bool>(Hash.IS_PED_COMPONENT_VARIATION_VALID, ped, component, drawable, texture));
+        }
+
+        internal static int[] GetValidPropDrawables(int ped, int prop)
+        {
+            int count = Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_DRAWABLE_VARIATIONS, ped, prop);
+            return PickerValueRules.Filter(count, drawable =>
+            {
+                int textures = Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_TEXTURE_VARIATIONS, ped, prop, drawable);
+                for (int texture = 0; texture < textures; texture++)
+                    if (Function.Call<bool>(IsPedPropValid, ped, prop, drawable, texture)) return true;
+                return false;
+            }, includeNone: true);
+        }
+
+        internal static int[] GetValidPropTextures(int ped, int prop, int drawable)
+        {
+            int count = Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_TEXTURE_VARIATIONS, ped, prop, drawable);
+            return PickerValueRules.Filter(count, texture =>
+                Function.Call<bool>(IsPedPropValid, ped, prop, drawable, texture));
+        }
+
         internal static void Apply(int ped, CharacterAppearance value, bool rebuildHeadBlend = true)
         {
             if (rebuildHeadBlend)
@@ -114,9 +153,16 @@ namespace LumenSante.Runtime
             {
                 if (i == 2) continue;
                 int drawable = value.Clothing[i];
-                if (drawable >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, i)) continue;
+                int[] validDrawables = GetValidClothingDrawables(ped, i);
+                if (!PickerValueRules.Contains(validDrawables, drawable))
+                {
+                    if (validDrawables.Length == 0) continue;
+                    drawable = validDrawables[0];
+                }
                 int texture = value.Textures[i];
-                if (texture >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, i, drawable)) texture = 0;
+                int[] validTextures = GetValidClothingTextures(ped, i, drawable);
+                if (!PickerValueRules.Contains(validTextures, texture))
+                    texture = validTextures.Length == 0 ? 0 : validTextures[0];
                 Function.Call(Hash.SET_PED_COMPONENT_VARIATION, ped, i, drawable, texture, value.Palettes[i]);
             }
             int hair = value.Hair;
@@ -132,12 +178,16 @@ namespace LumenSante.Runtime
             foreach (int i in new[] { 0, 1, 2, 6, 7 })
             {
                 int drawable = value.Props[i];
-                if (drawable < 0 || drawable >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_DRAWABLE_VARIATIONS, ped, i))
+                int[] validDrawables = GetValidPropDrawables(ped, i);
+                if (!PickerValueRules.Contains(validDrawables, drawable)) drawable = -1;
+                if (drawable < 0)
                     Function.Call(Hash.CLEAR_PED_PROP, ped, i);
                 else
                 {
                     int texture = value.PropTextures[i];
-                    if (texture >= Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_TEXTURE_VARIATIONS, ped, i, drawable)) texture = 0;
+                    int[] validTextures = GetValidPropTextures(ped, i, drawable);
+                    if (!PickerValueRules.Contains(validTextures, texture))
+                        texture = validTextures.Length == 0 ? 0 : validTextures[0];
                     Function.Call(Hash.SET_PED_PROP_INDEX, ped, i, drawable, texture, true);
                 }
             }

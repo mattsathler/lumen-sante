@@ -1,8 +1,8 @@
 param([string]$Browser = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path $PSScriptRoot -Parent
-$page = (Resolve-Path (Join-Path $workspace 'assets\phone\index.html')).Path
-$assets = Join-Path $workspace 'assets\phone'
+$page = (Resolve-Path (Join-Path $workspace 'Assets\phone\index.html')).Path
+$assets = Join-Path $workspace 'Assets\phone'
 $profile = Join-Path $workspace '.dotnet-cli\phone-export-browser'
 if (-not (Test-Path -LiteralPath $Browser)) { throw "Navegador não encontrado: $Browser" }
 Add-Type -AssemblyName System.Drawing

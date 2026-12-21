@@ -6,6 +6,12 @@ Decisão vigente: [criador próprio](../decisoes/criador-proprio.md). Integra [C
 
 `CharacterProvider` controla menus, rascunhos, seleção e o contrato de Plugin Start. `CharacterEditorScene` usa ped separado na sala mugshot, interior fixado, câmera e foco próprios. `NativeCharacterAppearance` concentra as natives de aparência. `CharacterMenu` desenha a HUD a cada frame; criação não depende do frontend Online. A preparação assíncrona do modelo tem prazo de 15 segundos, sem bloquear a thread do ScriptHook. Falhas do editor são registradas em `characters.log`.
 
+## Seletores de aparência
+
+Todos os seletores inteiros aceitam Enter para abrir o teclado numérico e informar diretamente o ID. O valor digitado é validado contra o intervalo do campo. Para cabelo, roupa, textura e acessórios, o campo também exige que o ID esteja entre as variações que as natives consideram válidas no modelo freemode ativo. As setas percorrem somente esse catálogo filtrado. Cabelo mantém o tratamento especial do catálogo `mpclothes`; acessórios permitem `-1` para nenhum. Um ID inválido é rejeitado sem mudar o rascunho.
+
+O catálogo de componentes e props é consultado em tempo de execução para o modelo freemode carregado. Isso não transforma arquivos indisponíveis no Story Mode em opções: o plugin filtra as variações expostas pelo jogo e as combinações inválidas, sem depender dos menus Online.
+
 Coordenadas de referência da prévia Online: `409.02, -1000.8, -98.859`, orientação 0, identificadas na inspeção do maintransition Enhanced referenciada no [estudo de viabilidade](character-selection-viabilidade.md). Na cena própria do Story Mode, a prévia usa Z `-100`: o primeiro teste mostrou o ped acima do piso, com a cabeça atravessando o teto no Z original. O ponto de chegada do novo médico é a posição válida do jogador antes da edição; não é a sala subterrânea. Perfis existentes usam a posição individual salva por Plugin Start.
 
 Essas coordenadas posicionam a prévia. A busca do interior usa um ponto diferente: `399.9, -998.7, -100`, tipo `v_mugshot`, conforme `func_1374`/`func_1871` do [maintransition Enhanced inspecionado](https://github.com/acidlabsdev/gtav-enhanced-scripts/blob/main/scripts/maintransition.c). `NativeMugshotStreaming` usa essa busca tipada e uma cena de carregamento esférica de 60 metros. `MugshotInterior` habilita/desbloqueia o interior quando necessário, fixa sua memória e aguarda interior e cena prontos. Só encerra a cena que iniciou e restaura os estados anteriores ao sair. Não solicita um IPL inventado nem inicia sessão Online.

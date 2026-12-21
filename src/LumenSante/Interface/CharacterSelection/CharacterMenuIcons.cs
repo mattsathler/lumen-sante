@@ -16,7 +16,7 @@ namespace LumenSante.Interface
             if (name == "colete") return "verified_user";
             if (name == "estampa") return "texture";
             if (name == "calçado") return "directions_walk";
-            if (name == "braços") return "fitness_center";
+            if (name == "braços" || name == "braços / luvas") return "fitness_center";
             if (name == "calça" || name.Contains("peito") || name.Contains("corpo")) return "accessibility";
             if (name == "mochila") return "work";
             if (name == "chapéu") return "school";

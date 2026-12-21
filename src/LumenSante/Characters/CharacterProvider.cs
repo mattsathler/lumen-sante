@@ -22,6 +22,8 @@ namespace LumenSante.Characters
         private CharacterEditorScene scene;
         private CharacterProfile draft, picked;
         private int[] hairOptions = Array.Empty<int>();
+        private readonly Dictionary<string, int[]> pieceOptions = new Dictionary<string, int[]>();
+        private int pieceOptionsPed;
         private Page page;
         private string activeId, pendingSelection, createdId;
         private string cachedPhoneWalletId;
@@ -29,6 +31,10 @@ namespace LumenSante.Characters
         private PhoneWalletSnapshot cachedPhoneWallet;
         private CharacterCreationStatus result;
         private bool startupCreation, keyboard;
+        private Action<int> numericPickerApply;
+        private Func<int, bool> numericPickerAllowed;
+        private int numericPickerMinimum, numericPickerMaximum;
+        private string numericPickerLabel;
         private bool selectionRestoresCharacter = true;
         private int editTransition;
         private DateTime editTransitionStarted;
@@ -213,6 +219,79 @@ namespace LumenSante.Characters
             scene?.Changed();
             log("Hair drawable filter replaced unavailable drawable " + previous + " with " + draft.Appearance.Hair + ".");
         }
+
+        private int[] PieceOptions(string key, Func<int[]> read)
+        {
+            if (scene == null) return Array.Empty<int>();
+            if (pieceOptionsPed != scene.PedHandle)
+            {
+                pieceOptions.Clear();
+                pieceOptionsPed = scene.PedHandle;
+            }
+            if (!pieceOptions.TryGetValue(key, out int[] values))
+            {
+                values = read() ?? Array.Empty<int>();
+                pieceOptions.Add(key, values);
+            }
+            return values;
+        }
+
+        private void BeginIntegerInput(string label, int current, int minimum, int maximum,
+            Action<int> apply, Func<int, bool> allowed = null)
+        {
+            if (apply == null || minimum > maximum)
+            {
+                Notification.PostTicker("Lumen Santé: não há IDs disponíveis para " + label + ".", false, false);
+                return;
+            }
+            numericPickerApply = apply;
+            numericPickerAllowed = allowed;
+            numericPickerMinimum = minimum;
+            numericPickerMaximum = maximum;
+            numericPickerLabel = label;
+            Notification.PostTicker("Digite o ID de " + label + " (" + minimum + " a " + maximum + ").", false, false);
+            Function.Call(Hash.DISPLAY_ONSCREEN_KEYBOARD, 1, "FMMC_KEY_TIP8", "",
+                current.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "", "", 10);
+            keyboard = true;
+        }
+
+        private static int Minimum(int[] values)
+        {
+            if (values == null || values.Length == 0) return 0;
+            int minimum = values[0];
+            for (int i = 1; i < values.Length; i++) if (values[i] < minimum) minimum = values[i];
+            return minimum;
+        }
+
+        private static int Maximum(int[] values)
+        {
+            if (values == null || values.Length == 0) return -1;
+            int maximum = values[0];
+            for (int i = 1; i < values.Length; i++) if (values[i] > maximum) maximum = values[i];
+            return maximum;
+        }
+
+        private CharacterMenu.Row PiecePicker(string label, int current, int[] options, Action<int> apply)
+        {
+            options = options ?? Array.Empty<int>();
+            var row = new CharacterMenu.Row
+            {
+                Label = label,
+                Value = options.Length == 0 ? "Indisponível" :
+                    !PickerValueRules.Contains(options, current) ? "ID inválido" : current < 0 ? "Nenhum" : current.ToString(),
+                Icon = CharacterMenuIcons.Subject(label),
+                NumericInput = options.Length > 0
+            };
+            if (options.Length == 0) return row;
+            row.Adjust = step =>
+            {
+                int next = PickerValueRules.Step(options, current, step);
+                if (next != current) apply(next);
+            };
+            row.Select = () => BeginIntegerInput(label, current, Minimum(options), Maximum(options), apply,
+                value => PickerValueRules.Contains(options, value));
+            return row;
+        }
         internal void OpenUniform(HealthSettings settings, StaffUniform uniform)
         {
             if (IsOpen || activeId == null || settings.Owner != activeId) return;
@@ -337,8 +416,17 @@ namespace LumenSante.Characters
                     if (status == 1)
                     {
                         string name = Function.Call<string>(Hash.GET_ONSCREEN_KEYBOARD_RESULT);
-                        if (!string.IsNullOrWhiteSpace(name)) draft.Name = name.Trim().Replace("~", "");
+                        if (numericPickerApply != null)
+                        {
+                            if (PickerValueRules.TryParse(name, numericPickerMinimum, numericPickerMaximum,
+                                numericPickerAllowed, out int value)) numericPickerApply(value);
+                            else Notification.PostTicker("Lumen Santé: ID inválido para " + numericPickerLabel + ".", false, false);
+                        }
+                        else if (!string.IsNullOrWhiteSpace(name)) draft.Name = name.Trim().Replace("~", "");
                     }
+                    numericPickerApply = null;
+                    numericPickerAllowed = null;
+                    numericPickerLabel = null;
                     return;
                 }
                 menu.Show(Title(), Rows(), "Esc / Voltar: retornar ou cancelar");
@@ -370,9 +458,11 @@ namespace LumenSante.Characters
             void Int(string name, int value, int minimum, int maximum, Action<int> set) => rows.Add(new CharacterMenu.Row
             {
                 Label = name, Value = value < 0 ? "Nenhum" : value.ToString(),
-                Icon = CharacterMenuIcons.Subject(name),
+                Icon = CharacterMenuIcons.Subject(name), NumericInput = true,
                 Slider = name.StartsWith("Cor") || name == "Luzes", Number = value, Minimum = minimum, Maximum = maximum,
-                Adjust = step => { set(Math.Max(minimum, Math.Min(maximum, value + step))); scene?.Changed(heritageChanged: page == Page.Heritage); }
+                Adjust = step => { set(Math.Max(minimum, Math.Min(maximum, value + step))); scene?.Changed(heritageChanged: page == Page.Heritage); },
+                Select = () => BeginIntegerInput(name, value, minimum, Math.Max(minimum, maximum),
+                    next => { set(next); scene?.Changed(heritageChanged: page == Page.Heritage); })
             });
             void Float(string name, float value, float minimum, float maximum, Action<float> set) => rows.Add(new CharacterMenu.Row
             {
@@ -484,6 +574,10 @@ namespace LumenSante.Characters
                         Label = "Cabelo",
                         Value = hairOptions.Length == 0 ? "Nenhum disponível" : a.Hair.ToString(),
                         Icon = CharacterMenuIcons.Subject("Cabelo"),
+                        NumericInput = hairOptions.Length > 0,
+                        Select = hairOptions.Length == 0 ? null : () => BeginIntegerInput("Cabelo", a.Hair,
+                            Minimum(hairOptions), Maximum(hairOptions), value => { a.Hair = value; scene?.Changed(); },
+                            value => PickerValueRules.Contains(hairOptions, value)),
                         Adjust = hairOptions.Length < 2 ? null : step =>
                         {
                             int index = Array.IndexOf(hairOptions, a.Hair);
@@ -512,12 +606,27 @@ namespace LumenSante.Characters
                 }
                 else if (page == Page.Clothing)
                 {
-                    string[] labels = { "", "Máscara", "", "Braços", "Calça", "Mochila", "Calçado", "Acessório", "Camisa", "Colete", "Estampa", "Jaqueta" };
+                    string[] labels = { "", "Máscara", "", "Braços / luvas", "Calça", "Mochila", "Calçado", "Acessório", "Camisa", "Colete", "Estampa", "Jaqueta" };
                     for (int i = 1; i < 12; i++)
                     {
                         if (i == 2) continue; int slot = i;
-                        Int(labels[i], a.Clothing[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS, ped, i) - 1), value => { a.Clothing[slot] = value; a.Textures[slot] = 0; a.Palettes[slot] = 0; });
-                        Int("Textura · " + labels[i], a.Textures[i], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_TEXTURE_VARIATIONS, ped, i, a.Clothing[i]) - 1), value => a.Textures[slot] = value);
+                        int[] drawables = PieceOptions("clothing:" + slot,
+                            () => NativeCharacterAppearance.GetValidClothingDrawables(ped, slot));
+                        rows.Add(PiecePicker(labels[i], a.Clothing[i], drawables, value =>
+                        {
+                            int[] textures = PieceOptions("clothing-texture:" + slot + ":" + value,
+                                () => NativeCharacterAppearance.GetValidClothingTextures(ped, slot, value));
+                            a.Clothing[slot] = value;
+                            a.Textures[slot] = PickerValueRules.Contains(textures, a.Textures[slot])
+                                ? a.Textures[slot] : textures.Length == 0 ? 0 : textures[0];
+                            a.Palettes[slot] = 0;
+                            scene?.Changed();
+                        }));
+                        int[] textureOptions = a.Clothing[slot] < 0 ? Array.Empty<int>() : PieceOptions(
+                            "clothing-texture:" + slot + ":" + a.Clothing[slot],
+                            () => NativeCharacterAppearance.GetValidClothingTextures(ped, slot, a.Clothing[slot]));
+                        rows.Add(PiecePicker("Textura · " + labels[i], a.Textures[i], textureOptions, value =>
+                        { a.Textures[slot] = value; scene?.Changed(); }));
                     }
                 }
                 else if (page == Page.Props)
@@ -526,8 +635,25 @@ namespace LumenSante.Characters
                     for (int i = 0; i < slots.Length; i++)
                     {
                         int slot = slots[i];
-                        Int(labels[i], a.Props[slot], -1, Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_DRAWABLE_VARIATIONS, ped, slot) - 1, value => { a.Props[slot] = value; a.PropTextures[slot] = 0; });
-                        if (a.Props[slot] >= 0) Int("Textura · " + labels[i], a.PropTextures[slot], 0, Math.Max(0, Function.Call<int>(Hash.GET_NUMBER_OF_PED_PROP_TEXTURE_VARIATIONS, ped, slot, a.Props[slot]) - 1), value => a.PropTextures[slot] = value);
+                        int[] drawables = PieceOptions("prop:" + slot,
+                            () => NativeCharacterAppearance.GetValidPropDrawables(ped, slot));
+                        rows.Add(PiecePicker(labels[i], a.Props[slot], drawables, value =>
+                        {
+                            int[] textures = value < 0 ? Array.Empty<int>() : PieceOptions("prop-texture:" + slot + ":" + value,
+                                () => NativeCharacterAppearance.GetValidPropTextures(ped, slot, value));
+                            a.Props[slot] = value;
+                            a.PropTextures[slot] = PickerValueRules.Contains(textures, a.PropTextures[slot])
+                                ? a.PropTextures[slot] : textures.Length == 0 ? 0 : textures[0];
+                            scene?.Changed();
+                        }));
+                        if (a.Props[slot] >= 0)
+                        {
+                            int drawable = a.Props[slot];
+                            int[] textureOptions = PieceOptions("prop-texture:" + slot + ":" + drawable,
+                                () => NativeCharacterAppearance.GetValidPropTextures(ped, slot, drawable));
+                            rows.Add(PiecePicker("Textura · " + labels[i], a.PropTextures[slot], textureOptions,
+                                value => { a.PropTextures[slot] = value; scene?.Changed(); }));
+                        }
                     }
                 }
                 Action("Voltar", () => Navigate(Page.Editor));
@@ -577,7 +703,12 @@ namespace LumenSante.Characters
             finally
             {
                 keyboard = false;
+                numericPickerApply = null;
+                numericPickerAllowed = null;
+                numericPickerLabel = null;
                 scene = null;
+                pieceOptions.Clear();
+                pieceOptionsPed = 0;
                 page = Page.Closed;
                 draft = null;
                 uniformSettings = null;
