@@ -22,13 +22,17 @@ namespace LumenSante.Startup
         private readonly string requestedId;
         private bool directArrival;
         private readonly bool restoreCharacter;
+        private readonly Func<CharacterLocation, bool, bool> prepareArrival;
+        private long populationFade = -1;
         private bool returnViewPrepared;
         internal Phase State { get; private set; }
 
         internal StartupFlow(IStartupWorld world, CharacterSessionStore store,
             Func<ICharacterProvider> resolveProvider, Action<string> log, string requestedId = null,
-            bool returnFromEditor = false, bool restoreCharacter = true)
+            bool returnFromEditor = false, bool restoreCharacter = true,
+            Func<CharacterLocation, bool, bool> prepareArrival = null)
         {
+            this.prepareArrival = prepareArrival;
             this.world = world;
             this.store = store;
             this.resolveProvider = resolveProvider;
@@ -152,6 +156,18 @@ namespace LumenSante.Startup
                         world.RequestCollision(destination);
                         if (world.CollisionReady)
                         {
+                            // Only the initial flow can populate a nearby destination under cover.
+                            if (prepareArrival != null && now - entered < 12000 &&
+                                (populationFade < 0 || now - populationFade < 4500) &&
+                                !prepareArrival(destination, world.Dark))
+                            {
+                                if (populationFade < 0)
+                                {
+                                    populationFade = now;
+                                    if (!world.Dark) world.FadeOut();
+                                }
+                                break;
+                            }
                             world.Descend();
                             world.FadeIn();
                             Enter(Phase.Descending, now);

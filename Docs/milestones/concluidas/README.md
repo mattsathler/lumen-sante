@@ -7,3 +7,4 @@
 - [Milestone 4 — player-cellphone](player-cellphone.md): encerrada por aceite do usuário em 15/12/2026, com telefone próprio, app Maze Bank e validação ingame confirmada.
 - [Phone Notifications](phone-notifications.md) e [Time Adjustments](time-adjustments.md) foram encerradas por solicitação do usuário em 18/12/2026. Os respectivos checklists preservam os cenários ingame sem confirmação.
 - [Ride4U](ride4u.md): encerrada por solicitação do usuário em 19/12/2026; build e 466 verificações locais passaram. O checklist ingame preserva os cenários ainda sem confirmação.
+- [Hospital Anchors](hospital-anchors.md) foi encerrada por aceite do usuário em 20/12/2026, após a calibração das poses nos leitos do Eclipse.

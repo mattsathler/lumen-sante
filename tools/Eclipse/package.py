@@ -2,7 +2,7 @@
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from xml.dom import minidom
 import hashlib
-from story import STORY, STORY_SHA
+from story import STORY
 from geometry import origin, ROOT, rooms, triangles, flats, room_ids, union, placed_objects, local
 from navigation import DATA, CELL, base, edges, vertices, levels, world, ET, json, np, S, link
 
@@ -97,7 +97,12 @@ for i,z in enumerate(levels):
         region=domain.intersection(area)
         assert region.area>.3,name
         # Keep the original probe target between the shelves for comparable retests.
-        if name == "pharma":
+        if name in ("untersuchung","P1_1","P1_2","P1_3","P1_4"):
+            pt=next(tuple(map(float,row[5:7])) for row in
+                    (line.split() for line in (ROOT/"tools/Eclipse/routes.tsv").read_text().splitlines())
+                    if row[4]==name)
+            assert region.contains(S.Point(pt)), name
+        elif name == "pharma":
             pt=(-662.477,317.613)
             assert region.contains(S.Point(pt)), "Pharmacy probe target outside the aisle"
         else:
@@ -153,7 +158,7 @@ for full in [False,True]:
     files={"icon.png":ROOT/"assets/logo.png","content/"+CELL:DATA/CELL}
     extra=""
     if full:
-        if hashlib.sha256(STORY.read_bytes()).hexdigest()!=STORY_SHA:
+        if hashlib.sha256(STORY.read_bytes()).hexdigest()!=STORY.with_suffix(".sha256").read_text():
             raise ValueError("Invalid Story Mode DLC")
         files["content/dlc.rpf"]=STORY
         extra=r"""<add source="dlc.rpf">update\x64\dlcpacks\eclipse_hosptial\dlc.rpf</add>
@@ -165,7 +170,7 @@ for full in [False,True]:
         </archive>"""
     xml=rf"""<?xml version="1.0" encoding="UTF-8"?>
 <package version="2.2" id="{{{ident}}}" target="Five">
-<metadata><name>{title}</name><version><major>1</major><minor>5</minor><tag>Legacy</tag></version>
+<metadata><name>{title}</name><version><major>1</major><minor>6</minor><tag>Legacy</tag></version>
 <author><displayName>Lumen Santé</displayName></author>
 <description><![CDATA[{description} GTA V Legacy, modo história. Instale na pasta mods.]]></description></metadata>
 <colors><headerBackground useBlackTextColor="False">$FF174354</headerBackground><iconBackground>$FFFFFFFF</iconBackground></colors>

@@ -33,6 +33,17 @@ namespace LumenSante.Runtime
             Function.Call<bool>(Hash.IS_PLAYER_PLAYING, Game.Player.Handle) &&
             Function.Call<bool>(Hash.IS_PLAYER_CONTROL_ON, Game.Player.Handle) && CollisionReady;
 
+        internal static bool TryClearWantedLevel()
+        {
+            var player = Game.Player;
+            var ped = player.Character;
+            if (ped == null || !ped.Exists() || Function.Call<bool>(Hash.GET_IS_LOADING_SCREEN_ACTIVE) ||
+                !Function.Call<bool>(Hash.IS_PLAYER_PLAYING, player.Handle)) return false;
+
+            Function.Call(Hash.CLEAR_PLAYER_WANTED_LEVEL, player.Handle);
+            return true;
+        }
+
         public CharacterLocation Capture()
         {
             var p = Player.Position;

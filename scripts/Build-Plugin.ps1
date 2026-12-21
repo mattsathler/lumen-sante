@@ -57,7 +57,7 @@ $install = @(
     'The afternoon class repeats the morning session. Attendance counts once per weekday.'
     'F7 displays player coordinates and heading. Copy the latest ULSA F7 line from LumenSante/startup.log.'
     'ULSA test only: with an active course and menus closed, Ctrl+Shift+F8 advances game time to the next reminder time (10 minutes before class or 30 before an exam), or to session start if the reminder time passed.'
-    'Ctrl+F9 logs the entrance, clock and player position in LumenSante/startup.log. See characters.log for ULSA save errors.'
+    'Ctrl+Shift+F9 logs the entrance, clock and player position in LumenSante/startup.log. See characters.log for ULSA save errors.'
     'Preserve scripts/LumenSante data and logs. Back them up before copying between game installations.'
     'For a manual profile transfer, close the plugin/game and copy the data folder between installations; keep separate working copies afterward.'
     'Requires SHVDNE 1.1.0.6+ (ASI 3.9.0.6+, API v3.9+, MinHook.x64.dll 1.3.4.0+); ASI, API2, API3, INI, MinHook, and support files must come from one matching archive.'

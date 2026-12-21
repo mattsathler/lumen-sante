@@ -1,0 +1,615 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using GTA;
+using GTA.Math;
+using GTA.Native;
+
+namespace LumenSante.Runtime
+{
+    internal sealed class HospitalPopulation
+    {
+        private enum Phase { Loading, Arriving, Occupied, Leaving }
+
+        private sealed class Place
+        {
+            public string Id, Zone, Scene, Role;
+            public Vector3 Pose, Gate, Start;
+            public float Heading;
+            public int Retry;
+            public bool IsBed => Scene == "Bed" || Scene == "RaisedBed";
+
+            public Place(string line)
+            {
+                var fields = line.Split('\t');
+                float Read(int index) => float.Parse(fields[index], CultureInfo.InvariantCulture);
+                Id = fields[0];
+                Zone = fields[1];
+                Scene = fields[2];
+                Role = fields[3];
+                Pose = new Vector3(Read(4), Read(5), Read(6));
+                Heading = Read(7);
+                Gate = new Vector3(Read(8), Read(9), Read(12));
+                Start = new Vector3(Read(10), Read(11), Read(12));
+            }
+        }
+
+        private sealed class Actor
+        {
+            public Place Place;
+            public Phase Phase;
+            public int Since;
+            public int Duration;
+            public Model Model;
+            public Ped Ped;
+            public Vector3 Exit;
+            public int WalkRetries;
+            public string Dictionary, Clip;
+            public bool BedAligned;
+        }
+
+        private readonly Action<string> log;
+        private readonly Random random = new Random();
+        private readonly List<Actor> actors = new List<Actor>();
+        private readonly List<Place> places = new List<Place>();
+        private readonly string[] models = {
+            "a_m_y_business_01", "a_f_y_business_02", "a_m_m_bevhills_01", "a_f_m_bevhills_01",
+            "a_m_y_hipster_01", "a_f_y_hipster_02", "a_m_m_genfat_01", "a_m_y_stbla_01",
+            "a_m_m_eastsa_01", "a_f_y_eastsa_01", "a_m_y_latino_01", "a_m_o_genstreet_01"
+        };
+        private const int PatientLimit = 20, VisitorLimit = 12, DoctorLimit = 5, ReceptionLimit = 5;
+        private const int Capacity = PatientLimit + VisitorLimit + DoctorLimit + ReceptionLimit;
+        private int last, lastReport;
+        private static readonly Vector3 Center = new Vector3(-676,330,87);
+        // Exterior sidewalk points from the validated Eclipse route matrix.
+        private static readonly Vector3[] Street = {
+            new Vector3(-671.423f,311.772f,82.084f),
+            new Vector3(-689.006f,314.656f,82.101f), new Vector3(-664.292f,312.811f,82.085f),
+            new Vector3(-700.809f,317.5f,82.092f), new Vector3(-654.956f,314.146f,82.084f)
+        };
+        private static readonly Vector3 MainDoor = new Vector3(-681.366f,312.385f,82.086f);
+        private int interior, nextEntry;
+        private bool initialized;
+        private bool populationCleared;
+
+        public HospitalPopulation(Action<string> log)
+        {
+            this.log = log;
+            using (var reader = new StreamReader(typeof(HospitalPopulation).Assembly.GetManifestResourceStream("Eclipse.tsv")))
+            {
+                string line;
+                while ((line = reader.ReadLine()) != null) places.Add(new Place(line));
+            }
+        }
+
+        private bool Ready()
+        {
+            if (interior == 0)
+            {
+                interior = Function.Call<int>(Hash.GET_INTERIOR_AT_COORDS,-672.46f,325.24f,82.6f);
+                if (interior == 0) return false;
+                Function.Call(Hash.PIN_INTERIOR_IN_MEMORY,interior);
+            }
+            return Function.Call<bool>(Hash.IS_INTERIOR_READY,interior);
+        }
+
+        private bool InsideHospital(Ped ped)
+        {
+            int roomInterior = Function.Call<int>(Hash.GET_INTERIOR_FROM_ENTITY, ped.Handle);
+            if (roomInterior != 0) return roomInterior == interior;
+
+            // Released peds can lose their interior association while seated below the floor.
+            var position = ped.Position;
+            if (position.DistanceTo(Center) > 85f) return false;
+            if (Function.Call<int>(Hash.GET_INTERIOR_AT_COORDS, position.X, position.Y, position.Z) == interior)
+                return true;
+            return places.Any(p => position.DistanceTo2D(p.Pose) < .65f &&
+                Math.Abs(position.Z - p.Gate.Z) < 1.6f);
+        }
+
+        private bool ClearPreviousPopulation()
+        {
+            if (populationCleared) return true;
+            var player = Game.Player.Character;
+            if (interior == 0 || player == null || !player.Exists()) return false;
+
+            int removed = 0;
+            int remaining = 0;
+            foreach (var ped in World.GetAllPeds())
+            {
+                if (ped == null || !ped.Exists() || ped.Handle == player.Handle ||
+                    Function.Call<bool>(Hash.IS_PED_A_PLAYER, ped.Handle) || !InsideHospital(ped)) continue;
+
+                int handle = ped.Handle;
+                Function.Call(Hash.SET_ENTITY_AS_MISSION_ENTITY, handle, true, true);
+                ped.Delete();
+                if (Function.Call<bool>(Hash.DOES_ENTITY_EXIST, handle)) remaining++;
+                else removed++;
+            }
+            log("Eclipse population cleanup removed=" + removed + " remaining=" + remaining);
+            populationCleared = remaining == 0;
+            return populationCleared;
+        }
+
+        // Invoked only by the initial startup transition, before the camera returns.
+        public bool PrepareArrival(CharacterLocation destination, bool dark)
+        {
+            try
+            {
+                var player = new Vector3(destination.X,destination.Y,destination.Z);
+                if (initialized || player.DistanceTo(Center)>160 || player.Z>130 ||
+                    !Function.Call<bool>(Hash.IS_MODEL_IN_CDIMAGE,new Model("shmann_ehos_chair04").Hash)) return true;
+                if (!Ready() || !dark || !ClearPreviousPopulation()) return false;
+                int now = Game.GameTime;
+                while (actors.Count < Capacity)
+                {
+                    int count = actors.Count;
+                    Reserve(player,now,initial:true);
+                    if (count == actors.Count) break;
+                }
+                foreach (var actor in actors.ToArray())
+                {
+                    if (actor.Phase != Phase.Loading) continue;
+                    try
+                    {
+                        if (!Advance(actor,now,true)) Release(actor,now,5000);
+                    }
+                    catch (Exception e)
+                    {
+                        log("Eclipse initial " + actor.Place.Id + " " + e.Message);
+                        Evacuate(actor,now);
+                    }
+                }
+                if (actors.Any(a => a.Phase == Phase.Loading)) return false;
+                initialized = true;
+                log("Eclipse initial occupancy " + actors.Count);
+                return true;
+            }
+            catch (Exception e)
+            {
+                log("Eclipse initial population skipped " + e.Message);
+                return true;
+            }
+        }
+
+        public void Update(bool startupFinished)
+        {
+            try
+            {
+                int now = Game.GameTime;
+                if (now - last < 250) return;
+                last = now;
+                var character = Game.Player.Character;
+                if (character == null || !character.Exists()) return;
+                var player = character.Position;
+                if (player.DistanceTo(Center) > 245)
+                {
+                    if (interior != 0 || actors.Count != 0) Clear();
+                    return;
+                }
+                if (!Function.Call<bool>(Hash.IS_MODEL_IN_CDIMAGE,new Model("shmann_ehos_chair04").Hash) ||
+                    !Ready()) return;
+                if (!initialized && !startupFinished)
+                {
+                    // Reserve and stream during startup. Only PrepareArrival may place actors indoors.
+                    if (actors.Count < Capacity) Reserve(player,now);
+                    foreach (var actor in actors.Where(a => a.Phase == Phase.Loading))
+                    {
+                        actor.Since = now;
+                        actor.Model.Request();
+                        if (actor.Dictionary != null) Function.Call(Hash.REQUEST_ANIM_DICT,actor.Dictionary);
+                    }
+                    return;
+                }
+                if (!ClearPreviousPopulation()) return;
+                initialized = true;
+
+                for (int i = actors.Count-1; i >= 0; i--)
+                {
+                    var actor = actors[i];
+                    try
+                    {
+                        if (!Advance(actor, now)) Release(actor, now, 5000);
+                    }
+                    catch (Exception error)
+                    {
+                        log("Eclipse " + actor.Place.Id + " " + actor.Phase + ": " + error.Message);
+                        Evacuate(actor,now);
+                    }
+                }
+                Reserve(player, now);
+                if (now - lastReport >= 15000)
+                {
+                    lastReport = now;
+                    log("Eclipse 1.6 " + actors.Count + " reserved. Occupied " +
+                        string.Join(", ", actors.Where(a => a.Phase == Phase.Occupied).Select(a => a.Place.Id)));
+                }
+            }
+            catch (Exception error)
+            {
+                log("Eclipse: " + error.Message);
+            }
+        }
+
+        private void Reserve(Vector3 player, int now, bool initial = false)
+        {
+            if (actors.Count >= Capacity) return;
+            var remaining = new Dictionary<string,int> {
+                ["Patient"] = PatientLimit, ["Visitor"] = VisitorLimit,
+                ["Doctor"] = DoctorLimit, ["Receptionist"] = ReceptionLimit
+            };
+            foreach (var actorInUse in actors) remaining[actorInUse.Place.Role]--;
+            var candidate = places.Where(p => remaining[p.Role] > 0
+                && now >= p.Retry && player.DistanceTo(p.Start) > 2 && player.DistanceTo(p.Pose) > 1
+                && !actors.Any(a => a.Place == p || (!initial && a.Phase != Phase.Occupied &&
+                    (a.Place.Start.DistanceTo(p.Start) < .8f || a.Place.Gate.DistanceTo(p.Gate) < .7f))))
+                .OrderBy(p => actors.Count(a => a.Place.Zone == p.Zone && a.Place.Role == p.Role) / (double)Quota(p.Zone))
+                .ThenBy(p => random.Next()).FirstOrDefault();
+            if (candidate == null) return;
+            var modelName = candidate.Role == "Doctor" ? "s_m_m_doctor_01" :
+                candidate.Role == "Receptionist" ? (random.Next(2)==0 ? "a_f_y_business_02" : "a_m_y_business_01") :
+                models[random.Next(models.Length)];
+            var actor = new Actor { Place = candidate, Since = now, Duration = random.Next(65000,155000),
+                Model = new Model(modelName) };
+            if (candidate.IsBed) SetBedAnimation(actor);
+            if (candidate.Scene == "Talk")
+            {
+                actor.Dictionary = modelName.StartsWith("a_f_",StringComparison.Ordinal)
+                    ? "amb@world_human_hang_out_street@female_arms_crossed@idle_a"
+                    : "amb@world_human_hang_out_street@male_b@idle_a";
+                actor.Clip = random.Next(2)==0 ? "idle_a" : "idle_b";
+            }
+            actors.Add(actor);
+        }
+
+        private static int Quota(string zone)
+        {
+            switch (zone)
+            {
+                case "Reception": return 10;
+                case "Room": return 7;
+                case "Waiting": return 5;
+                case "FrontDesk":
+                case "Recovery":
+                case "Ward": return 3;
+                case "Office": return 3;
+                default: return 2;
+            }
+        }
+
+        private static void Walk(Ped ped, Vector3 target)
+        {
+            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped.Handle, target.X,target.Y,target.Z,
+                1f, 180000, .22f, 0, 0f);
+        }
+
+        private bool StreetEntry(int now, out Vector3 spawn)
+        {
+            spawn = default;
+            if (now < nextEntry) return false;
+            var player = Game.Player.Character.Position;
+            int start = random.Next(Street.Length);
+            for (int i=0; i<Street.Length; i++)
+            {
+                var point = Street[(start+i)%Street.Length];
+                if (player.DistanceTo(point)<12 ||
+                    Function.Call<bool>(Hash.IS_SPHERE_VISIBLE,point.X,point.Y,point.Z+1f,1.6f) ||
+                    Function.Call<bool>(Hash.IS_ANY_PED_NEAR_POINT,point.X,point.Y,point.Z+.9f,1.6f)) continue;
+                spawn = point;
+                nextEntry = now+1500;
+                return true;
+            }
+            nextEntry = now+500;
+            return false;
+        }
+
+        private static bool PlaceTaken(Place place, Ped arriving = null)
+        {
+            // A previous occupant may still be here after a script reload.
+            // Check the whole seat column, including peds stuck below the cushion.
+            foreach (var other in World.GetNearbyPeds(place.Pose, 1.6f))
+            {
+                if (!other.Exists() || (arriving != null && other.Handle == arriving.Handle)) continue;
+                var position = other.Position;
+                if (position.DistanceTo2D(place.Pose) < .55f && Math.Abs(position.Z - place.Pose.Z) < 1.4f)
+                    return true;
+            }
+            return false;
+        }
+
+        private bool Advance(Actor a, int now, bool initial = false)
+        {
+            int age = now - a.Since;
+            var p = a.Place;
+            if (a.Phase == Phase.Loading)
+            {
+                if (age > 10000 || !a.Model.IsValid || !a.Model.IsPed)
+                    throw new InvalidOperationException("Unavailable model or animation " + a.Model.Hash + " " + a.Dictionary);
+                a.Model.Request();
+                if (a.Dictionary != null) Function.Call(Hash.REQUEST_ANIM_DICT, a.Dictionary);
+                if (!a.Model.IsLoaded || (a.Dictionary != null && !Function.Call<bool>(Hash.HAS_ANIM_DICT_LOADED,a.Dictionary)))
+                    return true;
+                Vector3 spawn;
+                if (initial)
+                {
+                    if (!Function.Call<bool>(Hash.IS_SCREEN_FADED_OUT)) return true;
+                    spawn = p.Pose;
+                    if ((p.Scene == "Seat" || p.IsBed) ? PlaceTaken(p) :
+                        Function.Call<bool>(Hash.IS_ANY_PED_NEAR_POINT,spawn.X,spawn.Y,p.Gate.Z+.85f,.55f))
+                        return false;
+                }
+                else if (!StreetEntry(now,out spawn))
+                {
+                    a.Since = now;
+                    return true;
+                }
+                a.Exit = MainDoor;
+                if (initial) spawn.Z = p.Gate.Z;
+                a.Ped = World.CreatePed(a.Model,spawn + Vector3.WorldUp,p.Heading);
+                if (a.Ped == null || !a.Ped.Exists()) throw new InvalidOperationException("Spawn failed");
+                a.Ped.IsPersistent = true;
+                a.Ped.BlockPermanentEvents = true;
+                if (initial)
+                {
+                    Occupy(a,now,true);
+                    return true;
+                }
+                log("Eclipse street entry " + p.Id + " " + spawn);
+                Walk(a.Ped,p.Gate);
+                a.Phase = Phase.Arriving;
+                a.Since = now;
+                return true;
+            }
+            var ped = a.Ped;
+            if (!ped.Exists() || ped.IsDead) return false;
+            var pos = ped.Position;
+            if (a.Phase != Phase.Occupied)
+            {
+                bool leaving = a.Phase == Phase.Leaving;
+                var goal = leaving ? a.Exit : p.Gate;
+                if (!leaving && p.IsBed && pos.DistanceTo2D(goal)<.48f &&
+                    Math.Abs(pos.Z-goal.Z)<=1.5 && InView(ped,p.Pose))
+                {
+                    a.Since = now;
+                    return true;
+                }
+                if (age > 175000)
+                {
+                    if (++a.WalkRetries > 2)
+                    {
+                        if (leaving) a.WalkRetries = 0;
+                        else
+                        {
+                            log("Eclipse arrival timeout " + p.Id);
+                            a.Phase = Phase.Leaving;
+                            a.Exit = MainDoor;
+                            a.WalkRetries = 0;
+                        }
+                    }
+                    if (leaving) a.Exit = Street[random.Next(Street.Length)];
+                    Walk(ped,a.Phase == Phase.Leaving ? a.Exit : p.Gate);
+                    a.Since = now;
+                    return true;
+                }
+                if (Math.Abs(pos.Z-goal.Z)>1.5 || pos.DistanceTo2D(goal)>(leaving ? 1.2f : .48f)) return true;
+                if (leaving) return false;
+                if ((p.Scene == "Seat" || p.IsBed) && PlaceTaken(p,ped))
+                {
+                    log("Eclipse place already occupied " + p.Id);
+                    BeginExit(a,now);
+                    return true;
+                }
+                Occupy(a,now,false);
+                return true;
+            }
+            AlignBed(a,now);
+            if (p.IsBed && !a.BedAligned && age > 6000)
+            {
+                log("Eclipse bed alignment timeout " + p.Id);
+                BeginExit(a,now);
+                return true;
+            }
+            if (age > 6000 && (pos.DistanceTo2D(p.Pose)>1f || (a.Dictionary != null
+                ? !Function.Call<bool>(Hash.IS_ENTITY_PLAYING_ANIM,ped.Handle,a.Dictionary,a.Clip,3)
+                : !Function.Call<bool>(Hash.IS_PED_USING_ANY_SCENARIO,ped.Handle))))
+            {
+                if (p.IsBed && InView(ped,p.Gate)) return true;
+                log("Eclipse interrupted " + p.Id);
+            }
+            else if (age < a.Duration) return true;
+            if (p.IsBed)
+            {
+                var gate = p.Gate + Vector3.WorldUp;
+                if (InView(ped,p.Gate) || World.GetNearbyPeds(gate,.7f).Any(other => other.Handle != ped.Handle))
+                    return true;
+                // Resume navigation off the mattress, only while both points are hidden.
+                Function.Call(Hash.CLEAR_PED_TASKS_IMMEDIATELY,ped.Handle);
+                Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET,ped.Handle,gate.X,gate.Y,gate.Z,false,false,false);
+            }
+            BeginExit(a,now);
+            return true;
+        }
+
+        private static Vector3 OnFloor(Vector3 point)
+        {
+            using (var ground = new OutputArgument())
+            {
+                if (Function.Call<bool>(Hash.GET_GROUND_Z_FOR_3D_COORD,point.X,point.Y,point.Z+3f,
+                    ground,false,false))
+                {
+                    float z=ground.GetResult<float>();
+                    if (!float.IsNaN(z) && !float.IsInfinity(z) && Math.Abs(z-point.Z)<1f)
+                        return new Vector3(point.X,point.Y,z);
+                }
+            }
+            return point;
+        }
+
+        private static bool InView(Ped ped,Vector3 point) =>
+            Function.Call<bool>(Hash.IS_ENTITY_ON_SCREEN,ped.Handle) ||
+            Function.Call<bool>(Hash.IS_SPHERE_VISIBLE,point.X,point.Y,point.Z+.6f,1f);
+
+        private static void SetBedAnimation(Actor actor)
+        {
+            bool seated = actor.Place.Scene == "RaisedBed";
+            actor.Dictionary = seated ? "anim@amb@business@bgen@bgen_no_work@" : "anim@gangops@morgue@table@";
+            actor.Clip = seated ? "sit_phone_phoneputdown_idle_nowork" : "body_search";
+        }
+
+        private static void AlignBed(Actor actor, int now)
+        {
+            if (!actor.Place.IsBed || actor.BedAligned || now - actor.Since < 500) return;
+            var ped = actor.Ped;
+            if (!Function.Call<bool>(Hash.IS_ENTITY_PLAYING_ANIM,ped.Handle,actor.Dictionary,actor.Clip,3)) return;
+            var pelvis = Function.Call<Vector3>(Hash.GET_PED_BONE_COORDS,ped.Handle,0x2E28,0f,0f,0f);
+            if (actor.Place.Scene == "Bed")
+            {
+                var head = Function.Call<Vector3>(Hash.GET_PED_BONE_COORDS,ped.Handle,0x796E,0f,0f,0f);
+                var axis = head - pelvis;
+                if (axis.LengthSquared() < .01f) return;
+                double headHeading = Math.Atan2(-axis.X,axis.Y)*180/Math.PI;
+                float correction = (float)((actor.Place.Heading + 180 - headHeading + 540)%360 - 180);
+                if (Math.Abs(correction) > 3)
+                {
+                    ped.Heading += correction;
+                    return; // Sample the bones again after the rotation has taken effect.
+                }
+            }
+            var root = ped.Position + (actor.Place.Pose - pelvis);
+            Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET,ped.Handle,root.X,root.Y,root.Z,true,true,true);
+            Function.Call(Hash.RESET_ENTITY_ALPHA,ped.Handle);
+            actor.BedAligned = true;
+        }
+
+        private static void Occupy(Actor a,int now,bool initial)
+        {
+            var p = a.Place;
+            var ped = a.Ped;
+            Function.Call(Hash.CLEAR_PED_TASKS_IMMEDIATELY,ped.Handle);
+            var v = p.Pose;
+            if (a.Dictionary != null)
+            {
+                if (p.IsBed) Function.Call(Hash.SET_ENTITY_ALPHA,ped.Handle,0,false);
+                else if (p.Scene == "Talk")
+                {
+                    v=OnFloor(v);
+                    Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET,ped.Handle,v.X,v.Y,v.Z,false,false,false);
+                }
+                ped.Heading = p.Heading;
+                ped.IsPositionFrozen = p.IsBed;
+                Function.Call(Hash.TASK_PLAY_ANIM,ped.Handle,a.Dictionary,a.Clip,4f,-4f,-1,1,0f,false,false,false);
+            }
+            else
+            {
+                if (p.Zone == "Reception" || p.Zone == "Waiting") v.Z += .035f;
+                Function.Call(Hash.TASK_START_SCENARIO_AT_POSITION,ped.Handle,
+                    p.Scene == "Eat" ? "PROP_HUMAN_SEAT_CHAIR_FOOD" : "PROP_HUMAN_SEAT_CHAIR",
+                    v.X,v.Y,v.Z,p.Heading,-1,true,!initial);
+            }
+            a.Phase = Phase.Occupied;
+            a.Since = now;
+        }
+
+        private static void BeginExit(Actor a,int now)
+        {
+            var ped = a.Ped;
+            var p = a.Place;
+            if (p.IsBed) Function.Call(Hash.RESET_ENTITY_ALPHA,ped.Handle);
+            ped.IsPositionFrozen = false;
+            Function.Call(Hash.CLEAR_PED_TASKS,ped.Handle);
+            Walk(ped,a.Exit);
+            a.WalkRetries = 0;
+            a.Phase = Phase.Leaving;
+            a.Since = now;
+        }
+
+        private void Evacuate(Actor actor,int now)
+        {
+            var ped=actor.Ped;
+            if (ped==null || !ped.Exists() || ped.IsDead)
+            {
+                Release(actor,now,30000);
+                return;
+            }
+            if (actor.Place.IsBed) Function.Call(Hash.RESET_ENTITY_ALPHA,ped.Handle);
+            ped.IsPositionFrozen = false;
+            actor.Exit=MainDoor;
+            actor.Phase=Phase.Leaving;
+            actor.Since=now;
+            actor.WalkRetries=0;
+            Function.Call(Hash.CLEAR_PED_TASKS,ped.Handle);
+            Walk(ped,MainDoor);
+        }
+
+        private void Release(Actor actor, int now, int delay)
+        {
+            if (actor.Phase == Phase.Leaving && actor.Ped != null && actor.Ped.Exists() &&
+                !actor.Ped.IsDead && actor.Ped.Position.DistanceTo2D(MainDoor) > 1.5f)
+            {
+                Evacuate(actor,now);
+                return;
+            }
+            actors.Remove(actor);
+            actor.Place.Retry = now + delay;
+            try
+            {
+                var ped = actor.Ped;
+                if (ped != null && ped.Exists())
+                {
+                    ped.IsPositionFrozen = false;
+                    if (actor.Place.IsBed) Function.Call(Hash.RESET_ENTITY_ALPHA,ped.Handle);
+                    ped.BlockPermanentEvents = false;
+                    if (!ped.IsDead)
+                    {
+                        ped.KeepTaskWhenMarkedAsNoLongerNeeded = true;
+                        Function.Call(Hash.TASK_WANDER_STANDARD,ped.Handle,ped.Heading,10);
+                    }
+                    ped.MarkAsNoLongerNeeded();
+                    if (actor.Phase == Phase.Leaving && delay == 5000)
+                        log("Eclipse street handoff " + actor.Place.Id);
+                }
+            }
+            catch (Exception e) { log("Eclipse cleanup " + e.Message); }
+            try
+            {
+                if (!actors.Any(a => a.Model.Hash == actor.Model.Hash)) actor.Model.MarkAsNoLongerNeeded();
+                if (actor.Dictionary != null && !actors.Any(a => a.Dictionary == actor.Dictionary))
+                    Function.Call(Hash.REMOVE_ANIM_DICT, actor.Dictionary);
+            }
+            catch (Exception e) { log("Eclipse streaming cleanup " + e.Message); }
+        }
+
+        public void Clear()
+        {
+            foreach (var actor in actors.ToArray())
+            {
+                try
+                {
+                    var ped=actor.Ped;
+                    if (ped==null || !ped.Exists()) continue;
+                    ped.IsPositionFrozen=false;
+                    if (actor.Place.IsBed) Function.Call(Hash.RESET_ENTITY_ALPHA,ped.Handle);
+                    ped.BlockPermanentEvents=false;
+                    ped.KeepTaskWhenMarkedAsNoLongerNeeded=true;
+                    if (!ped.IsDead && ped.Position.DistanceTo2D(MainDoor)>1.5f)
+                    {
+                        Function.Call(Hash.CLEAR_PED_TASKS,ped.Handle);
+                        Walk(ped,MainDoor);
+                    }
+                    else if (!ped.IsDead)
+                        Function.Call(Hash.TASK_WANDER_STANDARD,ped.Handle,ped.Heading,10);
+                    ped.MarkAsNoLongerNeeded();
+                }
+                catch (Exception e) { log("Eclipse unload " + actor.Place.Id + " " + e.Message); }
+            }
+            actors.Clear();
+            try { if (interior != 0) Function.Call(Hash.UNPIN_INTERIOR,interior); }
+            catch (Exception e) { log("Eclipse interior cleanup " + e.Message); }
+            interior=0;
+            initialized=false;
+            populationCleared=false;
+        }
+    }
+}

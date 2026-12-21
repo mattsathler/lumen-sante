@@ -13,7 +13,7 @@ namespace LumenSante.Startup
         private readonly CharacterSessionStore store;
         private readonly Action<string> log;
 
-        internal PluginStart(string root)
+        internal PluginStart(string root, Func<CharacterLocation, bool, bool> prepareArrival = null)
         {
             // The host's Script.BaseDirectory remains valid even for shadow-loaded assemblies.
             log = message =>
@@ -29,7 +29,7 @@ namespace LumenSante.Startup
                 typeof(GTA.Script).Assembly.GetName().Version + "; data=" + root);
             store = new CharacterSessionStore(root, log);
             flow = new StartupFlow(new NativeStartupWorld(), store,
-                () => CharacterServices.Provider, log);
+                () => CharacterServices.Provider, log, prepareArrival: prepareArrival);
         }
 
         internal void Update() => flow.Update(clock.ElapsedMilliseconds);

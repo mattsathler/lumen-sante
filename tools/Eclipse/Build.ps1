@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Game,[Parameter(Mandatory)][string]$CodeWalker,[string]$Python='python')
+param([Parameter(Mandatory)][string]$Game,[Parameter(Mandatory)][string]$CodeWalker,[string]$Python='python',[string]$Libraries='artifacts/geometry')
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../..").Path
 Push-Location $root
@@ -6,7 +6,7 @@ $previous=[Environment]::CurrentDirectory
 try {
 [Environment]::CurrentDirectory=$root
 $env:DOTNET_CLI_HOME="$root/.dotnet-cli"
-$env:PYTHONPATH="$root/artifacts/geometry"
+$env:PYTHONPATH="$root/$Libraries"
 New-Item -ItemType Directory -Force artifacts/Eclipse | Out-Null
 [void][Reflection.Assembly]::LoadFrom((Resolve-Path "$CodeWalker/CodeWalker.Core.dll").Path)
 if((Get-FileHash eclipse_hosptial/dlc.rpf).Hash -ne 'A9793BCE0DEDDBD578E2D9216D85075BF48F210492D8594960F6119B2AB4E998'){throw 'Unexpected Eclipse DLC'}
@@ -54,6 +54,8 @@ $loaded.Nav | Format-List *Count*,*Flags*
 [IO.File]::WriteAllText('artifacts/reloaded.xml',[CodeWalker.GameFiles.YnvXml]::GetXml($loaded))
 & $Python -B tools/Eclipse/package.py
 if($LASTEXITCODE){throw 'Package failed'}
+& $Python -B tools/Eclipse/anchors.py
+if($LASTEXITCODE){throw 'Anchor generation failed'}
 Get-ChildItem artifacts/Eclipse -File | Where-Object Name -ne 'SHA256.txt' | Get-FileHash | ForEach-Object { $_.Hash+'  '+[IO.Path]::GetFileName($_.Path) } | Set-Content artifacts/Eclipse/SHA256.txt -Encoding Ascii
 } finally {
  [Environment]::CurrentDirectory=$previous

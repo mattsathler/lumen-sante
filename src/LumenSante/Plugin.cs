@@ -17,7 +17,9 @@ namespace LumenSante
     {
         private readonly PluginStart pluginStart;
         private readonly GameClockRate clockRate;
+        private readonly HospitalPopulation hospital;
         private bool clockStarted;
+        private bool startupWantedCleared;
         private readonly CharacterCapabilitiesProbe characterProbe;
         private readonly CharacterProvider characters;
         private readonly WaypointTeleporter waypointTeleporter;
@@ -67,7 +69,8 @@ namespace LumenSante
                 characters.TryAdjustTestBalance, waypointTeleporter.Teleport, message => notifications.Push(characters.ActiveId, "maze-bank",
                     "Ajuste recusado", message, "statement"));
             CharacterServices.Provider = characters;
-            pluginStart = new PluginStart(dataDirectory);
+            hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message));
+            pluginStart = new PluginStart(dataDirectory, hospital.PrepareArrival);
             characters.ForgetSession = pluginStart.ForgetCharacter;
             try
             {
@@ -107,6 +110,8 @@ namespace LumenSante
 
         private void OnTick(object sender, EventArgs args)
         {
+            if (!startupWantedCleared)
+                startupWantedCleared = NativeStartupWorld.TryClearWantedLevel();
             if (!clockStarted)
             {
                 clockStarted = true;
@@ -131,6 +136,10 @@ namespace LumenSante
             string selection = characters.TakeSelectionRequest(out bool returnsFromEditor, out bool restoreCharacter);
             if (selection != null) pluginStart.Select(selection, returnsFromEditor, restoreCharacter);
             pluginStart.Update();
+            if (!Game.IsPaused)
+            {
+                hospital.Update(pluginStart.CanOpenCharacterMenu);
+            }
             if (devSettings.IsOpen)
             {
                 var player = Game.Player.Character;
@@ -178,6 +187,7 @@ namespace LumenSante
         private void OnAborted(object sender, EventArgs args)
         {
             devSettings.Close();
+            hospital.Clear();
             clockRate.Dispose();
             university.Dispose();
             try { vehicles?.Dispose(); }
@@ -273,7 +283,7 @@ namespace LumenSante
                 return;
             }
             if (characters.IsOpen) return;
-            if (args.KeyCode != Keys.F9 || !args.Control || args.Alt || args.Shift) return;
+            if (args.KeyCode != Keys.F9 || !args.Control || !args.Shift || args.Alt) return;
             try
             {
                 university.LogLocation();

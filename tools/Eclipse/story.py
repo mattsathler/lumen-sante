@@ -15,7 +15,10 @@ def restore():
         data[offset:offset+512] = blocks[i+4:i+516]
     if hashlib.sha256(data).hexdigest() != STORY_SHA:
         raise ValueError("Story Mode DLC mismatch")
+    from consulting import reposition
+    reposition(data)
     STORY.write_bytes(data)
+    STORY.with_suffix(".sha256").write_text(hashlib.sha256(data).hexdigest())
 
 if __name__ == "__main__":
     restore()
