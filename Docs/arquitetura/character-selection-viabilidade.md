@@ -30,7 +30,7 @@ A referência do LSPDFR orienta a experiência funcional. Posteriormente o usuá
 
 ## Diagnóstico preparado
 
-No build de investigação, **Ctrl+F9** gera `scripts/LumenSante/diagnostics/character-probe-<data>.json`. A ferramenta apenas lê versão do executável/API, modelo atual, estado de sessão, frontend, presença do `maintransition`, retorno da API de dinheiro e stats SP0/SP1/SP2. Cada consulta registra falha isoladamente.
+No build de investigação, **Ctrl+Shift+F9** gera `scripts/LumenSante/diagnostics/character-probe-<data>.json`. A ferramenta apenas lê versão do executável/API, modelo atual, estado de sessão, frontend, presença do `maintransition`, retorno da API de dinheiro e stats SP0/SP1/SP2. Cada consulta registra falha isoladamente.
 
 A ferramenta não troca personagem, inicia scripts Online, abre frontend, realiza compras ou escreve saldo/stats. Portanto, o relatório não constitui prova de criação ou compras funcionando. Não usa índices globais ou patches de memória.
 

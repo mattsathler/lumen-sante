@@ -12,6 +12,8 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 6. [Medical Specialization — ULSA](../milestones/concluidas/medical-specialization.md): sistema acadêmico isolado para cursos, frequência e aulas no prédio. Encerrada por solicitação do usuário em 16/12/2026.
 7. [Phone Notifications](../milestones/concluidas/phone-notifications.md) foi encerrada em 18/12/2026 com prévias, centro de notificações e contrato modular para apps.
 8. [Time Adjustments](../milestones/concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com a duração do dia e da noite multiplicada por quatro.
+9. [Los Santos Health Program (LSHP)](../milestones/planejadas/lshp.md): app no telefone para centralizar configurações de hospital e saúde.
+10. [Hospital Anchors](../milestones/concluidas/hospital-anchors.md): anchors e cenas para povoar o hospital, reposicionar cadeiras de consultório e validar acesso pela navmesh.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).
 

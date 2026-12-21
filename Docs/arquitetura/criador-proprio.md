@@ -36,7 +36,7 @@ Instale a DLL Release na pasta `scripts` e execute `Reload()` no console do SHVD
 - [ ] Cancelar uma criação e descartar uma edição; verificar que a aparência salva não muda e o controle retorna.
 - [ ] Confirmar e cancelar exclusão. Excluir o ativo e verificar que ele desaparece da lista; ao recarregar, selecionar outro perfil ou criar quando a lista estiver vazia.
 - [ ] Executar Reload() durante a edição e verificar liberação da câmera, da prévia, do foco e do jogador.
-- [ ] Com um médico ativo, Ctrl+F9 gerar diagnóstico para a próxima prova de identidade/finanças. Essa leitura não modifica dinheiro nem contatos.
+- [ ] Com um médico ativo, Ctrl+Shift+F9 gerar diagnóstico para a próxima prova de identidade/finanças. Essa leitura não modifica dinheiro nem contatos.
 
 Não se infere desses testes suporte a nome no pause, compras nativas ou contatos. Esses itens permanecem abertos na milestone.
 

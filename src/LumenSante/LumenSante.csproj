@@ -10,6 +10,7 @@
     <ScriptHookVDotNetApiPath Condition="'$(ScriptHookVDotNetApiPath)' == ''">..\..\Dependencies\ScriptHookVDotNet3.dll</ScriptHookVDotNetApiPath>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Runtime\Eclipse.tsv" LogicalName="Eclipse.tsv" />
     <EmbeddedResource Include="..\..\Docs\produto\universidade-ulsa-cronograma.md" LogicalName="ULSA.Curriculum.md" />
     <EmbeddedResource Include="..\..\Docs\produto\ulsa-eventos.json" LogicalName="ULSA.Events.json" />
     <Reference Include="ScriptHookVDotNet3">

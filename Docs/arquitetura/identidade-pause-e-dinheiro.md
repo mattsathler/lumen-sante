@@ -20,7 +20,7 @@ O protótipo anterior `LUMEN $0` foi retirado. O terceiro campo do Scaleform exi
 - A confirmação do saldo de Michael no cabeçalho foi superada pela decisão de carteira própria.
 - A compra no navegador foi testada pelo usuário e acusou fundos insuficientes apesar do valor exibido. Outras compras nativas não são requisito desta milestone.
 
-Ctrl+F9 é somente leitura e grava o relatório em `scripts/LumenSante/diagnostics`.
+Ctrl+Shift+F9 é somente leitura e grava o relatório em `scripts/LumenSante/diagnostics`.
 
 ## Teste do nome após o relato de Michael
 
@@ -36,6 +36,6 @@ Também foram observados no mapa missões do Michael e o marcador do carro pesso
 
 O [projeto FreemodeIdentity](https://github.com/KernelPryanic/FreemodeIdentity) documenta que lojas do Story Mode resolvem gastos pela identidade do modelo e descreve uma ponte nativa para transações de um ped freemode. É referência de arquitetura e não prova de que sua carteira própria possa ser trocada pela conta real de Michael no Enhanced instalado. A próxima prova deve isolar: (1) qual transação o navegador tenta fazer, (2) se um redirecionamento pode debitar a conta real exatamente uma vez, (3) quais blips pertencem ao enredo/carro do Michael sem atingir marcadores do Lumen Santé.
 
-O diagnóstico somente leitura de Ctrl+F9 agora inclui `VisibleBlips` (handle, sprite, cor e coordenadas) obtidos pela API v3. O levantamento não identifica por si só o script proprietário de cada marcador e não oculta nem remove blips. Um retrato com a médica ativa, junto à posição/ícone observado no mapa, permite selecionar candidatos para teste posterior; comparar com Michael ativo é necessário antes de alterar a visibilidade.
+O diagnóstico somente leitura de Ctrl+Shift+F9 agora inclui `VisibleBlips` (handle, sprite, cor e coordenadas) obtidos pela API v3. O levantamento não identifica por si só o script proprietário de cada marcador e não oculta nem remove blips. Um retrato com a médica ativa, junto à posição/ícone observado no mapa, permite selecionar candidatos para teste posterior; comparar com Michael ativo é necessário antes de alterar a visibilidade.
 
 A carteira atual fica em `doctor-wallets.json`, separada do cadastro. Um ID novo recebe R$ 1.000. Escritas usam arquivo temporário, substituição atômica e backup; arquivo futuro ou irrecuperavelmente corrompido bloqueia alterações. A HUD mostra somente o saldo dessa carteira. A tentativa anterior de cabeçalho foi alterada para não ler mais `SP0_TOTAL_CASH`; sua capacidade de substituir Michael continua não comprovada no Enhanced. Compras ainda não usam a carteira porque o usuário as retirou do escopo desta milestone.
