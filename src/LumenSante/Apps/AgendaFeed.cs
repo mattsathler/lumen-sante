@@ -6,7 +6,7 @@ using LumenSante.Apps.Ride4u;
 namespace LumenSante.Apps
 {
     internal enum AgendaStatus { Scheduled, Completed, Cancelled, Started, Declined, Closed, Waived, Missed }
-    internal enum AgendaTarget { None, Schedule, Events, History, Workshop }
+    internal enum AgendaTarget { None, Schedule, Events, History, Workshop, Hospital }
 
     internal sealed class AgendaEvent
     {

@@ -300,6 +300,7 @@ namespace LumenSante.Characters
             selectedUniform = uniform;
             switch (uniform.Role)
             {
+                case StaffRole.Receptionist: uniformTitle = "Recepcionista"; break;
                 case StaffRole.Nurse: uniformTitle = uniform.Female ? "Enfermeira" : "Enfermeiro"; break;
                 case StaffRole.Doctor: uniformTitle = uniform.Female ? "Médica" : "Médico"; break;
                 case StaffRole.Surgeon: uniformTitle = uniform.Female ? "Cirurgiã" : "Cirurgião"; break;

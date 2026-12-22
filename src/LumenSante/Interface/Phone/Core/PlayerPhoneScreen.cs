@@ -47,6 +47,7 @@ namespace LumenSante.Interface
         private IRide4uService ride4uSource;
         private PhoneRide4u appRide4u;
         private AgendaFeed agenda;
+        internal DutySchedule Duty;
         private string doctorId;
         private string observedDoctorId;
         private string doctorName;
@@ -275,6 +276,7 @@ namespace LumenSante.Interface
                         return;
                     }
                     OpenApp(route.app, activeWalletReader);
+                    if (route.page == null && activeApp?.Id == route.app) return;
                     try
                     {
                         if (activeApp is IPhoneAppDestination destination && destination.TryOpenDestination(route.page)) return;
@@ -383,7 +385,7 @@ namespace LumenSante.Interface
                     }
                     if (ride4uSource != null)
                         agenda.Register("ride4u", (id, now) => AgendaFeed.Repairs(id, ride4uSource.Fleet(id)));
-                    SafeLog("Agenda: escala de plantões ainda não publicada.");
+                    if (Duty != null) agenda.Register("career", Duty.Events);
                 }
                 return new PhoneAppContext(doctorId, doctorName, null, agenda: agenda, gameNow: UniversityRuntime.Now());
             }

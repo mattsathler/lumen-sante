@@ -65,7 +65,7 @@ namespace LumenSante.Interface
                 }
 
                 Label("Uniformes da equipe", 22, LshpView.UniformTop - 50, 310, 17, ink);
-                string[] roles = { "Enfermeiros", "Médicos", "Cirurgiões" };
+                string[] roles = { "Enfermeiros", "Médicos", "Cirurgiões", "Recepção" };
                 for (int i = 0; i < roles.Length; i++)
                 {
                     int y = LshpView.UniformTop + i * LshpView.Pitch;
@@ -79,7 +79,7 @@ namespace LumenSante.Interface
                     EditButton(LshpView.MaleLeft, "Masculino");
                     EditButton(LshpView.FemaleLeft, "Feminino");
                 }
-                Label("Preferências salvas por médico", 0, 622, 360, 13, muted, true);
+                Label("Preferências salvas por médico", 0, 647, 360, 13, muted, true);
             }
             return bitmap;
         }

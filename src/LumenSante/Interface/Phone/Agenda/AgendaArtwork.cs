@@ -129,7 +129,7 @@ namespace LumenSante.Interface
                     if (route.app != null)
                     {
                         Box(24, 590, 312, 54, Light, 26);
-                        Center(route.app == "ride4u" ? "Abrir Ride4U" : "Abrir ULSA", 24, 590, 312, 54, 16, Blue);
+                        Center(route.app == "lshp" ? "Abrir LSHP" : route.app == "ride4u" ? "Abrir Ride4U" : "Abrir ULSA", 24, 590, 312, 54, 16, Blue);
                     }
                     else Center("Sem destino disponível", 24, 590, 312, 54, 14, Muted);
                 }

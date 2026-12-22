@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\Assets\duty\*.txt" LogicalName="Duty.%(Filename).txt" />
     <EmbeddedResource Include="Runtime\Eclipse.tsv" LogicalName="Eclipse.tsv" />
     <EmbeddedResource Include="..\..\Docs\produto\universidade-ulsa-cronograma.md" LogicalName="ULSA.Curriculum.md" />
     <EmbeddedResource Include="..\..\Docs\produto\ulsa-eventos.json" LogicalName="ULSA.Events.json" />

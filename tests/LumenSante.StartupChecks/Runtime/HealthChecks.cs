@@ -31,15 +31,19 @@ internal static partial class Program
         var doctor = new StaffUniform(StaffRole.Doctor, false);
         var nurse = new StaffUniform(StaffRole.Nurse, true);
         var surgeon = new StaffUniform(StaffRole.Surgeon, false);
-        Assert(settings.Preset(doctor).Clothing[11] == 192 && settings.Preset(doctor).Textures[8] == 11
-            && settings.Preset(doctor.Opposite).Clothing[11] == 194 && settings.Preset(doctor.Opposite).Palettes[6] == 1,
-            "LSHP doctor defaults preserve original scrubs");
-        Assert(settings.Preset(nurse).Clothing[4] == 133 && settings.Preset(nurse).Palettes[8] == 2
-            && settings.Preset(nurse.Opposite).Clothing[4] == 156 && settings.Preset(nurse.Opposite).Textures[4] == 16,
-            "LSHP nurse defaults preserve original scrubs");
-        Assert(settings.Preset(surgeon).Clothing[11] == 2 && settings.Preset(surgeon).Textures[11] == 2
-            && settings.Preset(surgeon.Opposite).Clothing[7] == 14 && settings.Preset(surgeon.Opposite).Palettes[6] == 1,
-            "LSHP surgeons use original duty outfits");
+        Assert(settings.Preset(doctor).Clothing[11] == 140 && settings.Preset(doctor).Textures[8] == 11
+            && settings.Preset(doctor.Opposite).Clothing[11] == 58 && settings.Preset(doctor.Opposite).Textures[11] == 7,
+            "LSHP doctor presets");
+        Assert(settings.Preset(nurse).Clothing[4] == 111 && settings.Preset(nurse).Textures[11] == 14
+            && settings.Preset(nurse.Opposite).Clothing[4] == 104 && settings.Preset(nurse.Opposite).Textures[11] == 14,
+            "LSHP nurse presets");
+        Assert(settings.Preset(surgeon).Clothing[11] == 404 && settings.Preset(surgeon).Textures[11] == 12
+            && settings.Preset(surgeon.Opposite).Clothing[11] == 428 && settings.Preset(surgeon.Opposite).Textures[11] == 12,
+            "LSHP surgeon presets");
+        var reception = new StaffUniform(StaffRole.Receptionist,false);
+        Assert(settings.Preset(reception).Clothing[11] == 4 && settings.Preset(reception.Opposite).Clothing[11] == 58
+            && settings.Preset(reception.Opposite).Clothing[8] == 21,
+            "LSHP reception presets");
         foreach (StaffRole role in Enum.GetValues(typeof(StaffRole)))
         {
             foreach (bool female in new[] { false, true })
@@ -67,6 +71,7 @@ internal static partial class Program
                 source.Textures[4] = 2;
                 source.Palettes[4] = 3;
                 source.PropTextures[0] = 1;
+                source.Props[1] = -1;
                 saved.Props[1] = 5;
                 Assert(saved.CopyUniformFrom(source, (slot, item) => source.Textures[slot] + 1, (slot, item) => 2)
                     && saved.Female == female && saved.Clothing[4] == (female ? 42 : 43)
@@ -105,7 +110,7 @@ internal static partial class Program
         Assert(settings.SetLimit(0) && !Click(40, 220) && Load().PatientLimit == 0, "LSHP accepts zero and prevents underflow");
         foreach (StaffRole role in Enum.GetValues(typeof(StaffRole)))
         {
-            int y = 440 + (int)role * 72;
+            int y = LshpView.UniformTop + 18 + (int)role * LshpView.Pitch;
             Assert(Click(170, y) && opened?.Role == role && !opened.Value.Female, "Male editor for " + role);
             Assert(Click(280, y) && opened?.Role == role && opened.Value.Female, "Female editor for " + role);
         }

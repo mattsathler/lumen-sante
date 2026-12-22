@@ -18,6 +18,7 @@ namespace LumenSante
         private readonly PluginStart pluginStart;
         private readonly GameClockRate clockRate;
         private readonly HospitalPopulation hospital;
+        private readonly DutyRuntime duty;
         private bool clockStarted;
         private bool startupWantedCleared;
         private readonly CharacterCapabilitiesProbe characterProbe;
@@ -71,8 +72,15 @@ namespace LumenSante
                 characters.TryAdjustTestBalance, waypointTeleporter.Teleport, message => notifications.Push(characters.ActiveId, "maze-bank",
                     "Ajuste recusado", message, "statement"));
             CharacterServices.Provider = characters;
-            characters.DoctorChanged = health.Select;
             hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health);
+            duty = new DutyRuntime(dataDirectory, health, hospital, phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
+            devSettings.OnDuty = () => duty.Working;
+            devSettings.EndDuty = duty.Leave;
+            characters.DoctorChanged = id =>
+            {
+                if (health.Owner != id) duty.Stop();
+                health.Select(id);
+            };
             pluginStart = new PluginStart(dataDirectory, hospital.PrepareArrival);
             characters.ForgetSession = pluginStart.ForgetCharacter;
             try
@@ -161,6 +169,9 @@ namespace LumenSante
                 notificationCatalog.Publish(notifications, UniversityRuntime.Now());
             university.PrepareDoctorChange(doctorActive ? vehicleOwner : null);
             var academics = characters.Academics.Select(doctorActive ? vehicleOwner : null, UniversityRuntime.Now);
+            if (!Game.IsPaused)
+                duty.Update(doctorActive ? vehicleOwner : null, academics,
+                    !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen && !university.Busy);
             if (doctorActive && !characters.IsOpen)
                 ulsaNotifications.Update(academics, true, notifications, UniversityRuntime.Now(), university.Busy);
             university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
@@ -191,6 +202,7 @@ namespace LumenSante
         private void OnAborted(object sender, EventArgs args)
         {
             devSettings.Close();
+            duty.Stop();
             hospital.Clear();
             clockRate.Dispose();
             university.Dispose();

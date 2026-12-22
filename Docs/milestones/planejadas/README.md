@@ -1,7 +1,6 @@
 # Planejadas
 
 - [LS Real Estate](ls-real-estate.md): compra/venda e gestão de residências com interiores e interações no jogo.
-- [medical-duty](medical-duty.md): escala do hospital, início de plantão na recepção, uniforme cadastrado, chegada/saída da equipe, push e integração com phone-agenda.
 
 - As milestones devem conter checklists obrigatórios conforme [milestone-creator](../../../Skills/milestone-creator/SKILL.md).
 Ordem histórica de execução após `player-vehicle`:

@@ -42,6 +42,8 @@ namespace LumenSante.Runtime
         private sealed class Actor
         {
             public Place Place;
+            public Employee Employee;
+            public DateTime Shift;
             public Phase Phase;
             public int Since;
             public int Duration;
@@ -64,9 +66,31 @@ namespace LumenSante.Runtime
             "a_m_m_eastsa_01", "a_f_y_eastsa_01", "a_m_y_latino_01", "a_m_o_genstreet_01"
         };
         private readonly IHealthSettings health;
+        private readonly Dictionary<bool,int[]> staffHair = new Dictionary<bool,int[]>();
         private int PatientLimit => health.PatientLimit;
-        private const int VisitorLimit = 12, DoctorLimit = 5, ReceptionLimit = 5;
-        private int Capacity => PatientLimit + VisitorLimit + DoctorLimit + ReceptionLimit;
+        private const int VisitorLimit = 12;
+        private readonly ShiftReservations posts = new ShiftReservations();
+        private Employee[] team => posts.Team;
+        private DateTime shift => posts.Start;
+        private int Capacity => PatientLimit + VisitorLimit + team.Length;
+        internal bool Available => initialized && interior != 0;
+
+        internal void SetShift(Staff staff, DateTime time)
+        {
+            if (!posts.Change(staff,time)) return;
+            var start = shift;
+            if (staff == null)
+            {
+                foreach (var actor in actors.Where(a => a.Employee != null).ToArray())
+                    Release(actor, Game.GameTime, 0);
+            }
+            else
+            {
+                log("Eclipse " + start.ToString("s") + " " + string.Join(", ", team.Select(m => m.Occurrence(start) + " " + m.Name)));
+                foreach (var member in team)
+                    if (!health.Available(member.Uniform)) log("Eclipse missing uniform " + member.Uniform.FileKey);
+            }
+        }
         private int last, lastReport;
         private static readonly Vector3 Center = new Vector3(-676,330,87);
         // Exterior sidewalk points from the validated Eclipse route matrix.
@@ -89,6 +113,20 @@ namespace LumenSante.Runtime
                 string line;
                 while ((line = reader.ReadLine()) != null) places.Add(new Place(line));
             }
+            // Standing posts on the second floor, independent of bed and visitor reservations.
+            void Post(string role, float x, float y)
+            {
+                string id = role + "-" + places.Count;
+                places.Add(new Place(FormattableString.Invariant($"{id}\tStaff\tTalk\t{role}\t{x}\t{y}\t87.019\t175\t{x}\t{y}\t{x}\t{y}\t87.019")));
+            }
+            Post("Nurse",-665.31f,317.744f);
+            Post("Nurse",-671.041f,316.973f);
+            Post("Nurse",-675.62f,317.408f);
+            Post("Nurse",-679.949f,318.89f);
+            Post("Nurse",-668.869f,317.796f);
+            Post("Surgeon",-662.397f,318.534f);
+            Post("Surgeon",-658.883f,317.399f);
+            Post("Surgeon",-655.77f,318.172f);
         }
 
         private bool Ready()
@@ -197,7 +235,11 @@ namespace LumenSante.Runtime
                     return;
                 }
                 if (!Function.Call<bool>(Hash.IS_MODEL_IN_CDIMAGE,new Model("shmann_ehos_chair04").Hash) ||
-                    !Ready()) return;
+                    !Ready())
+                {
+                    if (initialized) Clear();
+                    return;
+                }
                 if (!initialized && !startupFinished)
                 {
                     // Reserve and stream during startup. Only PrepareArrival may place actors indoors.
@@ -245,8 +287,10 @@ namespace LumenSante.Runtime
             if (actors.Count >= Capacity || health.Owner == null) return;
             var remaining = new Dictionary<string,int> {
                 ["Patient"] = PatientLimit, ["Visitor"] = VisitorLimit,
-                ["Doctor"] = DoctorLimit, ["Receptionist"] = ReceptionLimit
+                ["Doctor"] = 0, ["Receptionist"] = 0, ["Nurse"] = 0, ["Surgeon"] = 0
             };
+            foreach (var member in team)
+                if (health.Available(member.Uniform)) remaining[member.Role.ToString()]++;
             foreach (var actorInUse in actors) remaining[actorInUse.Place.Role]--;
             var candidate = places.Where(p => remaining[p.Role] > 0
                 && now >= p.Retry && player.DistanceTo(p.Start) > 2 && player.DistanceTo(p.Pose) > 1
@@ -255,22 +299,23 @@ namespace LumenSante.Runtime
                 .OrderBy(p => actors.Count(a => a.Place.Zone == p.Zone && a.Place.Role == p.Role) / (double)Quota(p.Zone))
                 .ThenBy(p => random.Next()).FirstOrDefault();
             if (candidate == null) return;
-            var uniform = candidate.Role == "Doctor"
-                ? health.Uniform(new StaffUniform(StaffRole.Doctor, random.Next(2) == 0))
-                : null;
+            var employee = posts.Available(candidate.Role, health.Available);
+            if (employee == null && candidate.Role != "Patient" && candidate.Role != "Visitor") return;
+            var uniform = employee == null ? null : health.Uniform(employee.Uniform);
+            if (employee != null && (uniform == null || uniform.Female != employee.Female)) return;
             var modelName = uniform != null ? (uniform.Female ? "mp_f_freemode_01" : "mp_m_freemode_01") :
-                candidate.Role == "Receptionist" ? (random.Next(2)==0 ? "a_f_y_business_02" : "a_m_y_business_01") :
                 models[random.Next(models.Length)];
             var actor = new Actor { Place = candidate, Since = now, Duration = random.Next(65000,155000),
-                Model = new Model(modelName), Uniform = uniform };
+                Model = new Model(modelName), Uniform = uniform, Employee = employee, Shift = shift };
             if (candidate.IsBed) SetBedAnimation(actor);
             if (candidate.Scene == "Talk")
             {
-                actor.Dictionary = modelName.StartsWith("a_f_",StringComparison.Ordinal)
+                actor.Dictionary = uniform?.Female == true || modelName.StartsWith("a_f_",StringComparison.Ordinal)
                     ? "amb@world_human_hang_out_street@female_arms_crossed@idle_a"
                     : "amb@world_human_hang_out_street@male_b@idle_a";
                 actor.Clip = random.Next(2)==0 ? "idle_a" : "idle_b";
             }
+            if (employee != null) posts.Take(candidate.Id,employee);
             actors.Add(actor);
         }
 
@@ -333,6 +378,12 @@ namespace LumenSante.Runtime
         {
             int age = now - a.Since;
             var p = a.Place;
+            if (a.Employee != null && a.Shift != shift && a.Phase != Phase.Leaving)
+            {
+                if (a.Ped == null || !a.Ped.Exists()) return false;
+                BeginExit(a,now);
+                return true;
+            }
             if (a.Phase == Phase.Loading)
             {
                 // Cancel reservations that no longer fit before spawning a new patient.
@@ -363,7 +414,22 @@ namespace LumenSante.Runtime
                 a.Ped = World.CreatePed(a.Model,spawn + Vector3.WorldUp,p.Heading);
                 if (a.Ped == null || !a.Ped.Exists()) throw new InvalidOperationException("Spawn failed");
                 a.Ped.IsPersistent = true;
-                if (a.Uniform != null) NativeCharacterAppearance.Apply(a.Ped.Handle, a.Uniform);
+                if (a.Uniform != null)
+                {
+                    int handle = a.Ped.Handle;
+                    bool female = a.Employee.Female;
+                    if (!staffHair.TryGetValue(female, out var cuts))
+                    {
+                        cuts = NativeCharacterAppearance.GetValidHairDrawables(handle, female, log)
+                            .Where(cut => cut > 0 && Function.Call<bool>(Hash.IS_PED_COMPONENT_VARIATION_VALID, handle, 2, cut, 0))
+                            .ToArray();
+                        if (cuts.Length > 0) staffHair[female] = cuts;
+                        else log("Eclipse: sem corte disponível para " + a.Model.Hash);
+                    }
+                    a.Employee.Style(a.Uniform, cuts, Function.Call<int>(Hash.GET_NUM_PED_HAIR_TINTS),
+                        female ? 0 : Function.Call<int>(Hash.GET_PED_HEAD_OVERLAY_NUM, 1));
+                    NativeCharacterAppearance.Apply(handle, a.Uniform);
+                }
                 a.Ped.BlockPermanentEvents = true;
                 if (initial)
                 {
@@ -393,6 +459,7 @@ namespace LumenSante.Runtime
                 {
                     if (++a.WalkRetries > 2)
                     {
+                        if (leaving && a.Employee != null) return false;
                         if (leaving) a.WalkRetries = 0;
                         else
                         {
@@ -432,7 +499,7 @@ namespace LumenSante.Runtime
                 if (p.IsBed && InView(ped,p.Gate)) return true;
                 log("Eclipse interrupted " + p.Id);
             }
-            else if (age < a.Duration) return true;
+            else if (a.Employee != null || age < a.Duration) return true;
             if (p.IsBed)
             {
                 var gate = p.Gate + Vector3.WorldUp;
@@ -559,13 +626,14 @@ namespace LumenSante.Runtime
 
         private void Release(Actor actor, int now, int delay)
         {
-            if (actor.Phase == Phase.Leaving && actor.Ped != null && actor.Ped.Exists() &&
+            if (actor.Employee == null && actor.Phase == Phase.Leaving && actor.Ped != null && actor.Ped.Exists() &&
                 !actor.Ped.IsDead && actor.Ped.Position.DistanceTo2D(MainDoor) > 1.5f)
             {
                 Evacuate(actor,now);
                 return;
             }
             actors.Remove(actor);
+            posts.Release(actor.Place.Id);
             actor.Place.Retry = now + delay;
             try
             {
@@ -619,6 +687,7 @@ namespace LumenSante.Runtime
                 catch (Exception e) { log("Eclipse unload " + actor.Place.Id + " " + e.Message); }
             }
             actors.Clear();
+            posts.Clear();
             try { if (interior != 0) Function.Call(Hash.UNPIN_INTERIOR,interior); }
             catch (Exception e) { log("Eclipse interior cleanup " + e.Message); }
             interior=0;

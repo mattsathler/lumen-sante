@@ -173,6 +173,7 @@ namespace LumenSante.Apps
                 case AgendaTarget.Schedule: return ("ulsa", "schedule");
                 case AgendaTarget.Events: return ("ulsa", "events");
                 case AgendaTarget.History: return ("ulsa", "history");
+                case AgendaTarget.Hospital: return ("lshp", null);
                 case AgendaTarget.Workshop: return ("ride4u", "workshop");
                 default: return (null, null);
             }

@@ -5,7 +5,7 @@ namespace LumenSante.Apps
 {
     internal sealed class LshpView : IPhoneAppView
     {
-        internal const int LimitTop = 202, FrequencyTop = 316, UniformTop = 422, Pitch = 72;
+        internal const int LimitTop = 202, FrequencyTop = 316, UniformTop = 422, Pitch = 58;
         internal const int MaleLeft = 146, FemaleLeft = 244, ButtonWidth = 92;
         internal readonly int Limit;
         internal readonly CalloutFrequency Frequency;

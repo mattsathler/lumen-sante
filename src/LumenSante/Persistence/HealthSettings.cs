@@ -7,7 +7,7 @@ using LumenSante.Characters;
 
 namespace LumenSante.Persistence
 {
-    internal enum StaffRole { Nurse, Doctor, Surgeon }
+    internal enum StaffRole { Nurse, Doctor, Surgeon, Receptionist }
     internal readonly struct StaffUniform
     {
         internal StaffRole Role { get; }
@@ -31,6 +31,7 @@ namespace LumenSante.Persistence
         CalloutFrequency Frequency { get; }
         int? CalloutIntervalMinutes { get; }
         CharacterAppearance Uniform(StaffUniform uniform);
+        bool Available(StaffUniform uniform);
     }
 
     internal sealed class HealthSettings : IHealthSettings
@@ -43,6 +44,9 @@ namespace LumenSante.Persistence
         private string warningPath;
         private readonly Dictionary<StaffUniform, CharacterAppearance> presets = new Dictionary<StaffUniform, CharacterAppearance>();
         private readonly Dictionary<StaffUniform, CharacterAppearance> uniforms = new Dictionary<StaffUniform, CharacterAppearance>();
+        private readonly HashSet<StaffUniform> missing = new HashSet<StaffUniform>();
+        private readonly HashSet<StaffUniform> customized = new HashSet<StaffUniform>();
+        public bool Available(StaffUniform key) => presets.ContainsKey(key) && (!missing.Contains(key) || customized.Contains(key));
         private readonly HashSet<string> blocked = new HashSet<string>();
         private string directory;
         public string Owner { get; private set; }
@@ -74,7 +78,9 @@ namespace LumenSante.Persistence
                 {
                     var uniform = new StaffUniform(role, female);
                     string path = Path.Combine(defaults, uniform.FileKey + ".json");
-                    presets[uniform] = Read(path, data => DecodeUniform(data, female), CharacterAppearance.Create(female));
+                    var preset = Read(path, data => DecodeUniform(data, female), null);
+                    if (preset == null) missing.Add(uniform);
+                    presets[uniform] = preset ?? CharacterAppearance.Create(female);
                 }
             }
             presetWarning = Warning;
@@ -91,6 +97,7 @@ namespace LumenSante.Persistence
             Warning = presetWarning;
             blocked.Clear();
             uniforms.Clear();
+            customized.Clear();
             PatientLimit = 20;
             Frequency = CalloutFrequency.Medium;
             if (id == null) return;
@@ -107,7 +114,11 @@ namespace LumenSante.Persistence
                 return (CalloutFrequency)Enum.Parse(typeof(CalloutFrequency), name);
             }, CalloutFrequency.Medium);
             foreach (var pair in presets)
-                uniforms[pair.Key] = Read(FileFor(pair.Key.FileKey), data => DecodeUniform(data, pair.Key.Female), pair.Value);
+            {
+                var saved = Read(FileFor(pair.Key.FileKey), data => DecodeUniform(data, pair.Key.Female), null);
+                if (saved != null) customized.Add(pair.Key);
+                uniforms[pair.Key] = saved ?? pair.Value;
+            }
         }
 
         private string FileFor(string key) => Path.Combine(directory, key + ".json");
@@ -189,6 +200,7 @@ namespace LumenSante.Persistence
             var record = new { Version = 1, value.Female, value.Clothing, value.Textures, value.Palettes, value.Props, value.PropTextures };
             if (!Write(uniform.FileKey, record)) return false;
             uniforms[uniform] = Copy(value);
+            customized.Add(uniform);
             return true;
         }
 
