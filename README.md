@@ -49,7 +49,7 @@ tools/Eclipse/           Fonte e automação da navegação do hospital
 
 **Ctrl+Shift+F9** grava um relatório somente de leitura em `scripts/LumenSante/diagnostics/`, incluindo o estado do veículo próprio. Consulte o [estudo de viabilidade](Docs/arquitetura/character-selection-viabilidade.md) para os limites do diagnóstico de personagens e a [milestone player-vehicle](Docs/milestones/concluidas/player-vehicle.md) para os testes controlados do Blista (`Ctrl+Shift+F10` com UI fechada e médico ativo).
 
-Na segunda linha da Home, [**Agenda**](Docs/milestones/em-andamento/phone-agenda.md) reúne aulas, provas, eventos da ULSA e previsões da oficina Ride4U por médico. Use o menu para mudar a vista e a lupa para pesquisar. A ULSA salva o histórico de aulas, faltas, trancamentos e retomadas no arquivo acadêmico v5. A primeira gravação após a atualização conserva o arquivo anterior em `.bak`. Instale a DLL junto com a pasta de assets para incluir o ícone.
+Na segunda linha da Home, [**Agenda**](Docs/milestones/concluidas/phone-agenda.md) reúne aulas, provas, eventos da ULSA, previsões da oficina Ride4U e [plantões do Eclipse](Docs/milestones/concluidas/medical-duty.md) por médico. Use o menu para mudar a vista e a lupa para pesquisar. A ULSA salva o histórico de aulas, faltas, trancamentos e retomadas no arquivo acadêmico v5. A primeira gravação após a atualização conserva o arquivo anterior em `.bak`. Instale a DLL junto com a pasta de assets para incluir o ícone.
 
 Na Home do celular, **LSHP** permite ajustar o limite de pacientes do Eclipse, escolher a frequência de callouts e editar uniformes da equipe. As opções são salvas por médico. Consulte o [guia da LSHP](Docs/milestones/concluidas/lshp.md) para instalação, padrões e testes no jogo.
 

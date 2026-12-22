@@ -8,3 +8,4 @@
 - [Phone Notifications](phone-notifications.md) e [Time Adjustments](time-adjustments.md) foram encerradas por solicitação do usuário em 18/12/2026. Os respectivos checklists preservam os cenários ingame sem confirmação.
 - [Ride4U](ride4u.md): encerrada por solicitação do usuário em 19/12/2026; build e 466 verificações locais passaram. O checklist ingame preserva os cenários ainda sem confirmação.
 - [Hospital Anchors](hospital-anchors.md) foi encerrada por aceite do usuário em 20/12/2026, após a calibração das poses nos leitos do Eclipse.
+- [Medical Duty](medical-duty.md) e [Agenda](phone-agenda.md) foram concluídas em 21/12/2026. O usuário confirmou os 14 cenários de plantão, inclusive no Enhanced e com troca de médico na Agenda.

@@ -12,14 +12,14 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Legacy Version](concluidas/legacy-version.md): port com paridade funcional validada nas instalações locais; [estudo de viabilidade](../arquitetura/legacy-version-viabilidade.md).
 - [Milestone 4 — player-cellphone](concluidas/player-cellphone.md): concluída por aceite do usuário em 15/12/2026, com Maze Bank, substituição vanilla e validação ingame confirmada.
 - [Medical Specialization — ULSA](concluidas/medical-specialization.md): encerrada por solicitação do usuário em 16/12/2026; validações ingame seguem documentadas sem confirmação.
-- [ULSA Rating](em-andamento/ulsa-rating.md): rating, provas periódicas/final e recuperação nos cinco cursos.
-- [ULSA Events](em-andamento/ulsa-events.md): eventos acadêmicos opcionais distribuídos pelo mapa e integrados ao rating e Maze Bank.
+- [ULSA Rating](concluidas/ulsa-rating.md): rating, provas periódicas/final e recuperação nos cinco cursos.
+- [ULSA Events](concluidas/ulsa-events.md): eventos acadêmicos opcionais distribuídos pelo mapa e integrados ao rating e Maze Bank.
 - [Ride4U](concluidas/ride4u.md): app de compra/venda, gestão da frota e oficina; encerrada por solicitação do usuário em 19/12/2026, com cenários ingame mantidos sem confirmação.
 - [LS Real Estate](planejadas/ls-real-estate.md): app imobiliário, imóveis acessíveis no jogo e sono com horário escolhido.
 - [Time Adjustments](concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com o ajuste da duração dos dias e noites.
-- [phone-agenda](em-andamento/phone-agenda.md): agenda pessoal do médico com eventos oficiais e plantões futuros.
+- [phone-agenda](concluidas/phone-agenda.md): agenda pessoal do médico com eventos oficiais e plantões futuros.
 - [Phone Notifications](concluidas/phone-notifications.md) foi encerrada em 18/12/2026 com prévias, centro de notificações e integração ULSA.
 - [Eclipse Hospital Navigation](concluidas/eclipse-hospital-navigation.md) foi concluída em 20/12/2026. As 563 rotas tiveram chegada confirmada no Legacy.
 - [Los Santos Health Program (LSHP)](concluidas/lshp.md) foi concluída em 21/12/2026 com o app do telefone para configurar uniformes da equipe, limite de pacientes e frequência de callouts.
 - [Hospital Anchors](concluidas/hospital-anchors.md): catálogo e cenas de pacientes/acompanhantes, com cadeiras de consultório junto às mesas. Encerrada por aceite em 20/12/2026.
-- [medical-duty](planejadas/medical-duty.md): próxima milestone planejada para escala, uniforme e início de plantão do jogador.
+- [medical-duty](concluidas/medical-duty.md) — escala, entrada no armário, Hora Extra e saída manual.
