@@ -35,6 +35,7 @@ internal static partial class Program
             PhoneAppChecks();
             HealthChecks();
             DutyChecks();
+            ClinicalChecks();
             AgendaChecks();
             AcademicCalendarChecks();
             PhoneNotificationChecks();

@@ -54,6 +54,8 @@ namespace LumenSante.Runtime
             public int WalkRetries;
             public string Dictionary, Clip;
             public bool BedAligned;
+            public readonly string VisitId = Guid.NewGuid().ToString("N");
+            public bool Evaluated, TemperatureTaken, BloodTaken, FluidsTaken, Treated;
         }
 
         private readonly Action<string> log;
@@ -74,6 +76,71 @@ namespace LumenSante.Runtime
         private DateTime shift => posts.Start;
         private int Capacity => PatientLimit + VisitorLimit + team.Length;
         internal bool Available => initialized && interior != 0;
+        private Actor reserved;
+        internal void ReleasePatient() => reserved = null;
+        internal bool ReservePatient(string visit)
+        {
+            var actor=actors.FirstOrDefault(a=>a.VisitId==visit && a.Phase==Phase.Occupied &&
+                a.Ped.Exists() && !a.Ped.IsDead);
+            if(actor==null) return false;
+            reserved=actor;
+            return true;
+        }
+        internal bool Inside(Ped ped) => Available && InsideHospital(ped);
+        internal string NearbyPatient(Vector3 player, string sample, string requestedVisit, out Vector3 point, out string place,
+            out bool available, out bool alreadyDone, bool bedOnly = false)
+        {
+            reserved = null;
+            point = default;
+            place = null;
+            available = alreadyDone = false;
+            const float reach = 1.85f;
+            Actor nearestAvailable = null, nearestUsed = null;
+            float availableDistance = reach, usedDistance = reach;
+            foreach (var actor in actors)
+            {
+                var p = actor.Place;
+                if (actor.Phase != Phase.Occupied || p.Role != "Patient" || (p.IsBed && !actor.BedAligned) ||
+                    !actor.Ped.Exists() || actor.Ped.IsDead || (bedOnly && !p.IsBed)) continue;
+                bool used = sample == null ? actor.Evaluated : sample == "Temperatura" ? actor.TemperatureTaken :
+                    sample == "Tratar" ? actor.Treated : sample == "Sangue" ? actor.BloodTaken : actor.FluidsTaken;
+                if (requestedVisit != null && requestedVisit != actor.VisitId) continue;
+                var access = p.IsBed ? p.Gate : new Vector3(p.Pose.X,p.Pose.Y,p.Gate.Z);
+                float distance = player.DistanceTo(access);
+                if (distance > reach) continue;
+                if (used)
+                {
+                    if (distance < usedDistance) { usedDistance = distance; nearestUsed = actor; }
+                }
+                else if (distance < availableDistance)
+                {
+                    availableDistance = distance;
+                    nearestAvailable = actor;
+                }
+            }
+            var chosen = nearestAvailable ?? nearestUsed;
+            if (chosen == null) return null;
+            var chosenPlace = chosen.Place;
+            point = chosenPlace.IsBed ? chosenPlace.Gate : new Vector3(chosenPlace.Pose.X,chosenPlace.Pose.Y,chosenPlace.Gate.Z);
+            place = chosenPlace.Id;
+            available = nearestAvailable != null;
+            alreadyDone = nearestAvailable == null;
+            reserved = nearestAvailable;
+            return reserved?.VisitId;
+        }
+
+        internal bool CompletePatientAction(string visit, string sample)
+        {
+            var actor=actors.FirstOrDefault(a=>a.VisitId==visit && a.Phase==Phase.Occupied &&
+                a.Ped.Exists() && !a.Ped.IsDead);
+            if(actor==null) return false;
+            if (sample == null) actor.Evaluated = true;
+            else if (sample == "Temperatura") actor.TemperatureTaken = true;
+            else if (sample == "Tratar") actor.Treated = true;
+            else if (sample == "Sangue") actor.BloodTaken = true;
+            else actor.FluidsTaken = true;
+            return true;
+        }
 
         internal void SetShift(Staff staff, DateTime time)
         {
@@ -499,7 +566,7 @@ namespace LumenSante.Runtime
                 if (p.IsBed && InView(ped,p.Gate)) return true;
                 log("Eclipse interrupted " + p.Id);
             }
-            else if (a.Employee != null || age < a.Duration) return true;
+            else if (a == reserved || a.Employee != null || age < a.Duration) return true;
             if (p.IsBed)
             {
                 var gate = p.Gate + Vector3.WorldUp;
@@ -633,6 +700,7 @@ namespace LumenSante.Runtime
                 return;
             }
             actors.Remove(actor);
+            if (actor == reserved) ReleasePatient();
             posts.Release(actor.Place.Id);
             actor.Place.Retry = now + delay;
             try

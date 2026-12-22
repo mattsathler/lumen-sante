@@ -103,7 +103,7 @@ for i,z in enumerate(levels):
                     if row[4]==name)
             assert region.contains(S.Point(pt)), name
         elif name == "pharma":
-            pt=(-662.477,317.613)
+            pt=(-667.928,333.737)
             assert region.contains(S.Point(pt)), "Pharmacy probe target outside the aisle"
         else:
             pt=S.maximum_inscribed_circle(region,tolerance=.04).coords[0]

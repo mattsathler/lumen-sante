@@ -16,6 +16,14 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 10. [Hospital Anchors](../milestones/concluidas/hospital-anchors.md): anchors e cenas para povoar o hospital, reposicionar cadeiras de consultório e validar acesso pela navmesh.
 11. [phone-agenda](../milestones/concluidas/phone-agenda.md) reúne ULSA, oficina Ride4U e a escala oficial de plantões por médico. LS Real Estate depende de um horário de despertar publicado pelo produtor.
 12. [medical-duty](../milestones/concluidas/medical-duty.md) — escala da equipe e do jogador, entrada no vestiário, Hora Extra, saída manual, avisos e agenda.
+13. [clinical-working](../milestones/concluidas/clinical-working.md) — carreira médica de oito níveis, HUD e ordem geral “Colher Sangue”; encerrada por solicitação em 22/12/2026.
+14. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
+15. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
+16. [blood-driver](../milestones/planejadas/blood-driver.md) — coleta manual em primeira pessoa com câmera fixa, IK e seringa controlada pelo mouse.
+17. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.
+18. [clinical-records](../milestones/planejadas/clinical-records.md) — atualizar prontuário na recepção.
+19. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.
+20. [clinical-treatment](../milestones/planejadas/clinical-treatment.md) — tratar paciente.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).
 

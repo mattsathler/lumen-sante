@@ -77,6 +77,9 @@ namespace LumenSante.Characters
             if (!ContainsProfile(doctorId) || amount <= 0 || string.IsNullOrWhiteSpace(commandId)) return false;
             return wallets.TryDebit(doctorId, amount, description, "ride4u", commandId);
         }
+        internal bool PayDuty(string id, int amount, string command) =>
+            id == activeId && wallets.TryCredit(id, amount, "Plantão Eclipse", "clinical", command);
+
         internal bool TryCreditRide4u(string doctorId, int amount, string description, string commandId)
         {
             if (!ContainsProfile(doctorId) || amount <= 0 || string.IsNullOrWhiteSpace(commandId)) return false;

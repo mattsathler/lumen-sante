@@ -19,6 +19,8 @@ namespace LumenSante.Runtime
         readonly HospitalPopulation hospital;
         readonly Staff staff;
         readonly DutySchedule schedule;
+        readonly ClinicalRuntime clinic;
+        internal Func<string,int,string,bool> Pay;
         readonly PhoneNotificationService phone;
         readonly DutyClothes clothes = new DutyClothes();
         readonly StoryBlipVisibility visibility;
@@ -39,6 +41,7 @@ namespace LumenSante.Runtime
             this.hospital = hospital;
             this.phone = phone;
             schedule = new DutySchedule(directory);
+            clinic = new ClinicalRuntime(directory,hospital,log);
             screen.Duty = schedule;
             try { staff = new DutyStore<Staff>(Path.Combine(directory,"duty","staff.json"),Staff.Create,Staff.Valid).Data; }
             catch (Exception ex) { log("Eclipse staff: " + ex.Message); }
@@ -46,6 +49,7 @@ namespace LumenSante.Runtime
 
         internal void Stop()
         {
+            clinic.Clear();
             try { clothes.Restore(); }
             catch (Exception e) { log("Duty restore: " + e.Message); }
             working = false;
@@ -86,12 +90,15 @@ namespace LumenSante.Runtime
                 var message = schedule.Leave(UniversityRuntime.Now());
                 working = false;
                 clothes.Restore();
+                minute = -1;
+                clinic.Sync(schedule,Pay);
                 Notification.PostTicker("Eclipse: " + message,false,false);
             }
             catch (Exception ex)
             {
                 log("Duty exit: " + ex);
-                Notification.PostTicker("Eclipse: falha ao encerrar o plantão.",false,false);
+                Notification.PostTicker(working ? "Eclipse: falha ao encerrar o plantão." :
+                    "Saída registrada. Fechamento pendente.",false,false);
             }
         }
 
@@ -118,9 +125,11 @@ namespace LumenSante.Runtime
                     try { ShowLocker(); }
                     catch (Exception error) { log("Eclipse blip: " + error.Message); }
                     schedule.Select(doctor);
+                    clinic.Sync(schedule,Pay);
                     var events = student == null ? Enumerable.Empty<AgendaEvent>() :
                         student.Schedule(doctor,now).Concat(student.OfficialEvents(doctor,now));
                     schedule.Update(now,events,phone);
+                    clinic.Sync(schedule,Pay);
                     minute = key;
                 }
                 bool started = schedule.Working;
@@ -132,6 +141,7 @@ namespace LumenSante.Runtime
                 working = started;
                 var ped = Game.Player.Character;
                 if (working && !clothes.WornBy(ped)) clothes.Wear(ped,health);
+                if (working && interact) clinic.Draw(ped,now,schedule);
                 if (!interact || !ped.IsOnFoot || !hospital.Available) return;
                 Marker(Locker,ped.Position);
                 if (ped.Position.DistanceTo(Locker) >= 2.5f) return;
@@ -142,12 +152,14 @@ namespace LumenSante.Runtime
                 if (working) { Leave(); return; }
                 clothes.Wear(ped,health);
                 var message = schedule.Enter(now,true);
+                clinic.Sync(schedule,Pay);
                 working = schedule.Working;
                 Notification.PostTicker("Eclipse: " + message,false,false);
             }
             catch (Exception ex)
             {
                 log("Duty: " + ex);
+                clinic.Clear();
                 try { clothes.Restore(); } catch (Exception error) { log("Duty restore: " + error.Message); }
                 working = false;
                 minute = -1;

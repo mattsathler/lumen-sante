@@ -11,11 +11,11 @@ namespace LumenSante
     {
         public long Day, In, Out;
         public bool BeforeEnrollment;
-        public int Hour, Notices;
+        public int Hour, Notices, Rank;
         internal DateTime Start => new DateTime(Day).AddHours(Hour);
-        internal DateTime End => Start.AddHours(8);
+        internal DateTime End => Start.AddHours(Rank >= 6 ? 6 : 8);
         internal DutyDay Copy() => (DutyDay)MemberwiseClone();
-        internal bool Valid() => Day > 0 && Day < DateTime.MaxValue.Ticks - 2*TimeSpan.TicksPerDay &&
+        internal bool Valid() => Rank >= 0 && Rank < 8 && Day > 0 && Day < DateTime.MaxValue.Ticks - 2*TimeSpan.TicksPerDay &&
             Day % TimeSpan.TicksPerDay == 0 && (Hour == 0 || Hour == 6 || Hour == 14 || Hour == 22) &&
             Notices >= 0 && Notices <= 3 && (!BeforeEnrollment || (In == 0 && Notices == 0)) &&
             (Hour != 0 || (In == 0 && Out == 0 && Notices == 0)) &&
@@ -46,6 +46,8 @@ namespace LumenSante
     {
         readonly string root;
         DutyStore<DutyBook> store;
+        internal DutyBook Book => store.Data;
+        internal int Rank;
         internal string Owner => store?.Data.Owner;
         internal DutySchedule(string directory) => root = Path.Combine(directory, "duty");
         internal void Select(string id)
@@ -59,9 +61,9 @@ namespace LumenSante
                 b => b != null && b.Valid(id), maxVersion: 2);
         }
 
-        internal static bool Compatible(DateTime start, AgendaEvent[] events)
+        internal static bool Compatible(DateTime start, AgendaEvent[] events, int hours = 8)
         {
-            bool Overlap(AgendaEvent e) => e.Start < start.AddHours(8) && e.End > start;
+            bool Overlap(AgendaEvent e) => e.Start < start.AddHours(hours) && e.End > start;
             return !events.Any(e => e.Category != "Aulas" && Overlap(e)) &&
                 !events.Where(e => e.Category == "Aulas").GroupBy(e => e.Start.Date).Any(g => g.All(Overlap));
         }
@@ -74,15 +76,24 @@ namespace LumenSante
             var monday = now.Date.AddDays(-(((int)now.DayOfWeek + 6)%7));
             for (var week = monday; week < now.Date.AddDays(28); week = week.AddDays(7))
             {
+                int rank = week > monday || !days.ContainsKey(week.Ticks) ? Rank : days[week.Ticks].Rank;
+                int duration = rank >= 6 ? 6 : 8;
+                int count = rank == 6 || rank < 3 ? 5 : 4;
+                int[] hours = rank < 3 ? new[] {14,22,6} : rank < 5 ? new[] {14,6} : new[] {6,14};
+                if (rank < 3 && week > monday)
+                {
+                    int rotation = (week-monday).Days / 7 % 3;
+                    hours = hours.Skip(rotation).Concat(hours.Take(rotation)).ToArray();
+                }
                 var dates = Enumerable.Range(0,7).Select(i => week.AddDays(i)).ToArray();
                 var old = dates.Select(d => days.TryGetValue(d.Ticks, out var row) ? row : null).ToArray();
-                if (old.All(d => d != null && (d.BeforeEnrollment || d.Hour == 0 || d.Start <= now || Compatible(d.Start, events)))) continue;
+                if (old.All(d => d != null && d.Rank == rank && (d.BeforeEnrollment || d.Hour == 0 || d.Start <= now || Compatible(d.Start, events, duration)))) continue;
                 // Prefer preserving published days, then afternoon shifts and weekends off.
-                var options = from hour in new[] { 14,22,6 }
-                              from off in new[] { 5,4,3,2,1,0 }
+                var options = from hour in hours
+                              from off in Enumerable.Range(0,count+1).Reverse()
                               let plan = dates.Select((date,i) => new DutyDay { Day = date.Ticks,
-                                  Hour = i == off || i == off+1 ? 0 : hour }).ToArray()
-                              where plan.All(d => d.Hour == 0 || Compatible(d.Start, events))
+                                  Rank = rank, Hour = i >= off && i < off+7-count ? 0 : hour }).ToArray()
+                              where plan.All(d => d.Hour == 0 || Compatible(d.Start, events, duration))
                               where plan[0].Hour == 0 || !days.ContainsKey(week.AddDays(-1).Ticks) ||
                                   days[week.AddDays(-1).Ticks].Hour != 22 || hour != 6
                               where plan[6].Hour == 0 || !days.ContainsKey(week.AddDays(7).Ticks) ||
@@ -90,28 +101,28 @@ namespace LumenSante
                               where Enumerable.Range(0,7).All(i => old[i] == null || old[i].Hour == plan[i].Hour ||
                                   (old[i].Start > now && old[i].In == 0 && plan[i].Start >= now.Date &&
                                    (plan[i].Hour == 0 || plan[i].Start > now)))
-                              orderby Enumerable.Range(0,7).Count(i => old[i] != null && old[i].Hour != plan[i].Hour)
+                              orderby Enumerable.Range(0,7).Count(i => old[i] != null && old[i].Rank == rank && old[i].Hour != plan[i].Hour)
                               select plan;
                 var chosen = options.FirstOrDefault();
                 for (int i = 0; i < 7; i++)
                 {
                     var row = old[i];
-                    if (chosen != null && (row == null || row.Hour != chosen[i].Hour))
+                    if (chosen != null && (row == null || row.Rank != rank || row.Hour != chosen[i].Hour))
                     {
                         chosen[i].BeforeEnrollment = row == null && chosen[i].End <= now;
                         days[dates[i].Ticks] = chosen[i];
                         changed = true;
                     }
-                    else if (chosen == null && (row == null || (row.Hour != 0 && row.Start > now && !Compatible(row.Start, events))))
+                    else if (chosen == null && (row == null || (row.Hour != 0 && row.Start > now && !Compatible(row.Start, events,duration))))
                     {
                         // A late academic change cannot rewrite attendance or past days off.
-                        var slot = new DutyDay { Day = dates[i].Ticks };
-                        slot.Hour = new[] { 14,22,6 }.FirstOrDefault(h => dates[i].AddHours(h) > now &&
-                            Compatible(dates[i].AddHours(h), events) &&
+                        var slot = new DutyDay { Rank = rank, Day = dates[i].Ticks };
+                        slot.Hour = hours.FirstOrDefault(h => dates[i].AddHours(h) > now &&
+                            Compatible(dates[i].AddHours(h), events, duration) &&
                             (!days.TryGetValue(dates[i].AddDays(-1).Ticks, out var prev) || prev.Hour == 0 ||
                              prev.End.AddHours(8) <= dates[i].AddHours(h)) &&
                             (!days.TryGetValue(dates[i].AddDays(1).Ticks, out var next) || next.Hour == 0 ||
-                             dates[i].AddHours(h+16) <= next.Start));
+                             dates[i].AddHours(h+duration+8) <= next.Start));
                         days[slot.Day] = slot;
                         changed = true;
                     }

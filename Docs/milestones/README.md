@@ -23,3 +23,5 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [Los Santos Health Program (LSHP)](concluidas/lshp.md) foi concluída em 21/12/2026 com o app do telefone para configurar uniformes da equipe, limite de pacientes e frequência de callouts.
 - [Hospital Anchors](concluidas/hospital-anchors.md): catálogo e cenas de pacientes/acompanhantes, com cadeiras de consultório junto às mesas. Encerrada por aceite em 20/12/2026.
 - [medical-duty](concluidas/medical-duty.md) — escala, entrada no armário, Hora Extra e saída manual.
+- [clinical-working](concluidas/clinical-working.md): carreira de oito níveis, HUD de plantão e a tarefa geral “Colher Sangue”; encerrada por solicitação em 22/12/2026, com checklist ingame preservado sem confirmação.
+- A coleta manual em primeira pessoa está especificada em [blood-driver](planejadas/blood-driver.md); avaliação, temperatura, entrega à pharmacy, prontuários, documentação e tratamento continuam planejados separadamente.

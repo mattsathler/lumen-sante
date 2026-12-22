@@ -75,6 +75,7 @@ namespace LumenSante
             hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health);
             duty = new DutyRuntime(dataDirectory, health, hospital, phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
             devSettings.OnDuty = () => duty.Working;
+            duty.Pay = characters.PayDuty;
             devSettings.EndDuty = duty.Leave;
             characters.DoctorChanged = id =>
             {

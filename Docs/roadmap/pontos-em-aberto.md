@@ -9,7 +9,7 @@
 - Definir seleção e troca entre médicos, limites de perfis, persistência por personagem e comportamento de plantões ou missões ativos durante a troca.
 - Definir atributos editáveis e regras de exclusão de médicos com carreira, agenda ou histórico existentes.
 - Definir estado inicial e aquisição/progressão das especializações de carreira, independente da matrícula acadêmica na ULSA.
-- Definir promoções, XP e recompensas de carreira e se XP geral para passivas difere do XP de cada especialização. A ULSA não concede XP nem altera a carreira; consulte [decisão ULSA](../decisoes/universidade-ulsa.md).
+- A carreira de oito níveis, XP, salários e jornadas está registrada em [clinical-working](../milestones/concluidas/clinical-working.md), encerrada por solicitação do usuário em 22/12/2026. Os cenários ingame ainda aguardam validação. A ULSA não concede XP nem altera a carreira; consulte [decisão ULSA](../decisoes/universidade-ulsa.md).
 - Decidir se callouts de níveis anteriores continuam disponíveis e se o jogador pode ocupar várias chefias.
 - Definir seleção, concorrência, aceitação e recusa de callouts. A milestone [LSHP](../milestones/concluidas/lshp.md) oferece Nenhuma, Baixa, Média e Alta com intervalos de 60, 30 e 15 minutos de jogo para os três níveis ativos.
 - Decidir escopo de perfil persistente, residência, veículo e histórico de carreira.
@@ -21,7 +21,7 @@
 - Definir catálogo de doenças e exames por especialização, tratamentos e conclusão do atendimento.
 - Definir destaque, descarte, falha, repetição e consequência de diagnóstico incorreto.
 - Avaliar garantias de que a doença verdadeira não seja descartada e de que o diagnóstico seja possível sem passivas.
-- Decidir quando repetir exames é justificável e se o laboratório processa automaticamente uma coleta feita pelo jogador.
+- O fluxo manual de coleta está especificado em [blood-driver](../milestones/planejadas/blood-driver.md); processamento e entrega laboratorial continuam em milestone futura. Avaliação, temperatura, prontuários, documentação e tratamento também têm milestones próprias no planejamento.
 - Definir estrutura do grafo, custos, conexões, fórmulas, passivas gerais, nós notáveis e passivas futuras por especialização.
 
 ## Experiência e técnica
