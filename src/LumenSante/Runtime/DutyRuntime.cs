@@ -87,6 +87,7 @@ namespace LumenSante.Runtime
             if (!working) return;
             try
             {
+                clinic.CancelDraw();
                 var message = schedule.Leave(UniversityRuntime.Now());
                 working = false;
                 clothes.Restore();
@@ -141,7 +142,9 @@ namespace LumenSante.Runtime
                 working = started;
                 var ped = Game.Player.Character;
                 if (working && !clothes.WornBy(ped)) clothes.Wear(ped,health);
-                if (working && interact) clinic.Draw(ped,now,schedule);
+                clinic.UpdateDrops(ped);
+                if (interact) clinic.Draw(ped,now,schedule);
+                else clinic.CancelDraw();
                 if (!interact || !ped.IsOnFoot || !hospital.Available) return;
                 Marker(Locker,ped.Position);
                 if (ped.Position.DistanceTo(Locker) >= 2.5f) return;

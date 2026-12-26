@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SSetupData>
+  <deviceName>dlc_ls_sante</deviceName>
+  <datFile>content.xml</datFile>
+  <timeStamp>23/12/2026 12:00:00</timeStamp>
+  <nameHash>ls_sante</nameHash>
+  <contentChangeSets/>
+  <contentChangeSetGroups>
+    <Item><NameHash>GROUP_MAP</NameHash><ContentChangeSets>
+      <Item>LS_SANTE_STREAM</Item>
+    </ContentChangeSets></Item>
+    <Item><NameHash>GROUP_MAP_SP</NameHash><ContentChangeSets>
+      <Item>LS_SANTE_STREAM</Item>
+    </ContentChangeSets></Item>
+  </contentChangeSetGroups>
+  <startupScript/><scriptCallstackSize value="0"/>
+  <type>EXTRACONTENT_COMPAT_PACK</type>
+  <order value="72"/><minorOrder value="0"/><isLevelPack value="false"/>
+  <dependencyPackHash/><requiredVersion/><subPackCount value="0"/>
+</SSetupData>

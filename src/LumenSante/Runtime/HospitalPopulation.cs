@@ -54,6 +54,7 @@ namespace LumenSante.Runtime
             public int WalkRetries;
             public string Dictionary, Clip;
             public bool BedAligned;
+            public Func<int,bool> Returning;
             public readonly string VisitId = Guid.NewGuid().ToString("N");
             public bool Evaluated, TemperatureTaken, BloodTaken, FluidsTaken, Treated;
         }
@@ -62,7 +63,11 @@ namespace LumenSante.Runtime
         private readonly Random random = new Random();
         private readonly List<Actor> actors = new List<Actor>();
         private readonly List<Place> places = new List<Place>();
-        private readonly string[] models = {
+        private static readonly string[] patientModels = {
+            "a_m_m_eastsa_01", "a_m_y_beach_02", "a_m_m_hillbilly_02",
+            "a_f_y_runner_01", "a_f_y_fitness_01", "a_f_y_yoga_01"
+        };
+        private static readonly string[] visitorModels = {
             "a_m_y_business_01", "a_f_y_business_02", "a_m_m_bevhills_01", "a_f_m_bevhills_01",
             "a_m_y_hipster_01", "a_f_y_hipster_02", "a_m_m_genfat_01", "a_m_y_stbla_01",
             "a_m_m_eastsa_01", "a_f_y_eastsa_01", "a_m_y_latino_01", "a_m_o_genstreet_01"
@@ -77,6 +82,31 @@ namespace LumenSante.Runtime
         private int Capacity => PatientLimit + VisitorLimit + team.Length;
         internal bool Available => initialized && interior != 0;
         private Actor reserved;
+        internal Ped BloodPatient(string visit, out string scene)
+        {
+            scene = reserved?.Place.Scene;
+            return reserved != null && reserved.Place.IsBed && reserved.Place.Role=="Patient" &&
+                reserved.VisitId == visit && !reserved.BloodTaken &&
+                reserved.Phase == Phase.Occupied && actors.Contains(reserved) &&
+                reserved.Ped.Exists() && !reserved.Ped.IsDead ? reserved.Ped : null;
+        }
+        internal Vector3 BedSide(Vector3 doctor,out Vector3 seat)
+        {
+            var p=reserved.Place;
+            double angle=p.Heading*System.Math.PI/180;
+            var side=new Vector3((float)System.Math.Cos(angle),(float)System.Math.Sin(angle),0);
+            float lateral=Vector3.Dot(side,p.Gate-p.Pose);
+            bool foot=System.Math.Abs(lateral)<.25f;
+            if(foot) lateral=Vector3.Dot(side,doctor-p.Pose);
+            var forward=Vector3.Cross(Vector3.WorldUp,side);
+            if(lateral<0) side=-side;
+            seat=p.Pose+side*.36f+forward*(foot?.48f:0f);
+            return side;
+        }
+        internal void ReturnToBed(Ped patient,Func<int,bool> restore)
+        {
+            if(reserved?.Ped==patient) reserved.Returning=restore;
+        }
         internal void ReleasePatient() => reserved = null;
         internal bool ReservePatient(string visit)
         {
@@ -100,7 +130,7 @@ namespace LumenSante.Runtime
             foreach (var actor in actors)
             {
                 var p = actor.Place;
-                if (actor.Phase != Phase.Occupied || p.Role != "Patient" || (p.IsBed && !actor.BedAligned) ||
+                if (actor.Returning!=null || actor.Phase != Phase.Occupied || p.Role != "Patient" || (p.IsBed && !actor.BedAligned) ||
                     !actor.Ped.Exists() || actor.Ped.IsDead || (bedOnly && !p.IsBed)) continue;
                 bool used = sample == null ? actor.Evaluated : sample == "Temperatura" ? actor.TemperatureTaken :
                     sample == "Tratar" ? actor.Treated : sample == "Sangue" ? actor.BloodTaken : actor.FluidsTaken;
@@ -291,6 +321,8 @@ namespace LumenSante.Runtime
             try
             {
                 int now = Game.GameTime;
+                foreach(var actor in actors)
+                    if(actor.Returning!=null && actor.Returning(now)) actor.Returning=null;
                 if (now - last < 250) return;
                 last = now;
                 var character = Game.Player.Character;
@@ -370,6 +402,7 @@ namespace LumenSante.Runtime
             if (employee == null && candidate.Role != "Patient" && candidate.Role != "Visitor") return;
             var uniform = employee == null ? null : health.Uniform(employee.Uniform);
             if (employee != null && (uniform == null || uniform.Female != employee.Female)) return;
+            var models = candidate.Role == "Patient" ? patientModels : visitorModels;
             var modelName = uniform != null ? (uniform.Female ? "mp_f_freemode_01" : "mp_m_freemode_01") :
                 models[random.Next(models.Length)];
             var actor = new Actor { Place = candidate, Since = now, Duration = random.Next(65000,155000),
@@ -481,6 +514,9 @@ namespace LumenSante.Runtime
                 a.Ped = World.CreatePed(a.Model,spawn + Vector3.WorldUp,p.Heading);
                 if (a.Ped == null || !a.Ped.Exists()) throw new InvalidOperationException("Spawn failed");
                 a.Ped.IsPersistent = true;
+                // Use the catalogued sleeveless outfit, not a randomized torso variant.
+                if (p.Role == "Patient")
+                    Function.Call(Hash.SET_PED_DEFAULT_COMPONENT_VARIATION,a.Ped.Handle);
                 if (a.Uniform != null)
                 {
                     int handle = a.Ped.Handle;
@@ -552,6 +588,7 @@ namespace LumenSante.Runtime
                 Occupy(a,now,false);
                 return true;
             }
+            if (a == reserved || a.Returning!=null) return true;
             AlignBed(a,now);
             if (p.IsBed && !a.BedAligned && age > 6000)
             {
@@ -754,6 +791,7 @@ namespace LumenSante.Runtime
                 }
                 catch (Exception e) { log("Eclipse unload " + actor.Place.Id + " " + e.Message); }
             }
+            ReleasePatient();
             actors.Clear();
             posts.Clear();
             try { if (interior != 0) Function.Call(Hash.UNPIN_INTERIOR,interior); }

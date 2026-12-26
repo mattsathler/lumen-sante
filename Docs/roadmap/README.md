@@ -19,7 +19,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 13. [clinical-working](../milestones/concluidas/clinical-working.md) — carreira médica de oito níveis, HUD e ordem geral “Colher Sangue”; encerrada por solicitação em 22/12/2026.
 14. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
 15. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
-16. [blood-driver](../milestones/planejadas/blood-driver.md) — coleta manual em primeira pessoa com câmera fixa, IK e seringa controlada pelo mouse.
+16. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
 17. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.
 18. [clinical-records](../milestones/planejadas/clinical-records.md) — atualizar prontuário na recepção.
 19. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.

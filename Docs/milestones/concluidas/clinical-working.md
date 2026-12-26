@@ -1,4 +1,4 @@
-﻿# clinical-working
+# clinical-working
 
 **Encerrada por solicitação do usuário em 22/12/2026.** O escopo entregue inclui a carreira de oito níveis, a HUD e uma única ordem geral, “Colher Sangue”, com a interação temporizada existente. As próximas tarefas clínicas foram separadas em milestones próprias; o fluxo especial da coleta também será especificado à parte. Os itens de validação ingame abaixo permanecem sem confirmação.
 
@@ -11,7 +11,7 @@ Transformar o plantão em um ciclo jogável com carreira de oito níveis e uma �
 - Definir uma carreira de oito níveis, de Interno a Gestor Clínico, persistida separadamente por médico jogável.
 - Associar a cada nível atribuições, remuneração e carga/horário de plantão próprios, respeitando a escala e o estado de serviço publicados pelo sistema de plantões.
 - Exibir uma única tarefa geral no quadro: “Colher Sangue [0/1]”. Uma coleta válida conclui a tarefa e mostra “[1/1]” pelo restante do plantão.
-- Manter a interação temporizada simples de coleta neste escopo. Um fluxo especial futuro pertence à milestone planejada clinical-blood-collection.
+- Manter a interação temporizada simples de coleta neste escopo. O fluxo manual posterior foi entregue em [blood-driver](blood-driver.md).
 - Apresentar no canto superior direito uma HUD contextual com atribuições atuais, progresso das ordens, pontos do plantão e dados úteis do turno.
 - Conceder pontos uma única vez ao concluir cada ordem. Consolidar pontos em XP de carreira no encerramento do plantão e aplicar a bonificação acordada para trabalho em Hora Extra.
 - Não criar tarefas de análise, temperatura, transporte, entrega, prontuário, documentação ou tratamento nesta versão do quadro.
@@ -134,7 +134,7 @@ A milestone foi encerrada por solicitação expressa do usuário após a impleme
 
 ### Fluxo do quadro
 
-- [ ] Conferir os cantos arredondados no painel, no relógio e na única linha de tarefa.
+- [ ] Conferir os cantos retos e os ícones do plantão conforme a revisão de [blood-driver](blood-driver.md).
 - [ ] Iniciar o plantão e conferir apenas “Colher Sangue [0/1]”, centralizado e sem texto de paciente ou distância.
 - [ ] Concluir uma coleta elegível e conferir a animação, “[1/1]” persistente e nenhuma tarefa nova.
 - [ ] Tentar repetir a coleta no mesmo paciente durante a visita e conferir que não recebe pontos outra vez.

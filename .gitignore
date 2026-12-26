@@ -2,5 +2,6 @@
 **/obj/
 Dependencies/*.dll
 .dotnet-cli/
+.nuget/
 artifacts/
 tools/Eclipse/__pycache__/

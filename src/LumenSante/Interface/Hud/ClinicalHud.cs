@@ -43,23 +43,6 @@ namespace LumenSante.Interface
                 (color>>16)&255,(color>>8)&255,color&255,color>>24,false);
         }
 
-        void Box(float x,float y,float w,float h,float radius,uint color)
-        {
-            float r = Math.Min(radius,Math.Min(w,h)/2);
-            int steps = Math.Min(18,(int)Math.Ceiling(r*.84f));
-            if (h > 2*r) Rect(x,y+r,w,h-2*r,color);
-            float edge = 0;
-            for (int i=1;i<=steps;i++)
-            {
-                float next = i == steps ? r : r*(1-(float)Math.Cos(i*Math.PI/(2*steps)));
-                float offset = r-(edge+next)/2;
-                float inset = r-(float)Math.Sqrt(Math.Max(0,r*r-offset*offset));
-                Rect(x+inset,y+edge,w-2*inset,next-edge,color);
-                Rect(x+inset,y+h-next,w-2*inset,next-edge,color);
-                edge = next;
-            }
-        }
-
         static uint Alpha(uint color,float opacity)
         {
             uint alpha=(uint)Math.Max(0,Math.Min(255,((color>>24)&255)*opacity));
@@ -96,7 +79,7 @@ namespace LumenSante.Interface
             Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT,left+centerX*dx-measured/2,top+y*Dy,0);
         }
 
-        void Icon(string name,float x,float y,float size)
+        void Icon(string name,float x,float y,float size,float opacity=1f)
         {
             if(unavailable.Contains(name)) return;
             if(!icons.TryGetValue(name,out var sprite))
@@ -123,21 +106,22 @@ namespace LumenSante.Interface
                     return;
                 }
             }
-            var resolution=Screen.Resolution;
-            sprite.Position=new PointF((left+x*dx)*resolution.Width,(top+y*Dy)*resolution.Height);
-            sprite.Size=new SizeF(size*dx*resolution.Width,size*Dy*resolution.Height);
+            // CustomSprite.Draw uses a virtual 1280 x 720 surface at every resolution.
+            sprite.Position=new PointF((left+x*dx)*1280f,(top+y*Dy)*720f);
+            sprite.Size=new SizeF(size*dx*1280f,size);
+            sprite.Color=Color.FromArgb((int)(255*opacity),Color.White);
             sprite.Draw();
         }
 
         void Header(ClinicalCareer c,TimeSpan remaining)
         {
-            Box(12,0,296,42,21,0xfaf0f4ff);
-            Box(24,10,21,21,11,0xff6943e8);
-            Icon("work",27,13,15);
-            Text(c.Extra ? "Hora Extra" : "Fim do plantão em",54,3,.35f,Muted,true);
+            Rect(0,0,320,42,0xfaf0f4ff);
+            Rect(14,9,24,24,Purple);
+            Icon("watch_later",17,12,18);
+            Text(c.Extra ? "Hora Extra" : "Fim do plantão em",48,3,.35f,Muted,true);
             if (!c.Extra) Text(remaining.ToString(@"hh\:mm\:ss"),165,3,.35f,Ink,true);
             Text(c.Points+" pts",244,3,.35f,Purple,true);
-            Box(54,27,237,5,2.5f,0xffc6cfe6);
+            Rect(48,27,256,5,0xffc6cfe6);
             float goal=Math.Max(c.PeakPoints,ClinicalCareer.ScoreGoal);
             float target=Math.Max(0,Math.Min(1,c.Points/(float)goal));
             int tick=Game.GameTime;
@@ -145,13 +129,8 @@ namespace LumenSante.Interface
             lastFrame=tick;
             if(!scoreInitialized) { displayedScore=target; scoreInitialized=true; }
             else displayedScore+=(target-displayedScore)*(1-(float)Math.Exp(-frameElapsed*7.5f));
-            float width=237f*displayedScore;
-            if(width>0.35f) Box(54,27,width,5,2.5f,Purple);
-        }
-
-        static string IconName(ClinicalBoardTask task,bool completed)
-        {
-            return completed || (task!=null && task.Done>=task.Total) ? "check_circle" : "grain";
+            float width=256f*displayedScore;
+            if(width>0.35f) Rect(48,27,width,5,Purple);
         }
 
         void Row(int index,ClinicalBoardTask task,bool current,float interactionProgress,float completionFill=0f,float opacity=1f)
@@ -160,18 +139,18 @@ namespace LumenSante.Interface
             bool done=task.Done>=task.Total;
             uint background=current ? 0xffc4e2f9 : 0xd7ffffff;
             if(completionFill>0 || done) background=0xffd8f5e9;
-            Box(9,y,302,39,8,Alpha(background,opacity));
-            if(current && completionFill<=0) Box(9,y+3,3,32,1.5f,Alpha(Purple,opacity));
+            Rect(9,y,302,39,Alpha(background,opacity));
+            if(current && completionFill<=0) Rect(9,y+3,3,32,Alpha(Purple,opacity));
             uint badge=completionFill>0 || done ? 0xff219680 : current ? Purple : 0xff9da8c6;
-            Box(18,y+9,20,20,10,Alpha(badge,opacity));
-            if(opacity>.4f) Icon(IconName(task,completionFill>0 || done),20,y+11,16);
+            Rect(18,y+9,20,20,Alpha(badge,opacity));
+            Icon(done || completionFill>0 ? "check" : task.Kind=="collect" ? "healing" : "work",20,y+11,16,opacity);
             CenteredText(task.Title,160,y+3,244,.31f,Alpha(current ? Ink : Muted,opacity),true);
             CenteredText(done || completionFill>0 ? "[1/1] Concluída" : "[0/1]",160,y+19,244,.26f,
                 Alpha(done || completionFill>0 ? 0xff11725e : Muted,opacity),true);
-            Box(22,y+34,276,3,1.5f,Alpha(0xffc6cfe6,opacity));
-            float progress=completionFill>0 ? completionFill : current ? interactionProgress : 0;
+            Rect(22,y+34,276,3,Alpha(0xffc6cfe6,opacity));
+            float progress=completionFill>0 ? completionFill : done ? 1f : current ? interactionProgress : 0;
             float fill=276*Math.Max(0,Math.Min(1,progress));
-            if(fill>.35f) Box(22,y+34,fill,3,1.5f,Alpha(completionFill>0 || done ? 0xff219680 : Purple,opacity));
+            if(fill>.35f) Rect(22,y+34,fill,3,Alpha(completionFill>0 || done ? 0xff219680 : Purple,opacity));
         }
 
         internal void Draw(ClinicalCareer c,TimeSpan remaining,ClinicalBoardTask[] tasks,int selected,
@@ -185,12 +164,12 @@ namespace LumenSante.Interface
             Header(c,remaining);
             int visible=Math.Min(3,tasks?.Length ?? 0);
             int rows=Math.Max(1,visible);
-            Box(0,50,320,56+rows*42,15,0xf5e7ecfa);
-            Box(14,59,24,24,5,Purple);
+            Rect(0,50,320,56+rows*42,0xf5e7ecfa);
+            Rect(14,59,24,24,Purple);
             Icon("work",18,63,16);
             Text("Tarefas",48,56,.49f,Ink,true);
             Text(ClinicalCareer.Titles[c.Rank],123,62,.28f,Muted);
-            Box(242,61,62,20,10,0xffdeddf9);
+            Rect(242,61,62,20,0xffdeddf9);
             CenteredText(selected>=0 ? "PRONTA" : "EM ANDAMENTO",273,65,58,.20f,0xff5836c5,true);
             if(visible==0)
             {

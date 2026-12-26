@@ -4,7 +4,7 @@
 
 ## Objetivo
 
-Adicionar a ordem geral “Levar Amostra de Sangue à Farmácia” depois de existir uma amostra válida da milestone clinical-blood-collection.
+Adicionar a ordem geral “Levar Amostra de Sangue à Farmácia” depois de existir uma amostra válida da milestone [blood-driver](../concluidas/blood-driver.md).
 
 ## Escopo
 
@@ -16,7 +16,7 @@ Adicionar a ordem geral “Levar Amostra de Sangue à Farmácia” depois de exi
 ## Dependências
 
 - [clinical-working](../concluidas/clinical-working.md): quadro, plantão e recompensa.
-- [clinical-blood-collection](clinical-blood-collection.md): fonte obrigatória da amostra.
+- [blood-driver](../concluidas/blood-driver.md): fonte obrigatória da amostra persistida.
 - [Eclipse Hospital Navigation](../concluidas/eclipse-hospital-navigation.md): referência de rotas do hospital.
 - Anchor informado para a pharmacy interna: (-667.928, 333.737, 83.083), heading 353.42°.
 

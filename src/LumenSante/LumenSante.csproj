@@ -7,8 +7,15 @@
     <RootNamespace>LumenSante</RootNamespace>
     <OutputType>Library</OutputType>
     <Deterministic>true</Deterministic>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <ScriptHookVDotNetApiPath Condition="'$(ScriptHookVDotNetApiPath)' == ''">..\..\Dependencies\ScriptHookVDotNet3.dll</ScriptHookVDotNetApiPath>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LemonUI.SHVDN3" Version="2.2.0" />
+    <!-- LemonUI declares its minimum SHVDN API as a NuGet dependency. Compile against the local Enhanced API below instead. -->
+    <PackageReference Include="ScriptHookVDotNet3" Version="3.6.0" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="ScriptHookVDotNet3">
@@ -18,11 +25,13 @@
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Numerics" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\Assets\duty\*.txt" LogicalName="Duty.%(Filename).txt" />
     <EmbeddedResource Include="Runtime\Eclipse.tsv" LogicalName="Eclipse.tsv" />
+    <EmbeddedResource Include="..\..\Assets\duty\Syringe.mesh" LogicalName="Syringe.mesh" />
     <EmbeddedResource Include="..\..\Docs\produto\universidade-ulsa-cronograma.md" LogicalName="ULSA.Curriculum.md" />
     <EmbeddedResource Include="..\..\Docs\produto\ulsa-eventos.json" LogicalName="ULSA.Events.json" />
   </ItemGroup>

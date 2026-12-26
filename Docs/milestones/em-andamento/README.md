@@ -1,3 +1,3 @@
 # Em andamento
 
-Nenhuma milestone está em andamento.
+Nenhuma milestone em andamento.

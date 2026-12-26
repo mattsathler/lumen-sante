@@ -9,6 +9,33 @@ internal static partial class Program
 {
     static void ClinicalChecks()
     {
+        var needle=new LumenSante.Runtime.NeedleProcedure();
+        needle.Locate(.02f);
+        needle.Drag(.04f);
+        Assert(needle.Depth==0,"Off-target needle cannot insert");
+        needle.Locate(.0101f);
+        Assert(needle.Current==LumenSante.Runtime.NeedleProcedure.Step.Find,"No snap beyond 10 mm");
+        needle.Locate(.010f);
+        Assert(needle.Current==LumenSante.Runtime.NeedleProcedure.Step.Insert && needle.Depth==0,
+            "Snap at 10 mm centers the tip without inserting");
+        needle.Drag(.006f);
+        needle.Pull(.1f);
+        Assert(needle.Fill==0 && needle.Depth==.006f,"Partial insertion cannot start aspiration");
+        needle.Drag(.01f);
+        needle.Drag(-.1f);
+        Assert(needle.Current==LumenSante.Runtime.NeedleProcedure.Step.Aspirate && needle.Depth==.013f,
+            "Syringe stays inserted during aspiration");
+        needle.Pull(LumenSante.Runtime.NeedleProcedure.Stroke*.5f);
+        Assert(needle.Fill==.5f && needle.Depth==.013f,"Half stroke draws half volume without moving needle");
+        needle.Pull(-.1f);
+        Assert(needle.Fill==0,"Reversing the plunger cannot produce negative volume");
+        needle.Pull(.1f);
+        Assert(needle.Current==LumenSante.Runtime.NeedleProcedure.Step.Remove && needle.Fill==1,
+            "Full aspiration still requires withdrawal");
+        needle.Drag(-.02f);
+        Assert(needle.Current==LumenSante.Runtime.NeedleProcedure.Step.Remove,"Partial withdrawal does not collect");
+        needle.Drag(-.04f);
+        Assert(needle.Current==LumenSante.Runtime.NeedleProcedure.Step.Done,"Full withdrawal completes collection");
         var dir = Path.Combine(root,"clinical-tests");
         var monday = new DateTime(2013,12,30);
         var clock = monday.AddHours(14);

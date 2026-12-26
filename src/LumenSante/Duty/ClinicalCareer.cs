@@ -33,6 +33,7 @@ namespace LumenSante
         internal static readonly string[] Titles = { "Interno", "Residente", "Assistente", "Especialista", "Médico sênior", "Chefe de serviço", "Diretor clínico", "Gestor clínico" };
         internal static readonly int[] Threshold = { 0,500,1500,3000,5000,8000,12000,17000 };
         internal static readonly int[] Salary = { 400,650,900,1250,1600,2000,2500,3200 };
+        public List<ClinicalCase> BloodSamples = new List<ClinicalCase>();
         public int Version = 1;
         public string Owner;
         public int Rank, Xp, Points, Sequence, Completed, Reviews;
@@ -70,6 +71,7 @@ namespace LumenSante
         {
             var next = (ClinicalCareer)MemberwiseClone();
             next.Promotions = (long[])Promotions.Clone();
+            next.BloodSamples = BloodSamples.Select(sample => sample.Copy()).ToList();
             next.History = new List<ClinicalResult>(History);
             next.Cases = Cases.Select(c => c.Copy()).ToList();
             next.Tasks = Tasks.Select(c => c.Copy()).ToList();
@@ -114,6 +116,10 @@ namespace LumenSante
             (Shift == null || (Started > 0 && (Hours == 6 || Hours == 8))) &&
             History != null && History.Count <= 100 && History.All(r => r != null && r.Id != null) &&
             Cases != null && Cases.Count <= 3 && Cases.All(x => x != null && Guid.TryParseExact(x.Id,"N",out _) && x.Stage >= 0 && x.Stage <= 4) &&
+            BloodSamples != null && BloodSamples.All(s => s != null && s.Sample=="Sangue" &&
+                !string.IsNullOrWhiteSpace(s.Patient) && Guid.TryParseExact(s.Id,"N",out _) &&
+                s.Collected>=s.Created && s.Created>0) &&
+            BloodSamples.Select(s=>s.Id).Distinct().Count()==BloodSamples.Count &&
             TasksValid() &&
             (PatientId == null || Guid.TryParseExact(PatientId,"N",out _)) &&
             (ResultPatientId == null || Guid.TryParseExact(ResultPatientId,"N",out _)) &&
@@ -257,10 +263,26 @@ namespace LumenSante
             AddTask("collect",null,"Colher Sangue");
         }
 
+        internal bool RecordBlood(string visit,string place,long now,string taskId=null)
+        {
+            if(taskId!=null) return CompleteBoardTask(taskId,visit,place,now);
+            return AddBloodSample(Guid.NewGuid().ToString("N"),visit,place,now,now);
+        }
+
+        bool AddBloodSample(string id,string visit,string place,long created,long now)
+        {
+            if(created<=0 || now<created || string.IsNullOrWhiteSpace(visit) ||
+                string.IsNullOrWhiteSpace(place) || BloodSamples.Any(s=>s.Patient==visit || s.Id==id)) return false;
+            BloodSamples.Add(new ClinicalCase { Id=id, Patient=visit, Sample="Sangue", Created=created,
+                Collected=now, Stage=1 });
+            return true;
+        }
+
         internal bool CompleteBoardTask(string id,string visit,string place,long now)
         {
             var task=Tasks.FirstOrDefault(t=>t.Id==id);
             if(task==null || task.Kind!="collect" || task.CaseId!=null || task.Done>=task.Total) return false;
+            if(Shift==null || !AddBloodSample(id,visit,place,Started,now)) return false;
             task.Done=task.Total;
             Points += Reward;
             Completed++;

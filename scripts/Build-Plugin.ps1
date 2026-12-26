@@ -17,6 +17,7 @@ if ($apiVersion.Major -ne 3 -or $apiVersion.Minor -lt 9) {
 }
 $env:DOTNET_CLI_HOME = Join-Path $workspace '.dotnet-cli'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:NUGET_PACKAGES = Join-Path $workspace '.nuget\packages'
 $project = Join-Path $workspace 'src\LumenSante\LumenSante.csproj'
 & $DotNet build $project -c Release "-p:ScriptHookVDotNetApiPath=$((Resolve-Path -LiteralPath $ApiReferencePath).Path)"
 if ($LASTEXITCODE -ne 0) { throw "Build falhou: $LASTEXITCODE" }
@@ -28,6 +29,12 @@ if (-not (Test-Path -LiteralPath (Join-Path $assetSource 'logo.png') -PathType L
 }
 New-Item -ItemType Directory -Path $package -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $output 'LumenSante.dll') -Destination $package -Force
+$lemonUiAssembly = Join-Path $output 'LemonUI.SHVDN3.dll'
+if (-not (Test-Path -LiteralPath $lemonUiAssembly -PathType Leaf)) {
+    throw "Required runtime dependency was not produced: $lemonUiAssembly"
+}
+Copy-Item -LiteralPath $lemonUiAssembly -Destination $package -Force
+Copy-Item -LiteralPath (Join-Path $workspace 'Dependencies\LemonUI.LICENSE.txt') -Destination $package -Force
 $packageAssets = Join-Path $package 'LumenSante\assets'
 New-Item -ItemType Directory -Path $packageAssets -Force | Out-Null
 Copy-Item -Path (Join-Path $assetSource '*') -Destination $packageAssets -Recurse -Force
@@ -44,6 +51,8 @@ $manifest = @(
     "ScriptHookVDotNetApiFile=$([IO.Path]::GetFileName($ApiReferencePath))"
     "ScriptHookVDotNetApiSha256=$((Get-FileHash -LiteralPath $ApiReferencePath -Algorithm SHA256).Hash)"
     "PluginSha256=$pluginHash"
+    'LemonUIVersion=2.2.0'
+    "LemonUIAssemblySha256=$((Get-FileHash -LiteralPath $lemonUiAssembly -Algorithm SHA256).Hash)"
     'ExternalApiIncluded=False'
     'RuntimeRequirement=SHVDNE 1.1.0.6+ (ASI 3.9.0.6+, API v3.9+, MinHook.x64.dll 1.3.4.0+); install all host files from the same archive.'
     'GameRuntimeNotValidated=True'
@@ -51,7 +60,8 @@ $manifest = @(
 Set-Content -LiteralPath (Join-Path $package 'BUILD-MANIFEST.txt') -Value $manifest -Encoding UTF8
 $install = @(
     "Lumen Sante package for GTA V $Edition (single-player)."
-    'Copy LumenSante.dll and the LumenSante/assets folder into the game scripts folder.'
+    'Copy LumenSante.dll, LemonUI.SHVDN3.dll, and the LumenSante/assets folder into the game scripts folder.'
+    'LemonUI.SHVDN3.dll is required at runtime. Its MIT license is included as LemonUI.LICENSE.txt.'
     'ULSA requires assets/phone/ulsa_logo.png, ulsa_header.png and ulsa_campus.png. Back up the scripts/LumenSante/lsu folder with your profiles.'
     'Enroll on the phone. Find the ULSA backpack on the main map or minimap and walk to the door in Richman and press Context (E) on weekdays at 07:30-08:30 or 12:30-13:30.'
     'The afternoon class repeats the morning session. Attendance counts once per weekday.'
