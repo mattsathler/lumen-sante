@@ -108,6 +108,118 @@ namespace LumenSante.Runtime
             if(reserved?.Ped==patient) reserved.Returning=restore;
         }
         internal void ReleasePatient() => reserved = null;
+        internal Ped ImagingPatient(string visit, out Vector3 gate, out bool bed)
+        {
+            gate=default;
+            bed=false;
+            var a=reserved;
+            if(a==null || a.VisitId!=visit || a.Place.Role!="Patient" || a.Returning!=null ||
+                a.Phase!=Phase.Occupied || !actors.Contains(a) || !a.Ped.Exists() || a.Ped.IsDead) return null;
+            gate=a.Place.Gate;
+            bed=a.Place.IsBed;
+            return a.Ped;
+        }
+
+        internal bool UsesAnimation(string dictionary) => actors.Any(a=>a.Dictionary==dictionary);
+
+        bool BedAvailable(Actor actor,Place place) =>
+            place.IsBed && place.Role=="Patient" && !actors.Any(a=>a!=actor && a.Place==place) &&
+            !PlaceTaken(place,actor.Ped);
+
+        internal bool FindReturnBed(string visit,Vector3 player,out string id,out Vector3 gate)
+        {
+            id=null;
+            gate=default;
+            var actor=reserved;
+            if(actor==null || actor.VisitId!=visit) return false;
+            var patient=actor.Ped.Position;
+            float nearest=1.8f;
+            foreach(var place in places)
+            {
+                if(!place.IsBed) continue;
+                var access=place.Gate+Vector3.WorldUp;
+                float distance=player.DistanceTo(access);
+                if(distance>=nearest || patient.DistanceTo(access)>2.5f || !BedAvailable(actor,place)) continue;
+                nearest=distance;
+                id=place.Id;
+                gate=place.Gate;
+            }
+            return id!=null;
+        }
+
+        internal bool SettleAtBed(string visit,string id)
+        {
+            var actor=reserved;
+            var place=places.FirstOrDefault(p=>p.Id==id);
+            if(actor==null || actor.VisitId!=visit || place==null || !BedAvailable(actor,place)) return false;
+            var ped=actor.Ped;
+            string dictionary=BedDictionary(place);
+            if(!Function.Call<bool>(Hash.HAS_ANIM_DICT_LOADED,dictionary))
+            {
+                Function.Call(Hash.REQUEST_ANIM_DICT,dictionary);
+                return false;
+            }
+            var from=ped.Position;
+            var previous=actor.Dictionary;
+            actor.Place=place;
+            SetBedAnimation(actor);
+            actor.BedAligned=false;
+            actor.Since=Game.GameTime;
+            Function.Call(Hash.CLEAR_PED_TASKS,ped.Handle);
+            ped.IsPositionFrozen=true;
+            ped.Heading=place.Heading;
+            Function.Call(Hash.TASK_PLAY_ANIM,ped.Handle,actor.Dictionary,actor.Clip,2f,-2f,-1,1,0f,false,false,false);
+            actor.Returning=now=>
+            {
+                if(!ped.Exists() || ped.IsDead || now-actor.Since>4000) return true;
+                AlignBed(actor,now,from);
+                return actor.BedAligned;
+            };
+            reserved=null;
+            if(previous!=null && previous!=LyingDictionary && !UsesAnimation(previous))
+                Function.Call(Hash.REMOVE_ANIM_DICT,previous);
+            return true;
+        }
+
+        internal void ReturnFromImaging(string visit, Vector3? dismount)
+        {
+            var a=reserved;
+            if(a==null || a.VisitId!=visit) return;
+            reserved=null;
+            var ped=a.Ped;
+            if(!ped.Exists()) return;
+            ped.IsPositionFrozen=false;
+            if(ped.IsDead) return;
+            Function.Call(Hash.CLEAR_PED_TASKS,ped.Handle);
+            void Return(int now)
+            {
+                ped.IsPositionFrozen=false;
+                a.BedAligned=false;
+                a.WalkRetries=0;
+                a.Since=now;
+                a.Phase=Phase.Arriving;
+                Walk(ped,a.Place.Gate);
+            }
+            int start=Game.GameTime;
+            var from=ped.Position;
+            if(!dismount.HasValue || from.DistanceTo(dismount.Value)>2.2f)
+            {
+                Return(start);
+                return;
+            }
+            ped.IsPositionFrozen=true;
+            a.Returning=now=>
+            {
+                if(!ped.Exists()) return true;
+                if(ped.IsDead) { ped.IsPositionFrozen=false; return true; }
+                float t=Math.Min(1f,(now-start)/1000f);
+                var p=from+(dismount.Value-from)*(t*t*(3-2*t));
+                Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET,ped.Handle,p.X,p.Y,p.Z,true,true,true);
+                if(t<1) return false;
+                Return(now);
+                return true;
+            };
+        }
         internal bool ReservePatient(string visit)
         {
             var actor=actors.FirstOrDefault(a=>a.VisitId==visit && a.Phase==Phase.Occupied &&
@@ -132,7 +244,9 @@ namespace LumenSante.Runtime
                 var p = actor.Place;
                 if (actor.Returning!=null || actor.Phase != Phase.Occupied || p.Role != "Patient" || (p.IsBed && !actor.BedAligned) ||
                     !actor.Ped.Exists() || actor.Ped.IsDead || (bedOnly && !p.IsBed)) continue;
-                bool used = sample == null ? actor.Evaluated : sample == "Temperatura" ? actor.TemperatureTaken :
+                if(sample=="Imaging" && (actor.Ped.IsRagdoll || actor.Ped.IsInVehicle() ||
+                    actor.Ped.Position.DistanceTo(player)>2.5f)) continue;
+                bool used = sample=="Imaging" ? false : sample == null ? actor.Evaluated : sample == "Temperatura" ? actor.TemperatureTaken :
                     sample == "Tratar" ? actor.Treated : sample == "Sangue" ? actor.BloodTaken : actor.FluidsTaken;
                 if (requestedVisit != null && requestedVisit != actor.VisitId) continue;
                 var access = p.IsBed ? p.Gate : new Vector3(p.Pose.X,p.Pose.Y,p.Gate.Z);
@@ -392,6 +506,7 @@ namespace LumenSante.Runtime
                 if (health.Available(member.Uniform)) remaining[member.Role.ToString()]++;
             foreach (var actorInUse in actors) remaining[actorInUse.Place.Role]--;
             var candidate = places.Where(p => remaining[p.Role] > 0
+                && p.Id!="Exam-957-0" // Player workstation for X-ray
                 && now >= p.Retry && player.DistanceTo(p.Start) > 2 && player.DistanceTo(p.Pose) > 1
                 && !actors.Any(a => a.Place == p || (!initial && a.Phase != Phase.Occupied &&
                     (a.Place.Start.DistanceTo(p.Start) < .8f || a.Place.Gate.DistanceTo(p.Gate) < .7f))))
@@ -636,14 +751,18 @@ namespace LumenSante.Runtime
             Function.Call<bool>(Hash.IS_ENTITY_ON_SCREEN,ped.Handle) ||
             Function.Call<bool>(Hash.IS_SPHERE_VISIBLE,point.X,point.Y,point.Z+.6f,1f);
 
+        internal const string LyingDictionary="anim@gangops@morgue@table@";
+        private static string BedDictionary(Place place) => place.Scene=="RaisedBed"
+            ? "anim@amb@business@bgen@bgen_no_work@" : LyingDictionary;
+
         private static void SetBedAnimation(Actor actor)
         {
             bool seated = actor.Place.Scene == "RaisedBed";
-            actor.Dictionary = seated ? "anim@amb@business@bgen@bgen_no_work@" : "anim@gangops@morgue@table@";
+            actor.Dictionary = BedDictionary(actor.Place);
             actor.Clip = seated ? "sit_phone_phoneputdown_idle_nowork" : "body_search";
         }
 
-        private static void AlignBed(Actor actor, int now)
+        private static void AlignBed(Actor actor, int now, Vector3? from=null)
         {
             if (!actor.Place.IsBed || actor.BedAligned || now - actor.Since < 500) return;
             var ped = actor.Ped;
@@ -663,7 +782,10 @@ namespace LumenSante.Runtime
                 }
             }
             var root = ped.Position + (actor.Place.Pose - pelvis);
+            float t=from.HasValue ? Math.Min(1f,(now-actor.Since-500)/950f) : 1f;
+            if(from.HasValue) root=from.Value+(root-from.Value)*(t*t*(3-2*t));
             Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET,ped.Handle,root.X,root.Y,root.Z,true,true,true);
+            if(t<1) return;
             Function.Call(Hash.RESET_ENTITY_ALPHA,ped.Handle);
             actor.BedAligned = true;
         }

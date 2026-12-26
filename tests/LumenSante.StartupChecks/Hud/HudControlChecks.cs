@@ -10,6 +10,21 @@ internal static partial class Program
     private static void HudControls()
     {
         string directory = Path.Combine(root, "controls"); Directory.CreateDirectory(directory);
+        bool armed=false;
+        Assert(!ImagingPanel.AcceptClick(true,false,ref armed) && ImagingPanel.AcceptClick(true,true,ref armed) &&
+            !ImagingPanel.AcceptClick(true,true,ref armed) && !ImagingPanel.AcceptClick(true,false,ref armed) &&
+            ImagingPanel.AcceptClick(true,true,ref armed),"Holding exam start cannot activate cancel until a new click");
+        foreach(var mode in new[]{ImagingMode.Mri,ImagingMode.Xray})
+        foreach(bool scanning in new[]{false,true})
+        using(var panel=ImagingArtwork.Render(mode,scanning))
+        {
+            var button=ImagingArtwork.Button;
+            var pixel=panel.GetPixel((int)((button.Left+20)*panel.Width/ImagingArtwork.Width),
+                (int)((button.Top+20)*panel.Height/ImagingArtwork.Height));
+            Assert(panel.GetPixel(0,0).A==0 && (scanning ? pixel.G<80 : pixel.G>160) &&
+                HudTextureFiles.IsRgba(File.ReadAllBytes(HudTextureFiles.SaveGenerated(panel,directory))),
+                mode+" artwork matches action region and uses RGBA8, scanning="+scanning);
+        }
         using (var selector = new Bitmap(HudControlFiles.Selector("Nenhum", directory)))
             Assert(selector.GetPixel(0, 0).A == 0 && selector.GetPixel(selector.Width - 1, selector.Height - 1).A == 0,
                 "selector capsule has transparent rounded corners and no lateral rectangle protrusions");

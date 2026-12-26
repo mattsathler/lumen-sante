@@ -117,27 +117,62 @@ internal static partial class Program
         var queue = new ClinicalCareer { Owner=Guid.NewGuid().ToString("N"), Rank=4, Sequence=7 };
         queue.Begin("queue",t,false);
         var opening=queue.Board();
-        Assert(queue.Sequence==0 && opening.Length==1 && opening[0].Kind=="collect" &&
+        Assert(queue.Sequence==0 && opening.Select(x=>x.Kind).SequenceEqual(new[]{"collect","xray","mri"}) &&
             opening[0].Title=="Colher Sangue" && opening[0].CaseId==null && opening[0].Done==0,
-            "Shift opens with only one general Colher Sangue task");
+            "Shift opens with blood, X-ray and MRI orders");
         Assert(queue.CompleteBoardTask(opening[0].Id,"visit-a","Bed-A",t) &&
             queue.NextPenalty==t+20*TimeSpan.TicksPerMinute && queue.Points==queue.Reward && queue.Points==70,
             "Blood collection completes the single task and resets its penalty timer");
-        Assert(queue.Board().Length==1 && queue.Board()[0].Done==1 && queue.Board()[0].Title=="Colher Sangue" &&
-            queue.Tasks.All(x=>x.Kind=="collect"),"Completed blood task remains visible without creating another task");
+        Assert(queue.Board().Length==3 && queue.Board()[0].Done==1 && queue.Board()[0].Title=="Colher Sangue" &&
+            queue.Tasks.Skip(1).All(x=>x.Done==0),"Blood order leaves imaging orders untouched");
         Assert(!queue.CompleteBoardTask(opening[0].Id,"visit-b","Bed-B",t+10) && queue.Completed==1,
             "Completed blood task cannot award points twice");
-        Assert(!queue.Decay(t+TimeSpan.TicksPerHour),"Completed single task no longer decays shift points");
+        string visit=Guid.NewGuid().ToString("N");
+        Assert(queue.RecordImaging("xray",visit,t) && queue.Points==140 && queue.Tasks[1].Done==1 &&
+            queue.Tasks[2].Done==0,"X-ray awards blood reward once");
+        Assert(queue.RecordImaging("xray",visit,t) && queue.Points==140 && queue.ImagingVisits.Count==1,
+            "Repeating X-ray before MRI keeps one visit record and one reward");
+        Assert(queue.RecordImaging("mri",visit,t) && queue.Points==210 && queue.Completed==3 &&
+            queue.Finding==null && queue.Result==null && queue.History.Count==0,"MRI is independent and produces no findings");
+        Assert(queue.CanRefer(visit) && queue.RecordImaging("mri",visit,t) && queue.RecordImaging("xray",visit,t) &&
+            queue.CanRefer(visit) && queue.ImagingVisits.Count==2 && queue.Completed==3 && queue.Points==210,
+            "Both exams can repeat after all orders are complete without blocking referral or duplicating credit");
+        Assert(queue.RecordImaging("mri",Guid.NewGuid().ToString("N"),t) && queue.Points==210 &&
+            !queue.RecordImaging("other",visit,t),"Another visit cannot credit a completed order twice");
+        Assert(!queue.Decay(t+TimeSpan.TicksPerHour),"Completed board no longer decays shift points");
 
         var singleId=Guid.NewGuid().ToString("N");
         var singleLedger=new ClinicalLedger(dir,singleId);
         var single=singleLedger.Data.Copy();
         single.Begin("single",t,false);
+        single.Tasks.RemoveRange(1,2);
         var task=single.Board().Single();
         single.CompleteBoardTask(task.Id,"visit-a","Bed-A",t);
         singleLedger.Save(single);
         singleLedger=new ClinicalLedger(dir,singleId);
-        Assert(singleLedger.Data.Board().Single().Done==1,"Completed blood task survives reload");
+        Assert(singleLedger.Data.Board().Length==3 && singleLedger.Data.Board()[0].Done==1 &&
+            singleLedger.Data.Tasks[0].Id==task.Id,"Blood-only save migrates without resetting credit");
+        var proposal=singleLedger.Data.Copy();
+        Assert(proposal.RecordImaging("mri",visit,t) && proposal.Points==100 && proposal.Tasks[1].Done==0,
+            "MRI can finish before X-ray");
+        string imagingPath=Path.Combine(dir,"clinical",singleId+".json");
+        using(var locked=new FileStream(imagingPath,FileMode.Open,FileAccess.Read,FileShare.Read))
+        {
+            try { singleLedger.Save(proposal); throw new Exception("Locked imaging save succeeded"); }
+            catch(IOException) { }
+        }
+        Assert(singleLedger.Data.Points==50 && singleLedger.Data.CanImage("mri",visit) &&
+            new ClinicalLedger(dir,singleId).Data.Tasks[2].Done==0,"Failed imaging save is retryable without partial credit");
+        singleLedger.Save(proposal);
+        var restored=new ClinicalLedger(dir,singleId).Data;
+        Assert(restored.ImagingVisits.Contains("mri/"+visit) && restored.CanRefer(visit) &&
+            restored.RecordImaging("mri",visit,t) && restored.Points==100 && restored.CanImage("xray",visit),
+            "Imaging visit survives reload and allows repeat MRI");
+        singleLedger.Save(restored);
+        Assert(new ClinicalLedger(dir,singleId).Data.ImagingVisits.Count==1,
+            "Saving repeat MRI keeps a unique visit record");
+        Assert(queue.Owner!=singleId && !restored.ImagingVisits.Contains("xray/"+visit),
+            "Another doctor's visit history is isolated");
 
         var migrationId=Guid.NewGuid().ToString("N");
         var migration=new ClinicalLedger(dir,migrationId);
@@ -150,8 +185,8 @@ internal static partial class Program
         legacy.AddTask("collect",oldCase.Id,"Colher Amostra de Sangue");
         migration.Save(legacy);
         migration=new ClinicalLedger(dir,migrationId);
-        Assert(migration.Data.Board().Length==1 && migration.Data.Board()[0].Kind=="collect" &&
+        Assert(migration.Data.Board().Length==3 && migration.Data.Board()[0].Kind=="collect" &&
             migration.Data.Board()[0].Title=="Colher Sangue" && migration.Data.Board()[0].CaseId==null,
-            "Legacy multi-task queue is normalized to the single blood task");
+            "Legacy multi-task queue is normalized to the three exam orders");
     }
 }

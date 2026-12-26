@@ -25,4 +25,4 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [medical-duty](concluidas/medical-duty.md) — escala, entrada no armário, Hora Extra e saída manual.
 - [clinical-working](concluidas/clinical-working.md): carreira de oito níveis, HUD de plantão e a tarefa geral “Colher Sangue”; encerrada por solicitação em 22/12/2026, com checklist ingame preservado sem confirmação.
 - [blood-driver](concluidas/blood-driver.md) foi encerrada por solicitação do usuário em 26/12/2026, com coleta manual em primeira pessoa e uma agulha por amostra. A [entrega à farmácia](planejadas/clinical-lab-delivery.md) continua planejada separadamente.
-- [xray-mri](planejadas/xray-mri.md): ordens de Raio X e MRI, encaminhamento do paciente, exame no computador e movimento dos equipamentos.
+- [xray-mri](em-andamento/xray-mri.md) — encaminhamento, Raio X e MRI no Eclipse.

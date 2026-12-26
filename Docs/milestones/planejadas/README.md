@@ -7,7 +7,6 @@
 - [clinical-records](clinical-records.md): atualizar prontuário clínico na recepção.
 - [clinical-documents](clinical-documents.md): entregar documentação clínica durante o plantão.
 - [clinical-treatment](clinical-treatment.md): tratar o paciente como uma ordem clínica independente.
-- [xray-mri](xray-mri.md): ordens para encaminhar paciente a Raio X ou MRI, posicioná-lo na mesa e iniciar o exame pelo computador.
 
 - As milestones devem conter checklists obrigatórios conforme [milestone-creator](../../../Skills/milestone-creator/SKILL.md).
 Ordem histórica de execução após `player-vehicle`:

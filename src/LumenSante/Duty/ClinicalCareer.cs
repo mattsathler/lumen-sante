@@ -34,6 +34,7 @@ namespace LumenSante
         internal static readonly int[] Threshold = { 0,500,1500,3000,5000,8000,12000,17000 };
         internal static readonly int[] Salary = { 400,650,900,1250,1600,2000,2500,3200 };
         public List<ClinicalCase> BloodSamples = new List<ClinicalCase>();
+        public List<string> ImagingVisits = new List<string>();
         public int Version = 1;
         public string Owner;
         public int Rank, Xp, Points, Sequence, Completed, Reviews;
@@ -72,6 +73,7 @@ namespace LumenSante
             var next = (ClinicalCareer)MemberwiseClone();
             next.Promotions = (long[])Promotions.Clone();
             next.BloodSamples = BloodSamples.Select(sample => sample.Copy()).ToList();
+            next.ImagingVisits = new List<string>(ImagingVisits);
             next.History = new List<ClinicalResult>(History);
             next.Cases = Cases.Select(c => c.Copy()).ToList();
             next.Tasks = Tasks.Select(c => c.Copy()).ToList();
@@ -89,6 +91,8 @@ namespace LumenSante
                 switch(task.Kind)
                 {
                     case "analyze":
+                    case "xray":
+                    case "mri":
                     case "temperature":
                         if(task.CaseId!=null) return false;
                         continue;
@@ -107,9 +111,8 @@ namespace LumenSante
             }
             return true;
         }
-        internal bool HasBloodOnlyBoard => Tasks != null && Tasks.Count==1 && Tasks[0]!=null &&
-            Tasks[0].Kind=="collect" && Tasks[0].CaseId==null && Tasks[0].Title=="Colher Sangue" &&
-            Tasks[0].Total==1 && (Tasks[0].Done==0 || Tasks[0].Done==Tasks[0].Total);
+        internal bool HasExamBoard => Tasks.Count==3 && Tasks[0].Kind=="collect" &&
+            Tasks[0].CaseId==null && Tasks[1].Kind=="xray" && Tasks[2].Kind=="mri";
         internal bool Valid(string id) => Version == 1 && Owner == id && Rank >= 0 && Rank < 8 &&
             Xp >= Threshold[Rank] && Points >= 0 && Sequence >= 0 && Promotions?.Length == 8 &&
             (!Carry || (Patient != null && Assessed)) && (Patient == null || Shift != null) &&
@@ -120,6 +123,10 @@ namespace LumenSante
                 !string.IsNullOrWhiteSpace(s.Patient) && Guid.TryParseExact(s.Id,"N",out _) &&
                 s.Collected>=s.Created && s.Created>0) &&
             BloodSamples.Select(s=>s.Id).Distinct().Count()==BloodSamples.Count &&
+            ImagingVisits != null && ImagingVisits.All(key=>key!=null &&
+                (key.StartsWith("xray/") || key.StartsWith("mri/")) &&
+                Guid.TryParseExact(key.Substring(key.IndexOf('/')+1),"N",out _)) &&
+            ImagingVisits.Distinct().Count()==ImagingVisits.Count &&
             TasksValid() &&
             (PatientId == null || Guid.TryParseExact(PatientId,"N",out _)) &&
             (ResultPatientId == null || Guid.TryParseExact(ResultPatientId,"N",out _)) &&
@@ -259,8 +266,33 @@ namespace LumenSante
         internal void RebuildBoardTasks(long now)
         {
             if(Shift==null) return;
-            Tasks.Clear();
-            AddTask("collect",null,"Colher Sangue");
+            var previous=Tasks;
+            Tasks=new List<ClinicalBoardTask>();
+            void Ensure(string kind,string title)
+            {
+                var existing=previous.FirstOrDefault(t=>t.Kind==kind && t.CaseId==null);
+                if(existing!=null) Tasks.Add(existing);
+                else AddTask(kind,null,title);
+            }
+            Ensure("collect","Colher Sangue");
+            Ensure("xray","Raio X");
+            Ensure("mri","MRI");
+        }
+
+        internal bool CanRefer(string visit) => Shift!=null && Guid.TryParseExact(visit,"N",out _);
+
+        internal bool CanImage(string kind,string visit) =>
+            CanRefer(visit) && (kind=="xray" || kind=="mri");
+
+        internal bool RecordImaging(string kind,string visit,long now)
+        {
+            if(now<Started || !CanImage(kind,visit)) return false;
+            var task=Tasks.FirstOrDefault(t=>t.Kind==kind);
+            if(task==null) return false;
+            var key=kind+"/"+visit;
+            if(!ImagingVisits.Contains(key)) ImagingVisits.Add(key);
+            if(task.Done<task.Total) Credit(task,now);
+            return true;
         }
 
         internal bool RecordBlood(string visit,string place,long now,string taskId=null)
@@ -283,12 +315,17 @@ namespace LumenSante
             var task=Tasks.FirstOrDefault(t=>t.Id==id);
             if(task==null || task.Kind!="collect" || task.CaseId!=null || task.Done>=task.Total) return false;
             if(Shift==null || !AddBloodSample(id,visit,place,Started,now)) return false;
+            Credit(task,now);
+            return true;
+        }
+
+        void Credit(ClinicalBoardTask task,long now)
+        {
             task.Done=task.Total;
             Points += Reward;
             Completed++;
             PeakPoints=Math.Max(PeakPoints,Points);
             MarkProgress(now);
-            return true;
         }
 
         internal void EnsureCollectionTask(long now)
@@ -378,7 +415,7 @@ namespace LumenSante
         {
             store = new DutyStore<ClinicalCareer>(Path.Combine(root,"clinical",id+".json"),
                 () => new ClinicalCareer { Owner = id }, c => c != null && c.Valid(id));
-            if(store.Data.Shift!=null && !store.Data.HasBloodOnlyBoard)
+            if(store.Data.Shift!=null && !store.Data.HasExamBoard)
             {
                 var repaired=store.Data.Copy();
                 repaired.RebuildBoardTasks(repaired.Started);

@@ -20,6 +20,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 14. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
 15. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
 16. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
+   - [xray-mri](../milestones/em-andamento/xray-mri.md) — encaminhamento e exames de imagem em andamento.
 17. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.
 18. [clinical-records](../milestones/planejadas/clinical-records.md) — atualizar prontuário na recepção.
 19. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.
