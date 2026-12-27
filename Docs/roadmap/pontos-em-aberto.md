@@ -34,7 +34,7 @@
 - Validar o visual e os controles do [criador próprio autorizado](../decisoes/criador-proprio.md) no GTA V Enhanced; roteiro em [criador próprio](../arquitetura/criador-proprio.md).
 - Distinguir atividades jogáveis, eventos cinematográficos e compromissos de deslocamento.
 - Validar câmera, avanço de tempo e sincronização da agenda no GTA V Enhanced.
-- Definir persistência, interfaces próprias e integração de voz, incluindo alternativa quando indisponível.
+- Definir integração de voz, incluindo alternativa quando indisponível. A apresentação de menus e HUDs fora do celular foi definida na [decisão ui-rework](../decisoes/ui-rework.md).
 - Avaliar a portabilidade do [Eclipse Hospital](../milestones/concluidas/eclipse-hospital-navigation.md) para o Enhanced. A versão Legacy foi validada; Hospital Anchors usa o Eclipse 1.6 no Legacy.
 
 ## Acesso à cobertura do Eclipse Hospital

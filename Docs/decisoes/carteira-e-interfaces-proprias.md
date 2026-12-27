@@ -4,6 +4,8 @@
 
 Cada médico terá uma carteira própria, persistida por ID, com saldo inicial de **$1.000**. O saldo do médico será consultado pelo app Maze Bank; não será exibido como saldo persistente na HUD nem no cabeçalho do menu de pausa. O saldo de Michael e os sistemas financeiros do modo história não serão tratados como saldo do médico.
 
+Em 27/12/2026, o usuário definiu que menus e HUDs próprios fora do celular devem usar componentes LemonUI. A decisão de interfaces próprias continua definindo propriedade e comportamento dos fluxos do médico. A apresentação visual de menus e HUDs é definida pela [decisão ui-rework](ui-rework.md).
+
 O usuário optou por interfaces próprias para as atividades do médico, incluindo compras e, futuramente, telefone. Nesta etapa, o telefone vanilla deve permanecer inativo enquanto um médico estiver ativo, se o Enhanced permitir. O telefone próprio ainda não será apresentado como implementado.
 
 Missões e marcador do carro pessoal do Michael não devem aparecer como atividades do médico. A ocultação desses marcadores deve ser seletiva e reversível; o plugin não altera progresso de missões nem dados do protagonista.

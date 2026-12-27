@@ -157,9 +157,11 @@ namespace LumenSante.Runtime
             standingPosition=player.Position;
             standingHeading=player.Heading;
             clickArmed=false;
-            // The MRI chair has no approach on the pedestrian mesh. Start at the seat itself.
+            // Place the operator at the seat without routing through the console furniture.
+            const bool playIntro = true;
+            const bool warp = true;
             Function.Call(Hash.TASK_START_SCENARIO_AT_POSITION,player.Handle,Chair,
-                seat.X,seat.Y,seat.Z,room.Heading,-1,true,false);
+                seat.X,seat.Y,seat.Z,room.Heading,-1,playIntro,warp);
             Enter(Stage.Seating);
         }
 
@@ -179,13 +181,18 @@ namespace LumenSante.Runtime
         {
             if(operatorPed?.Handle!=player.Handle) return Cancel("Operador indisponível.");
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS,0);
-            bool seated=Function.Call<bool>(Hash.IS_PED_USING_SCENARIO,player.Handle,Chair) &&
-                Function.Call<V>(Hash.GET_PED_BONE_COORDS,player.Handle,(int)Bone.SkelPelvis,0f,0f,0f)
-                    .DistanceTo(room.Seat)<.55f;
+            bool usingChair=Function.Call<bool>(Hash.IS_PED_USING_SCENARIO,player.Handle,Chair);
+            var pelvis=Function.Call<V>(Hash.GET_PED_BONE_COORDS,player.Handle,(int)Bone.SkelPelvis,0f,0f,0f);
+            float seatDistance=pelvis.DistanceTo(room.Seat);
+            bool seated=usingChair && seatDistance<.55f;
             if(stage==Stage.Seating)
             {
-                if(elapsed>3500) return Cancel("Não foi possível sentar na cadeira.");
                 if(seated && elapsed>=450) Enter(Stage.Panel);
+                else if(elapsed>3500)
+                {
+                    log($"Imaging {Kind} seating timeout: usingChair={usingChair}, pelvisDistance={seatDistance:F3} m, elapsed={elapsed} ms");
+                    return Cancel("Could not sit in the chair.");
+                }
                 return true;
             }
             if(!seated) return Cancel("Você saiu da cadeira.");

@@ -5,7 +5,13 @@ description: Implement Dead-Drop milestones through every implementation and age
 
 # Implementação de milestones
 
-Ao receber uma instrução para iniciar, continuar ou corrigir uma milestone, leia seu documento, as decisões relevantes em `Docs`, `../milestone-creator/SKILL.md` e `../refine-milestone/SKILL.md`. Antes de mover a página ou editar código, exija o carimbo exato `**Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em AAAA-MM-DD.` (com uma data ISO real), a seção `## Plano arquitetural para implementação` e nenhuma proposta ou decisão de escopo da milestone ainda sem resolução. O carimbo não substitui a autorização do usuário para a tarefa de implementação; ele comprova que o plano foi refinado.
+## Correções de bugs
+
+Para restaurar um comportamento já previsto, consulte o código e os critérios existentes e siga diretamente para a correção na branch de trabalho. Bugs dispensam carimbo, plano arquitetural prévio, refino e abertura ou movimentação de milestone. Aplique as regras de build, regressão, evidências e validação ingame abaixo. Se houver ampliação de escopo, aplique o fluxo de prontidão apenas à ampliação.
+
+## Prontidão de milestones
+
+Ao iniciar ou continuar a implementação de uma milestone, leia seu documento, as decisões relevantes em `Docs`, `../milestone-creator/SKILL.md` e `../refine-milestone/SKILL.md`. Antes de mover a página ou editar código, exija o carimbo exato `**Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em AAAA-MM-DD.` (com uma data ISO real), a seção `## Plano arquitetural para implementação` e nenhuma proposta ou decisão de escopo da milestone ainda sem resolução. O carimbo não substitui a autorização do usuário para a tarefa de implementação; ele comprova que o plano foi refinado.
 
 Se faltar o carimbo, a arquitetura concreta ou a resolução de uma pendência, não inicie nem continue implementação. Informe o item ausente e solicite a etapa `refine-milestone`. Se o usuário pediu refino e implementação no mesmo trabalho, complete primeiro o refino e só avance quando as decisões necessárias estiverem registradas e o carimbo válido estiver na página.
 
