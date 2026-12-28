@@ -1,15 +1,14 @@
 # astra-os
 
-**Status:** planejada; refino bloqueado pela implementação não verificada da pausa completa do mundo.
+**Status:** planejada.
 
-**Carimbo de prontidão:** PENDENTE — falta comprovar, no Enhanced, uma estratégia que congele todo o mundo e mantenha a janela AstraOS interativa.
+**Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em 2026-12-27.
 
 ## Decisões confirmadas no refino
 
 - AstraOS terá renderizador próprio, como o celular. É uma exceção específica à decisão geral de usar LemonUI fora do celular; outros menus do plugin continuam no padrão LemonUI.
 - LSHP aparece em todas as estações registradas. X-ray aparece somente na sala de Raio X; MRI aparece somente na sala de MRI.
-- **World simulation while using a computer** é uma preferência global, compartilhada entre médicos e entre LSHP mobile/desktop. O padrão é **Active**. A configuração só altera o mundo durante uma sessão do AstraOS.
-- Ao escolher **Paused**, o requisito de produto é congelar todo o mundo GTA enquanto a interface do AstraOS segue responsiva. Escala mínima não conta como pausa. A implementação permanece bloqueada até uma estratégia compatível ser demonstrada.
+- Por decisão do usuário, o mundo e os exames continuam ativos. A opção de pausa global foi adiada.
 
 ## Objetivo
 
@@ -27,7 +26,6 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
   - **Current Shift:** cargo, pontos, tempo restante ou hora extra e progresso de cada tarefa publicada no quadro.
   - **Settings:** limite de pacientes simultâneos de 0 a 40, frequência de callouts (`None`, `Low`, `Medium`, `High`) e acesso ao editor de uniformes de Nurses, Doctors, Surgeons e Reception em `Male`/`Female`. O renderer mobile atual inclui as quatro funções.
   - Reutilizar os mesmos contratos, validações, arquivos, dados por médico e fluxos de edição do LSHP mobile. Alterar um valor em um formato deve refletir no outro sem uma cópia independente dos dados.
-- Adicionar ao LSHP mobile e desktop a preferência global **World simulation while using a computer**, com **Active** como valor inicial. **Paused** deve congelar o mundo inteiro somente enquanto o AstraOS está aberto, preservando a interatividade do AstraOS; fechar a sessão restaura a simulação.
 - Integrar os apps X-ray e MRI ao fluxo físico já existente: eles exibem o procedimento correspondente e permitem iniciar ou cancelar quando as condições da sala e do paciente estiverem satisfeitas. Não criam uma segunda implementação de sessão clínica.
 - Capturar somente os controles necessários durante a sessão desktop. Fechar o AstraOS, levantar-se, trocar de médico ou encerrar/descarregar o plugin deve restaurar foco, controles e estado do jogador, sem prender o usuário à cadeira.
 - Tratar monitor, cadeira ou recurso indisponível com uma saída legível e segura; falha de renderização ou carregamento de um app não pode deixar o jogador sentado sem controle.
@@ -39,7 +37,6 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 - [xray-mri](../em-andamento/xray-mri.md): salas, cadeiras, paciente posicionado, ordem, persistência, cancelamento e sessão de exame existentes.
 - [Hospital Anchors](../concluidas/hospital-anchors.md) e dados do MLO Eclipse 1.6: localização e disponibilidade de cadeiras, monitores e áreas de interação.
 - [player-cellphone](../concluidas/player-cellphone.md): ciclo do LSHP mobile usado como referência para a paridade de recursos e persistência.
-- [Time Adjustments](../concluidas/time-adjustments.md): a pausa do computador deve suspender o relógio do mundo sem alterar sua taxa natural de quatro vezes mais lento.
 - ScriptHookVDotNet Enhanced API v3, LemonUI e renderização 2D do telefone já usada pelo plugin.
 
 ## Plano arquitetural para implementação
@@ -50,7 +47,6 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 - Usar os anchors `Doctor-*` existentes como candidatos para as mesas clínicas; verificar no MLO quais têm monitor antes de registrar uma estação. Reaproveitar as posições documentadas de `ImagingSession` para os consoles de Raio X e MRI e centralizar sua associação no catálogo, sem duplicar coordenadas em dois fluxos.
 - `AstraOsRuntime` é o único dono da sessão de estação e da cadeira do jogador em mesas clínicas e consoles de imagem: estação selecionada, estado de sentar, foco, app ativo e saída. Só abre após confirmar a transição da cadeira e sua disponibilidade. A caixa `−` minimiza um app para o desktop, `X` fecha o app para o desktop e `Esc` fecha a sessão AstraOS. Ao sair, restaura cenário, posição/heading salvos e controles.
 - Sessões de exame continuam pertencendo a `ClinicalRuntime`/`ImagingSession`. `ImagingSession` usa um contrato da sessão de computador para seat e comandos de UI; AstraOS não assume reserva do paciente, avanço do exame, persistência ou pontuação. Isso evita dois owners para a cadeira e para o cancelamento.
-- O modo **Paused** precisa suspender relógio ingame e timers de simulação, inclusive a duração de scan X-ray/MRI, e retomá-los sem avanço acumulado. O canvas, cursor, teclas e o comando de saída continuam no relógio de apresentação. Não reescrever nem multiplicar a taxa `GameClock.MillisecondsPerGameMinute` de `GameClockRate`.
 
 ### Apresentação e apps
 
@@ -61,17 +57,14 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 - Preservar no desktop as quatro funções que o código mobile atual mostra em **Staff uniforms**: Nurses, Doctors, Surgeons e Reception, cada uma com Male/Female.
 - O editor de uniformes continua sendo o editor compartilhado já aberto pelo LSHP mobile. Abrir o editor termina a sessão visual do telefone/computador antes de iniciar a cena de prévia, e o fluxo de salvar/cancelar restaura o controle do jogo conforme o contrato atual.
 
-### Preferências e pausa
+### Simulação
 
-- Adicionar um store global independente dos diretórios `lshp/<doctorId>`: `LumenSante/astra-os/settings.json`, schema versionado v1 com o campo booleano da simulação. Arquivo ausente usa **Active**. Corrupção, versão futura e falha de escrita exibem erro, preservam o original e não alteram as outras preferências.
-- O mesmo store global alimenta os adapters mobile e desktop. A mudança é aplicada à próxima/atual sessão de computador de forma consistente e não pausa o mundo quando apenas o celular está aberto.
-- O requisito de **Paused** é pausa real de mundo, não alteração de velocidade. `SET_TIME_SCALE(0)` ainda executa o jogo numa escala mínima; ativar o pause vanilla interrompe os `Tick` do SHVDN, que a janela usa para renderização e input. Não usar nenhuma dessas opções como se cumprisse o requisito.
-- Antes de iniciar a integração, demonstrar em GTA V Enhanced um ciclo completo de congelar mundo, continuar renderizando e recebendo input no AstraOS, e retomar o mundo ao fechar. O código deve capturar/restaurar qualquer estado global alterado em todos os caminhos de saída. Se não houver mecanismo compatível, manter a milestone bloqueada e não substituir o requisito por slow motion ou congelamento parcial.
+O plugin mantém a taxa de tempo vigente e atualiza a sessão clínica inclusive com o app minimizado. Ao salvar, fecha a estação e retoma a escolta. A pausa configurável fica fora do escopo.
 
 ### Falhas, integração e validação
 
 - A posse dos controls e o app ativo são exclusivos: celular, editor de uniforme, menu F6 e AstraOS não podem disputar input ou apresentar duas telas ao mesmo tempo.
-- Falha do renderer ou app deve encerrar a sessão visual e liberar o jogador. Falha ao ler o arquivo global mantém **Active** como fallback e preserva o arquivo inválido; falha ao salvar mantém o último valor confirmado.
+- Falha do renderer ou app deve encerrar a sessão visual e liberar o jogador.
 - `ClinicalRuntime` persiste a conclusão dos exames e publica pontos como hoje. A janela X-ray/MRI só envia Start/Cancel; fechar durante a varredura segue o cancelamento seguro existente e nunca grava conclusão parcial.
 - Os projetos Legacy e Enhanced usam o mesmo código e assets necessários, sem distribuir a DLL de referência do ScriptHookVDotNet.
 - As regressões sem GTA devem cobrir o catálogo de estação, filtragem de apps, controlador LSHP, persistência global e cleanup. Resolução, alinhamento da moldura, cena de cadeira, pausa completa e comportamento visual dos exames continuam no checklist ingame.
@@ -81,7 +74,6 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 - Substituir ou redesenhar o shell, a moldura ou os outros apps do celular.
 - Disponibilizar ULSA, Maze Bank, Ride4U, Agenda, Developer Settings ou qualquer outro app no AstraOS nesta milestone.
 - Alterar as regras clínicas de encaminhamento, exames, recompensas, pontuação ou persistência de Raio X/MRI.
-- Acrescentar capacidades ao LSHP além da configuração de simulação enquanto o computador está aberto; as capacidades atuais do mobile precisam estar presentes no desktop.
 - Abrir o AstraOS em qualquer cadeira sem estação de computador cadastrada ou fora dos postos suportados do Eclipse Hospital.
 - Criar resultados diagnósticos, achados ou interpretação clínica para os exames.
 - Declarar compatibilidade de coordenadas, animações ou natives no Enhanced apenas por inspeção do código ou pelo simulador.
@@ -96,15 +88,17 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 6. A aba **Current Shift** exibe o mesmo cargo, pontuação, tempo/hora extra e tarefas que o LSHP mobile para o médico ativo. Abrir ou consultar a aba não conclui tarefa nem altera pontuação.
 7. O limite permanece entre 0 e 40 e a frequência oferece `None`, `Low`, `Medium` e `High`, com as validações/persistência atuais do LSHP. Alterações feitas no desktop são visíveis no app mobile, e vice-versa, sem redefinir outras preferências.
 8. O acesso a cada função/modelo de uniforme abre o editor de uniforme já existente, preserva as regras de rascunho, salvar, cancelar e restauração do visual do médico ativo.
-9. **World simulation while using a computer** é global, aparece nos LSHP mobile e desktop e inicia em **Active**. Alterar médicos não muda o valor; abrir somente o telefone nunca pausa o jogo.
-10. Quando a opção está em **Active**, o mundo segue normalmente enquanto AstraOS está aberto. Em **Paused**, relógio, peds/NPCs, veículos, física e duração de exames param enquanto o AstraOS continua desenhando, recebendo input e permitindo fechar; ao fechar, a simulação retoma sem avanço acumulado nem alteração da taxa natural.
-11. A opção global sobrevive a troca de médico e reinício do plugin. Arquivo ausente usa **Active**; corrupção, versão futura ou erro de escrita não substitui dados e não deixa o mundo congelado.
+9. O mundo continua ativo durante a sessão.
+10. Restaurar pelo ícone recupera a janela minimizada.
+11. Textos e logs são em inglês. Corrigir inclusive os erros compartilhados do LSHP em português.
 12. Na sala de Raio X, X-ray só inicia com paciente válido deitado na mesa daquela sala e o operador sentado no console correto. MRI exige as mesmas condições na mesa e console de MRI.
 13. Start, conclusão e cancelamento pelos apps desktop atualizam uma única vez a sessão e a ordem correspondentes, seguindo estados, resultado e gravação de `xray-mri`.
 14. Fechar o app ou AstraOS durante exame segue o cancelamento seguro existente, sem gravar conclusão parcial nem prender paciente, cadeira, input ou pontuação.
 15. Falha de cadeira, monitor, renderer, app, leitura ou gravação produz erro legível, libera a sessão e preserva o estado seguro do mundo e do jogador.
 
 ## Checklist de implementação
+
+- [ ] Manter textos e diagnósticos em inglês.
 
 - [ ] Inventariar monitores/cadeiras clínicas do Eclipse MLO e registrar somente pares estação/monitor confirmados.
 - [ ] Unificar os anchors existentes de Raio X e MRI com o catálogo de estações sem duplicar coordenadas de operação.
@@ -115,10 +109,6 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 - [ ] Implementar registro e filtragem de apps por estação clínica, Raio X ou MRI.
 - [ ] Extrair ações do LSHP para controlador independente de coordenadas de tela e manter adapters mobile/desktop.
 - [ ] Expor no LSHP desktop todas as ações e estados atuais do LSHP mobile.
-- [ ] Adicionar a opção global `World simulation while using a computer`, com persistência versionada independente do médico e default `Active`.
-- [ ] Provar uma técnica de pausa completa do GTA que mantenha o AstraOS interativo e a validação de resume após fechar; se não for possível, manter a milestone bloqueada.
-- [ ] Aplicar a escolha `Active/Paused` somente a sessões AstraOS, incluindo abertura, alteração em runtime e todo caminho de saída.
-- [ ] Suspender e retomar o relógio do mundo e a duração de sessões de exame sem tocar na taxa natural de `GameClockRate`.
 - [ ] Substituir o painel LemonUI de exame pela janela desktop sem deslocar a propriedade da sessão de `ImagingSession`.
 - [ ] Preservar guards de sala/paciente, salvamento idempotente, pontuação e cancelamento de X-ray/MRI.
 - [ ] Tratar cadeira ocupada, monitor ausente, app indisponível, arquivo inválido, erro de gravação, troca de médico e unload.
@@ -131,12 +121,10 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 - [ ] Verificar que X-ray/MRI abrem em estado vazio sem sessão pronta e mantêm Start indisponível.
 - [ ] Verificar que minimizar/restaurar/fechar um app e sair do AstraOS fazem transições distintas e idempotentes.
 - [ ] Verificar paridade de ações LSHP mobile/desktop para Current Shift, limite 0–40, quatro frequências e quatro funções de uniforme, cada uma com dois modelos.
-- [ ] Verificar schema global, default Active, backup, corrupção, versão futura e falha de escrita sem mutação parcial.
 - [ ] Verificar encerramento idempotente da sessão de computador em todos os caminhos de saída.
 - [ ] Verificar que o app de exame apenas envia ações ao `ImagingSession` e não duplica persistência, ordem ou recompensa.
 - [ ] Verificar builds Legacy e Enhanced com renderer/assets e sem a DLL de referência ScriptHookVDotNet.
 - [ ] Executar `scripts/Validate-Startup.ps1` e regressões de persistência/estado após implementação.
-- [ ] Testar a pausa completa em Enhanced e confirmar que tick, desenho, mouse/teclado e fechamento do AstraOS seguem ativos enquanto o mundo fica parado.
 
 ## Validação ingame, dependente do GTA do usuário
 
@@ -145,23 +133,16 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 - [ ] Conferir o fundo, a coluna de ícones, as janelas cinza, o relevo clássico, as fontes/rótulos e a moldura contra a [imagem de referência](../references/astra-os-reference.jpeg).
 - [ ] Abrir/voltar/fechar apps com mouse e teclado e confirmar que o personagem e a sessão se recuperam ao sair do computador.
 - [ ] Comparar LSHP desktop e mobile em dois médicos; conferir Current Shift, limite, frequência, uniformes e estado global da nova preferência.
-- [ ] Com `Active`, confirmar que o mundo prossegue ao abrir LSHP no computador e que usar o telefone não altera a simulação.
-- [ ] Com `Paused`, confirmar congelamento de todo o mundo enquanto a UI responde; fechar AstraOS e confirmar resume sem salto ou estado preso.
-- [ ] Com scan X-ray ou MRI aberto, ativar `Paused`; confirmar que o scan e o relógio param e retomam sem completar em background.
+- [ ] Confirmar que o mundo prossegue ao abrir LSHP no computador e que usar o telefone não altera a simulação.
 - [ ] Tentar iniciar X-ray sem paciente posicionado, com paciente válido na sala correta e na sala errada; confirmar guardas e resultado correspondentes.
 - [ ] Repetir os três cenários de início, conclusão e cancelamento para MRI.
 - [ ] Fechar a janela durante exame e conferir que o paciente, o plantão e os controles não ficam presos nem registram conclusão indevida.
-- [ ] Trocar de médico e encerrar o plantão com AstraOS aberto; confirmar salvamento das configurações, restauração da simulação e limpeza da sessão.
-- [ ] Recarregar o plugin e confirmar persistência das configurações de LSHP e do modo de simulação.
+- [ ] Trocar de médico e encerrar o plantão com AstraOS aberto; confirmar salvamento das configurações, limpeza da sessão.
 
 ## Critério de conclusão
 
-Todos os itens de implementação e validação local devem ter evidência, os builds Legacy e Enhanced devem passar e o comportamento de pausa completa precisa ser demonstrado com a UI interativa no Enhanced. A milestone só pode ser marcada como concluída depois da confirmação do usuário dos cenários ingame; compilação, simulador ou aproximação por slow motion não comprovam o aceite.
-
-## Bloqueio para prontidão
-
-O requisito de pausa completa não tem estratégia comprovada para o SHVDN Enhanced. `SET_TIME_SCALE(0)` mantém uma escala mínima e não congela o mundo; o pause vanilla não chama o loop `Tick` do SHVDN. O usuário confirmou que **Paused** deve congelar o mundo inteiro e autorizou pesquisar uma solução que deixe a UI viva; sem essa prova, não iniciar implementação nem substituir o requisito por outra semântica. Consulte [decisão AstraOS](../../decisoes/astra-os.md).
+Exigir evidências locais, builds Legacy e Enhanced e confirmação do usuário em jogo.
 
 ## Evidências
 
-Refino de 27/12/2026: renderizador próprio; apps condicionados à estação; preferência global com default `Active`; pausa aprovada como congelamento do mundo inteiro. A conferência de `LshpApp`, `LshpArtwork` e `Assets/lshp` confirmou quatro funções mobile em Staff uniforms, incluindo Reception. A arquitetura e a exceção de UI estão registradas. O pause vanilla e `SET_TIME_SCALE(0)` não satisfazem o requisito; ainda não há prova de uma alternativa interativa em Enhanced. `git diff --check` e a verificação manual de links relativos passaram. A tentativa exigida de `scripts/Validate-Docs.ps1` não pôde rodar porque esse arquivo não existe no repositório. Nenhuma implementação foi iniciada. A referência está em `Docs/milestones/references/astra-os-reference.jpeg`.
+Em 27/12/2026 o usuário adiou a pausa. O refino foi liberado para simulação contínua. Ver [decisão](../../decisoes/astra-os.md). O script Validate-Docs.ps1 estava ausente na revisão.
