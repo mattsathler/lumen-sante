@@ -198,7 +198,7 @@ namespace LumenSante.Runtime
             attendStarted=true;
         }
 
-        internal bool Update(Ped player)
+        internal bool Update(Ped player,string name)
         {
             int now=Game.GameTime;
             if(player.Handle!=doctor.Handle || (instrument!=null && origin.DistanceTo(player.Position)>.25f) ||
@@ -284,7 +284,7 @@ namespace LumenSante.Runtime
             instrument.Align(elbow);
             if(now-lockedAt>=450)
             {
-                instrument.Update(camera);
+                instrument.Update(camera,name);
             }
             instrument.Render();
             return true;

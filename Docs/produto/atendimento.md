@@ -4,7 +4,7 @@
 
 ## Fluxo físico do atendimento
 
-O primeiro piloto do rework de pacientes segue **entrada → recepção/conversa → Clínica → espera sentada → chamada pelo médico jogador → acompanhamento até um anchor de atendimento controlado pelo plugin → End visit → saída pela porta principal**. “Clínica” é a sala de emergência no primeiro andar. A ação **End visit** encerra a visita no sistema sem registrar cura ou alta clínica. O destino clínico específico para cada ação continua por definir. Atendimento em leito não equivale automaticamente a internação clínica; essa regra ainda será definida. Consulte a [decisão sobre recepção e leitos](../decisoes/recepcao-e-leitos.md) e a milestone [patients-pilot](../milestones/planejadas/patients-pilot.md).
+O piloto [patients-pilot](../milestones/em-andamento/patients-pilot.md) simula uma visita autônoma. O paciente passa pela recepção, aguarda sentado na Clínica do primeiro andar, é atendido por um médico NPC no consultório e sai pela porta principal. Consulte a [decisão revisada](../decisoes/recepcao-e-leitos.md).
 
 ## Diagnóstico acessível
 

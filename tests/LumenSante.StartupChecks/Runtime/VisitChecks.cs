@@ -1,0 +1,123 @@
+using System;
+using System.IO;
+using System.Linq;
+using LumenSante.Persistence;
+using Stage = LumenSante.Persistence.VisitStage;
+
+internal static partial class Program
+{
+    static void VisitChecks()
+    {
+        var file=Path.Combine(root,"visits.json");
+        using var reader=new StreamReader(typeof(Visit).Assembly.GetManifestResourceStream("Eclipse.tsv"));
+        var rows=reader.ReadToEnd().Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries)
+            .Select(s=>s.Split('\t')).ToDictionary(r=>r[0]);
+        string Kind(string id) => rows.TryGetValue(id,out var r) ? VisitBook.AnchorKind(r[3],r[2],r[1]) : null;
+        string[] Places(string kind) => rows.Keys.Where(k=>Kind(k)==kind).ToArray();
+        var seats=Places("Reception");
+        var chairs=Places("Clinic");
+        var counters=Places("Counter");
+        var beds=Places("Bed");
+        var offices=Places("Office");
+        Assert(offices.Length==4 && offices.Select(VisitBook.DoctorPost).Distinct().Count()==4 &&
+            offices.All(k=>rows[VisitBook.DoctorPost(k)][3]=="Doctor" && rows[k][12]=="82.083"),
+            "Visit four separate first-floor doctor and patient pairs");
+        Assert(chairs.Length==8 && chairs.All(k=>rows[k][12]=="82.083" && rows[k][2]=="Seat") &&
+            counters.Length==3 && counters.All(k=>rows.ContainsKey(k.Replace("Counter","FrontDesk"))) &&
+            seats.Length==16 && beds.Length==27,"Visit catalog has first-floor seats, desks and beds");
+        VisitBook Load() => new VisitBook(file,Kind,new[]{"model"},Console.WriteLine);
+        var book=Load();
+        var a=book.Admit(2,seats[0]);
+        var b=book.Admit(2,seats[1]);
+        var name=a.Name;
+        var id=a.Id;
+        Assert(a.Id!=b.Id && name!=b.Name && book.Admit(2,seats[2])==null &&
+            book.Admit(4,seats[0])==null && book.Admit(4,null)==null,"Visit global admission and identity");
+        Assert(book.Missing(new[]{a,a,null,new Visit { Id=b.Id }}).Single()==b &&
+            book.Missing(Array.Empty<Visit>()).Count()==2,"Visit missing actor recovers without adopting orphan or duplicate");
+        void Step(Visit v,Stage stage,string seat,string origin=null)
+        {
+            Assert(book.Move(v,stage,seat,origin),"Visit transition "+stage);
+            var saved=Load();
+            var restored=saved.Active.Single(x=>x.Id==v.Id);
+            Assert(restored.Name==v.Name && restored.Anchor==seat && restored.Origin==origin &&
+                restored.Stage==stage && restored.WaitMs==v.WaitMs && restored.ConsultMs==v.ConsultMs && saved.Active.Count==2 && saved.Admit(2,seats[2])==null,
+                "Visit reload preserves identity, capacity and position "+stage);
+        }
+        Assert(Load().Active.First().Stage==Stage.Entry && !book.Cross(a,true,0,-1,1),"Visit entry survives actor loss");
+        Step(a,Stage.Reception,seats[0]);
+        Step(b,Stage.Reception,seats[1]);
+        Assert(!book.Move(a,Stage.Counter,null,a.Anchor) && !book.Move(b,Stage.Counter,counters[0],b.Anchor),
+            "Visit missing receptionist and priority");
+        Step(a,Stage.Counter,counters[0],seats[0]);
+        Assert(!book.Move(b,Stage.Counter,counters[0],seats[1]) && book.Taken(seats[0]),"Visit exclusive desk and origin");
+        Step(a,Stage.Reception,seats[0]);
+        Assert(book.FirstInLine(b) && !book.FirstInLine(a),"Visit counter failure yields to the next arrival");
+        Step(b,Stage.Counter,counters[1],seats[1]);
+        Step(b,Stage.Reception,seats[1]);
+        Assert(book.FirstInLine(a),"Visit deferred arrivals retry in order after two blocked counters");
+        Step(a,Stage.Counter,counters[0],seats[0]);
+        Step(a,Stage.Talking,counters[0],seats[0]);
+        Step(a,Stage.Queue,seats[0]);
+        Step(b,Stage.Counter,counters[0],seats[1]);
+        Step(b,Stage.Talking,counters[0],seats[1]);
+        Step(b,Stage.Queue,seats[1]);
+        Assert(!book.Move(b,Stage.ToClinic,chairs[0]) && !book.Move(a,Stage.ToClinic,null),"Visit clinic FIFO and full queue");
+        Step(a,Stage.ToClinic,chairs[0]);
+        Assert(!book.Move(b,Stage.ToClinic,chairs[0]),"Visit exclusive chair");
+        Step(b,Stage.ToClinic,chairs[1]);
+        Step(a,Stage.Seated,chairs[0]);
+        Step(b,Stage.Seated,chairs[1]);
+        var doctor=rows.Values.First(r=>r[3]=="Doctor")[0];
+        Assert(a.WaitMs>=12000 && a.WaitMs<=25000 && a.ConsultMs>=30000 && a.ConsultMs<=60000 &&
+            !a.Elapse(30000,false,true) && !book.Move(a,Stage.ToOffice,offices[0],a.Anchor),
+            "Visit seated waiting is required before consultation");
+        Assert(!a.Elapse(30000,true,false) && a.Elapse(1,true,true) && b.Elapse(30000,true,true) &&
+            !book.Move(b,Stage.ToOffice,offices[1],b.Anchor),"Visit automatic call needs staff and keeps queue order");
+        Assert(!book.Move(a,Stage.ToOffice,beds[0],a.Anchor) && !book.Move(a,Stage.ToOffice,doctor,a.Anchor) &&
+            !book.Move(a,Stage.Leaving,beds[0]),"Visit cannot be escorted to a bed or skip consultation");
+        Step(a,Stage.ToOffice,offices[0],chairs[0]);
+        Step(a,Stage.ToClinic,chairs[0]);
+        Assert(!book.Taken(offices[0]) && book.Taken(chairs[0]),"Visit route cancellation recovers original seat");
+        Step(a,Stage.Seated,chairs[0]);
+        Step(a,Stage.ToOffice,offices[0],chairs[0]);
+        Assert(!book.Move(b,Stage.ToOffice,offices[0],b.Anchor),"Visit occupied office cannot be shared");
+        Step(b,Stage.ToOffice,offices[1],chairs[1]);
+        Step(a,Stage.Consulting,offices[0]);
+        Step(b,Stage.Consulting,offices[1]);
+        int duration=a.ConsultMs;
+        Assert(!a.Elapse(5000,true,false) && !a.Elapse(5000,false,true) && a.ConsultMs==duration &&
+            !a.Elapse(4000,true,true) && book.Save() && !book.Move(a,Stage.Leaving,a.Anchor),
+            "Visit consultation counts only time with both seated");
+        book=Load();
+        a=book.Active.Single(v=>v.Id==id);
+        b=book.Active.Single(v=>v.Id!=id);
+        Assert(a.Name==name && a.ConsultMs==duration-4000 && a.Elapse(duration-4000,true,true) &&
+            b.ConsultMs>=30000 && !book.Taken(chairs[0]),"Visit reload resumes independent consultation timers");
+        Step(a,Stage.Leaving,offices[0]);
+        Assert(!book.Cross(a,true,0,0,1) && !book.Cross(a,true,0,1,1) &&
+            !book.Cross(a,true,3,-1,1) && !book.Cross(a,true,0,-1,6),
+            "Visit threshold excludes interior, lateral points and upstairs");
+        Assert(!book.Cross(a,false,0,-1,1) && !book.Move(a,Stage.Leaving,offices[0]) && book.Taken(offices[0]) &&
+            book.Cross(a,true,0,-1,1) && !book.Taken(offices[0]) && Load().Active.Single().Id==b.Id,"Visit exit releases only after crossing");
+        book.Save();
+        var raw=File.ReadAllText(file);
+        File.WriteAllText(file,"{");
+        Assert(Load().Active.Single().Id==b.Id,"Visit corrupt primary restores backup");
+        File.WriteAllText(file,"{\"Version\":3}");
+        Assert(Load().Blocked && !Load().Save() && File.ReadAllText(file)=="{\"Version\":3}","Visit future data untouched");
+        File.WriteAllText(file,raw.Replace(b.Anchor,doctor));
+        File.WriteAllText(file+".bak","invalid");
+        Assert(Load().Blocked,"Visit invalid role and corrupt backup block admission");
+        File.WriteAllText(file,raw.Replace("ConsultMs","Unknown"));
+        Assert(Load().Blocked,"Visit incomplete snapshot cannot bypass consultation");
+        string legacy="{\"Version\":1,\"Visits\":[{\"Id\":\""+id+"\",\"Name\":\""+name+
+            "\",\"Model\":\"model\",\"Anchor\":\""+beds[0]+"\",\"Stage\":";
+        File.WriteAllText(file,legacy+"8,\"Origin\":\""+chairs[0]+"\"}]}");
+        var prior=Load().Active.Single();
+        Assert(prior.Id==id && prior.Stage==Stage.ToClinic && prior.Anchor==chairs[0] &&
+            Load().Active.Single().WaitMs==prior.WaitMs,"Visit legacy escort returns to clinic without reroll");
+        File.WriteAllText(file,legacy+"9}]}");
+        Assert(Load().Active.Single().Stage==Stage.Leaving,"Visit legacy bed care exits automatically");
+    }
+}

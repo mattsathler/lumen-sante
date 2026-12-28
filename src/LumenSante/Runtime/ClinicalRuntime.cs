@@ -54,7 +54,7 @@ namespace LumenSante.Runtime
             syringeSupply = new SyringeSupply(log);
             this.menus = menus;
             imagingPanel = new Interface.ImagingPanel(menus);
-            patientMenu = menus.Register("Lumen Sante", "Patient care", "Patient options.");
+            patientMenu = menus.Register("Lumen Sante", "Care");
             examMenu = menus.Register("Lumen Sante", "Exams", "Available exams.");
             dispensaryMenu = menus.Register("Lumen Sante", "Supply room", "Ward supplies.");
             collectSampleItem = new NativeItem("Collect blood sample", "Pick up a syringe in the supply room.");
@@ -67,7 +67,7 @@ namespace LumenSante.Runtime
             pickupSyringeItem.Activated += (sender,args) => pickupSyringeActivated=true;
             dispensaryMenu.Add(pickupSyringeItem);
             menus.Icons.Apply(patientMenu.AddSubMenu(examMenu), "work");
-            referItem = new NativeItem("Refer patient","The patient will follow you.");
+            referItem = new NativeItem("Refer");
             menus.Icons.Apply(referItem, "directions_walk", Interface.MenuTone.Positive);
             referItem.Activated += (sender,args) => referActivated=true;
             patientMenu.Add(referItem);
@@ -198,7 +198,7 @@ namespace LumenSante.Runtime
                 {
                     if (inside && ped.IsOnFoot &&
                         hospital.BloodPatient(interactingVisit,out var scene)?.Handle == draw.Patient.Handle &&
-                        draw.Update(ped))
+                        draw.Update(ped,hospital.FullName(interactingVisit)))
                     {
                         if (!draw.Complete) return;
                         var next = c.Copy();
@@ -207,7 +207,7 @@ namespace LumenSante.Runtime
                             ledger.Save(next);
                             syringeSupply.Consume();
                             hospital.CompletePatientAction(interactingVisit,"Sangue");
-                            Notification.PostTicker("Blood sample collected.",false,false);
+                            Notification.PostTicker("Blood sample collected from "+hospital.FullName(interactingVisit)+".",false,false);
                             log($"Blood complete {draw.Place} visit={interactingVisit} credited={index>=0}");
                         }
                     }
@@ -215,7 +215,7 @@ namespace LumenSante.Runtime
                 catch (Exception error)
                 {
                     log("Blood draw " + error);
-                    Notification.PostTicker("Collection interrupted. Check the log.",false,false);
+                    Notification.PostTicker("Collection interrupted for "+hospital.FullName(interactingVisit)+".",false,false);
                 }
                 CancelDraw();
                 return;
@@ -261,12 +261,16 @@ namespace LumenSante.Runtime
                 CloseMenus();
                 if(eligible)
                 {
-                    try { imaging=new ImagingSession(hospital,visit,log,imagingPanel); }
+                    try
+                    {
+                        imaging=new ImagingSession(hospital,visit,log,imagingPanel);
+                        Notification.PostTicker(hospital.FullName(visit)+" is following you.",false,false);
+                    }
                     catch(Exception error)
                     {
                         hospital.ReleasePatient();
                         log("Imaging referral "+error);
-                        Notification.PostTicker("Could not refer patient.",false,false);
+                        Notification.PostTicker("Could not refer "+hospital.FullName(visit)+".",false,false);
                     }
                 }
                 return;
@@ -284,9 +288,13 @@ namespace LumenSante.Runtime
                     if(visit!=examMenuVisit) CloseMenus();
                     else return;
                 }
-                GTA.UI.Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ Exams");
+                GTA.UI.Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ "+hospital.FullName(visit));
                 if(Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED,0,(int)Control.Context))
                 {
+                    string name=hospital.FullName(visit);
+                    patientMenu.Name=examMenu.Name=name;
+                    referItem.Title="Refer "+name;
+                    referItem.Description=name+" will follow you.";
                     examMenuVisit=visit;
                     examMenuPlace=place;
                     menus.Open(patientMenu);
@@ -327,14 +335,14 @@ namespace LumenSante.Runtime
                     ledger.Save(next);
                     imaging.ResumeEscort();
                     log($"Imaging saved {kind} visit={imaging.Visit} points={next.Points-current.Points}");
-                    Notification.PostTicker(Apps.LshpShift.TaskName(next.Tasks[index])+" completed.",false,false);
+                    Notification.PostTicker(Apps.LshpShift.TaskName(next.Tasks[index])+" completed for "+hospital.FullName(imaging.Visit)+".",false,false);
                     return;
                 }
             }
             catch(Exception error)
             {
                 log("Imaging session "+error);
-                Notification.PostTicker("Scan interrupted. Check the shift log.",false,false);
+                Notification.PostTicker("Scan interrupted for "+hospital.FullName(imaging.Visit)+".",false,false);
             }
             CancelDraw();
         }
@@ -353,7 +361,7 @@ namespace LumenSante.Runtime
             if(draw==null)
             {
                 CancelDraw();
-                Notification.PostTicker("Move closer to the patient's arm.",false,false);
+                Notification.PostTicker("Move closer to "+hospital.FullName(visit)+"'s arm.",false,false);
             }
             else syringeSupply.BeginUse();
         }

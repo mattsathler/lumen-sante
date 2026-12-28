@@ -74,7 +74,8 @@ namespace LumenSante
                 characters.TryAdjustTestBalance, waypointTeleporter.Teleport, message => notifications.Push(characters.ActiveId, "maze-bank",
                     "Adjustment declined", message, "statement"));
             CharacterServices.Provider = characters;
-            hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health);
+            hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health, dataDirectory);
+            health.ActiveVisits=()=>hospital.ActiveVisits;
             duty = new DutyRuntime(menus, dataDirectory, health, hospital, phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
             devSettings.OnDuty = () => duty.Working;
             duty.Pay = characters.PayDuty;
@@ -205,6 +206,7 @@ namespace LumenSante
 
         private void OnAborted(object sender, EventArgs args)
         {
+            hospital.SaveVisits();
             devSettings.Close();
             menus.HideAll();
             duty.Stop();

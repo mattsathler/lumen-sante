@@ -126,13 +126,13 @@ namespace LumenSante.Runtime
             return V.Dot(eye-tip,across)/Math.Max(.01f,across.LengthSquared());
         }
 
-        internal void Update(int camera)
+        internal void Update(int camera,string name)
         {
             Function.Call(Hash.SET_MOUSE_CURSOR_THIS_FRAME);
             var step=procedure.Current;
-            string help=step==NeedleProcedure.Step.Find ? "Use a agulha para localizar a veia do paciente" :
-                step==NeedleProcedure.Step.Aspirate ? "Use o êmbolo para colher a amostra" :
-                step==NeedleProcedure.Step.Insert ? "Insira a agulha na veia" : "Remova a agulha";
+            string help=step==NeedleProcedure.Step.Find ? "Use the needle to locate "+name+"'s vein." :
+                step==NeedleProcedure.Step.Aspirate ? "Pull the plunger to collect the sample." :
+                step==NeedleProcedure.Step.Insert ? "Insert the needle into the vein." : "Remove the needle.";
             Screen.ShowHelpTextThisFrame(help);
             var mouse=new P(Input(Control.CursorX),Input(Control.CursorY));
             var old=previous;

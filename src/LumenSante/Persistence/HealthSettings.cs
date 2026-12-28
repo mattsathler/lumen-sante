@@ -179,9 +179,11 @@ namespace LumenSante.Persistence
             Copy(uniforms.TryGetValue(uniform, out var value) ? value : presets[uniform]);
         internal CharacterAppearance Preset(StaffUniform uniform) => Copy(presets[uniform]);
 
+        internal Func<int> ActiveVisits { get; set; }
+
         internal bool SetLimit(int value)
         {
-            if (value < 0 || value > Maximum || !Write("patients", new { Version = 1, Value = value })) return false;
+            if (value < (ActiveVisits?.Invoke() ?? 0) || value > Maximum || !Write("patients", new { Version = 1, Value = value })) return false;
             PatientLimit = value;
             return true;
         }

@@ -25,6 +25,7 @@ internal static partial class Program
         try
         {
             Persistence();
+            VisitChecks();
             SessionClockChecks();
             Success();
             FailureFlows();

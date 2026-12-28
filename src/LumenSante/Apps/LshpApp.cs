@@ -77,7 +77,7 @@ namespace LumenSante.Apps
             {
                 if (input.X >= 76 && input.X < 284) return false;
                 int value = settings.PatientLimit + (input.X < 76 ? -1 : 1);
-                if (value < 0 || value > HealthSettings.Maximum) return false;
+                if (value < (settings.ActiveVisits?.Invoke() ?? 0) || value > HealthSettings.Maximum) return false;
                 saved = settings.SetLimit(value);
             }
             else if (Hit(LshpView.FrequencyTop))

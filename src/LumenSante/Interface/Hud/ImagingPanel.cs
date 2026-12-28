@@ -38,17 +38,18 @@ namespace LumenSante.Interface
             };
         }
 
-        internal bool Draw(ImagingMode mode, bool scanning, int progress)
+        internal bool Draw(string name, ImagingMode mode, bool scanning, int progress)
         {
             bool pressed = activated && !scanning;
             activated = false;
             bool running = scanning || pressed;
             string exam = mode == ImagingMode.Xray ? "X-ray" : "MRI";
+            menu.Name=name;
             command.Enabled = !running;
             command.Title = running ? "Scanning" : "Start scan";
             scan.Value = Math.Min(100, Math.Max(0, progress));
             command.AltTitle = running ? scan.Value + "%" : exam;
-            command.Description = exam + (running ? " in progress." : " ready. Patient positioned.");
+            command.Description = exam + (running ? " in progress." : " ready. "+name+" positioned.");
             host.Present(menu);
             return pressed;
         }

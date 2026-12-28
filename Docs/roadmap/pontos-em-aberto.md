@@ -16,7 +16,7 @@
 
 ## Atendimento e build
 
-- [patients-pilot](../milestones/planejadas/patients-pilot.md) define o limite LSHP para todas as visitas ativas, fila da Clínica por ordem de chegada, chamada até um anchor controlado e a ação **End visit** para saída. Duração e liberação dos leitos durante atendimento continuam em aberto.
+- [patients-pilot](../milestones/em-andamento/patients-pilot.md) — ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
 - Diferenciar atendimento em leito, observação e internação clínica prolongada; definir seus desfechos.
 - Definir catálogo de doenças e exames por especialização, tratamentos e conclusão do atendimento.
 - Definir destaque, descarte, falha, repetição e consequência de diagnóstico incorreto.

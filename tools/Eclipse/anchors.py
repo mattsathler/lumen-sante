@@ -45,6 +45,16 @@ def furniture(i,zone,floor,scene,role,offset=0):
         x,y = x-offset*s,y+offset*c
         yaw = math.degrees(a)-90
         access = x+.85*c,y+.85*s
+    elif zone=="Clinic":
+        assert model=="hash_2BEC7F6A"
+        z += .48*float(entity.find("scaleZ").get("value"))
+        yaw = math.degrees(a)+180
+        access = x+.8*s,y-.8*c
+    elif zone=="Counter":
+        assert model=="hash_F97B5A55"
+        x,y,z = x+2*s,y-2*c,levels[1]+origin[2]
+        yaw = math.degrees(a)
+        access = x,y
     elif model.endswith(("couch01","couch02")):
         # The two adjacent rooms have couches against opposite sides of a wall.
         side = min((-1,1),key=lambda d:domains[floor].distance(S.Point(x-d*s,y+d*c)))
@@ -119,6 +129,20 @@ for zone,center,scene in [("Lobby",(-672.461,325.245),"Talk")]:
         assert domains[1].covers(p.buffer(.26))
         add(zone+str(side),zone,scene,"Visitor" if side<0 else "Patient",1,
             (p.x,p.y,82.083),90*side,(p.x,p.y))
+
+# Opposing rows inside the first-floor examination suite.
+suite = next(r for r in mlo.findall("rooms/Item") if r.findtext("name")=="untersuchung")
+for i in (1076,1077,1192,1193,1194,1195,1196,1197):
+    assert str(i) in suite.findtext("attachedObjects").split()
+    furniture(i,"Clinic",1,"Seat","Patient")
+for i in (430,431,432):
+    furniture(i,"Counter",1,"Talk","Patient")
+
+# All reception, counter, clinic and office approaches must share a walkable component.
+approaches = [S.Point(*row[7:9]) for row in rows.values()
+              if row[0] in ("Reception","Counter","Clinic","Office","Doctor")]
+assert any(part.buffer(.002).covers(S.MultiPoint(approaches))
+           for part in S.get_parts(domains[1])), "Disconnected first-floor visit route"
 
 # Every physically distinct bed in the two third-floor rooms must have one row.
 bed_positions = []

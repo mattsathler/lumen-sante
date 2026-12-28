@@ -12,7 +12,7 @@ using LumenSante.Persistence;
 
 namespace LumenSante.Runtime
 {
-    internal sealed class HospitalPopulation
+    internal sealed partial class HospitalPopulation
     {
         private enum Phase { Loading, Arriving, Occupied, Leaving }
 
@@ -41,7 +41,7 @@ namespace LumenSante.Runtime
 
         private sealed class Actor
         {
-            public Place Place;
+            public Place Place, Departing;
             public Employee Employee;
             public DateTime Shift;
             public Phase Phase;
@@ -55,7 +55,10 @@ namespace LumenSante.Runtime
             public string Dictionary, Clip;
             public bool BedAligned;
             public Func<int,bool> Returning;
-            public readonly string VisitId = Guid.NewGuid().ToString("N");
+            public Visit Visit;
+            public string VisitId => Visit?.Id;
+            public int NextWalk, LastMove, LastVisitTick, NextExchange;
+            public Vector3 LastPosition;
             public bool Evaluated, TemperatureTaken, BloodTaken, FluidsTaken, Treated;
         }
 
@@ -123,7 +126,7 @@ namespace LumenSante.Runtime
         internal bool UsesAnimation(string dictionary) => actors.Any(a=>a.Dictionary==dictionary);
 
         bool BedAvailable(Actor actor,Place place) =>
-            place.IsBed && place.Role=="Patient" && !actors.Any(a=>a!=actor && a.Place==place) &&
+            place.IsBed && place.Role=="Patient" && !visits.Taken(place.Id,actor.Visit) && !actors.Any(a=>a!=actor && a.Place==place) &&
             !PlaceTaken(place,actor.Ped);
 
         internal bool FindReturnBed(string visit,Vector3 player,out string id,out Vector3 gate)
@@ -158,6 +161,7 @@ namespace LumenSante.Runtime
                 Function.Call(Hash.REQUEST_ANIM_DICT,dictionary);
                 return false;
             }
+            if (!visits.Move(actor.Visit,VisitStage.Care,place.Id)) return false;
             var previous=actor.Dictionary;
             actor.Place=place;
             SetBedAnimation(actor);
@@ -187,7 +191,7 @@ namespace LumenSante.Runtime
                 ped.IsPositionFrozen=false;
                 a.BedAligned=false;
                 a.WalkRetries=0;
-                a.Since=now;
+                a.LastMove=a.Since=now;
                 a.Phase=Phase.Arriving;
                 Walk(ped,a.Place.Gate);
             }
@@ -213,7 +217,7 @@ namespace LumenSante.Runtime
         }
         internal bool ReservePatient(string visit)
         {
-            var actor=actors.FirstOrDefault(a=>a.VisitId==visit && a.Phase==Phase.Occupied &&
+            var actor=actors.FirstOrDefault(a=>visit!=null && a.VisitId==visit && a.Visit.Stage==VisitStage.Care && a.Phase==Phase.Occupied &&
                 a.Ped.Exists() && !a.Ped.IsDead);
             if(actor==null) return false;
             reserved=actor;
@@ -233,7 +237,7 @@ namespace LumenSante.Runtime
             foreach (var actor in actors)
             {
                 var p = actor.Place;
-                if (actor.Returning!=null || actor.Phase != Phase.Occupied || p.Role != "Patient" || (p.IsBed && !actor.BedAligned) ||
+                if (actor.Visit?.Stage!=VisitStage.Care || actor.Returning!=null || actor.Phase != Phase.Occupied || p.Role != "Patient" || (p.IsBed && !actor.BedAligned) ||
                     !actor.Ped.Exists() || actor.Ped.IsDead || (bedOnly && !p.IsBed)) continue;
                 if(sample=="Imaging" && (actor.Ped.IsRagdoll || actor.Ped.IsInVehicle() ||
                     actor.Ped.Position.DistanceTo(player)>2.5f)) continue;
@@ -260,19 +264,19 @@ namespace LumenSante.Runtime
             place = chosenPlace.Id;
             available = nearestAvailable != null;
             alreadyDone = nearestAvailable == null;
-            reserved = nearestAvailable;
-            return reserved?.VisitId;
+            reserved = chosen;
+            return chosen.VisitId;
         }
 
         internal bool CompletePatientAction(string visit, string sample)
         {
-            var actor=actors.FirstOrDefault(a=>a.VisitId==visit && a.Phase==Phase.Occupied &&
+            var actor=actors.FirstOrDefault(a=>visit!=null && a.VisitId==visit && a.Visit.Stage==VisitStage.Care && a.Phase==Phase.Occupied &&
                 a.Ped.Exists() && !a.Ped.IsDead);
             if(actor==null) return false;
             if (sample == null) actor.Evaluated = true;
             else if (sample == "Temperatura") actor.TemperatureTaken = true;
             else if (sample == "Tratar") actor.Treated = true;
-            else if (sample == "Sangue") actor.BloodTaken = true;
+            else if (sample == "Sangue") { actor.Visit.BloodTaken = actor.BloodTaken = true; visits.Save(); }
             else actor.FluidsTaken = true;
             return true;
         }
@@ -306,7 +310,7 @@ namespace LumenSante.Runtime
         private bool initialized;
         private bool populationCleared;
 
-        public HospitalPopulation(Action<string> log, IHealthSettings health)
+        public HospitalPopulation(Action<string> log, IHealthSettings health, string directory)
         {
             this.health = health;
             this.log = log;
@@ -314,6 +318,11 @@ namespace LumenSante.Runtime
             {
                 string line;
                 while ((line = reader.ReadLine()) != null) places.Add(new Place(line));
+            }
+            using (var process = System.Diagnostics.Process.GetCurrentProcess())
+            {
+                string file = "visits-" + process.StartTime.ToUniversalTime().Ticks + ".json";
+                visits = new VisitBook(Path.Combine(directory,file), AnchorKind,patientModels,log);
             }
             // Standing posts on the second floor, independent of bed and visitor reservations.
             void Post(string role, float x, float y)
@@ -472,11 +481,12 @@ namespace LumenSante.Runtime
                         Evacuate(actor,now);
                     }
                 }
+                UpdateAdmissions(now);
                 Reserve(player, now);
                 if (now - lastReport >= 15000)
                 {
                     lastReport = now;
-                    log("Eclipse 1.6 " + actors.Count + " reserved. Occupied " +
+                    log("Eclipse 1.6 visits=" + ActiveVisits + " limit=" + PatientLimit + " actors=" + actors.Count + " occupied=" +
                         string.Join(", ", actors.Where(a => a.Phase == Phase.Occupied).Select(a => a.Place.Id)));
                 }
             }
@@ -490,7 +500,7 @@ namespace LumenSante.Runtime
         {
             if (actors.Count >= Capacity || health.Owner == null) return;
             var remaining = new Dictionary<string,int> {
-                ["Patient"] = PatientLimit, ["Visitor"] = VisitorLimit,
+                ["Patient"] = 0, ["Visitor"] = VisitorLimit,
                 ["Doctor"] = 0, ["Receptionist"] = 0, ["Nurse"] = 0, ["Surgeon"] = 0
             };
             foreach (var member in team)
@@ -501,16 +511,16 @@ namespace LumenSante.Runtime
                 && now >= p.Retry && player.DistanceTo(p.Start) > 2 && player.DistanceTo(p.Pose) > 1
                 && !actors.Any(a => a.Place == p || (!initial && a.Phase != Phase.Occupied &&
                     (a.Place.Start.DistanceTo(p.Start) < .8f || a.Place.Gate.DistanceTo(p.Gate) < .7f))))
-                .OrderBy(p => actors.Count(a => a.Place.Zone == p.Zone && a.Place.Role == p.Role) / (double)Quota(p.Zone))
+                .OrderBy(p => p.Zone=="FrontDesk" ? 0 : 1)
+                .ThenBy(p => actors.Count(a => a.Place.Zone == p.Zone && a.Place.Role == p.Role) / (double)Quota(p.Zone))
                 .ThenBy(p => random.Next()).FirstOrDefault();
             if (candidate == null) return;
             var employee = posts.Available(candidate.Role, health.Available);
-            if (employee == null && candidate.Role != "Patient" && candidate.Role != "Visitor") return;
+            if (employee == null && candidate.Role != "Visitor") return;
             var uniform = employee == null ? null : health.Uniform(employee.Uniform);
             if (employee != null && (uniform == null || uniform.Female != employee.Female)) return;
-            var models = candidate.Role == "Patient" ? patientModels : visitorModels;
             var modelName = uniform != null ? (uniform.Female ? "mp_f_freemode_01" : "mp_m_freemode_01") :
-                models[random.Next(models.Length)];
+                visitorModels[random.Next(visitorModels.Length)];
             var actor = new Actor { Place = candidate, Since = now, Duration = random.Next(65000,155000),
                 Model = new Model(modelName), Uniform = uniform, Employee = employee, Shift = shift };
             if (candidate.IsBed) SetBedAnimation(actor);
@@ -592,9 +602,6 @@ namespace LumenSante.Runtime
             }
             if (a.Phase == Phase.Loading)
             {
-                // Cancel reservations that no longer fit before spawning a new patient.
-                if (p.Role == "Patient" && actors.Count(actor => actor.Place.Role == "Patient") > PatientLimit)
-                    return false;
                 if (age > 10000 || !a.Model.IsValid || !a.Model.IsPed)
                     throw new InvalidOperationException("Unavailable model or animation " + a.Model.Hash + " " + a.Dictionary);
                 a.Model.Request();
@@ -609,6 +616,17 @@ namespace LumenSante.Runtime
                     if ((p.Scene == "Seat" || p.IsBed) ? PlaceTaken(p) :
                         Function.Call<bool>(Hash.IS_ANY_PED_NEAR_POINT,spawn.X,spawn.Y,p.Gate.Z+.85f,.55f))
                         return false;
+                }
+                else if (a.Visit!=null && a.Visit.Stage!=VisitStage.Entry)
+                {
+                    spawn = p.Start;
+                    if (Function.Call<bool>(Hash.IS_ANY_PED_NEAR_POINT,spawn.X,spawn.Y,spawn.Z+.9f,.45f))
+                        spawn=p.Gate;
+                    if (Function.Call<bool>(Hash.IS_ANY_PED_NEAR_POINT,spawn.X,spawn.Y,spawn.Z+.9f,.45f))
+                    {
+                        a.Since=now;
+                        return true;
+                    }
                 }
                 else if (!StreetEntry(now,out spawn))
                 {
@@ -633,7 +651,7 @@ namespace LumenSante.Runtime
                             .Where(cut => cut > 0 && Function.Call<bool>(Hash.IS_PED_COMPONENT_VARIATION_VALID, handle, 2, cut, 0))
                             .ToArray();
                         if (cuts.Length > 0) staffHair[female] = cuts;
-                        else log("Eclipse: sem corte disponível para " + a.Model.Hash);
+                        else log("Eclipse: no hair available for " + a.Model.Hash);
                     }
                     a.Employee.Style(a.Uniform, cuts, Function.Call<int>(Hash.GET_NUM_PED_HAIR_TINTS),
                         female ? 0 : Function.Call<int>(Hash.GET_PED_HEAD_OVERLAY_NUM, 1));
@@ -645,6 +663,11 @@ namespace LumenSante.Runtime
                     Occupy(a,now,true);
                     return true;
                 }
+                if (a.Visit!=null)
+                {
+                    Route(a,now);
+                    return true;
+                }
                 log("Eclipse street entry " + p.Id + " " + spawn);
                 Walk(a.Ped,p.Gate);
                 a.Phase = Phase.Arriving;
@@ -652,7 +675,8 @@ namespace LumenSante.Runtime
                 return true;
             }
             var ped = a.Ped;
-            if (!ped.Exists() || ped.IsDead) return false;
+            if (ped==null || !ped.Exists() || ped.IsDead) return false;
+            if (a.Visit!=null) return TickVisit(a,now);
             var pos = ped.Position;
             if (a.Phase != Phase.Occupied)
             {
@@ -822,6 +846,19 @@ namespace LumenSante.Runtime
 
         private void Evacuate(Actor actor,int now)
         {
+            if (actor.Visit!=null)
+            {
+                if (actor.Phase==Phase.Loading && actor.Ped==null && actor.Visit.Stage==VisitStage.Entry)
+                {
+                    // Keep the visit and try a different local model after a streaming failure.
+                    var options=patientModels.Where(m=>m!=actor.Visit.Model).ToArray();
+                    var old=actor.Visit.Model;
+                    actor.Visit.Model=options[random.Next(options.Length)];
+                    if (!visits.Save()) actor.Visit.Model=old;
+                }
+                Suspend(actor,now);
+                return;
+            }
             var ped=actor.Ped;
             if (ped==null || !ped.Exists() || ped.IsDead)
             {
@@ -840,7 +877,8 @@ namespace LumenSante.Runtime
 
         private void Release(Actor actor, int now, int delay)
         {
-            if (actor.Employee == null && actor.Phase == Phase.Leaving && actor.Ped != null && actor.Ped.Exists() &&
+            if (actor.Visit!=null) { Suspend(actor,now); return; }
+            if (actor.Place.Role=="Visitor" && actor.Phase == Phase.Leaving && actor.Ped != null && actor.Ped.Exists() &&
                 !actor.Ped.IsDead && actor.Ped.Position.DistanceTo2D(MainDoor) > 1.5f)
             {
                 Evacuate(actor,now);
@@ -878,12 +916,19 @@ namespace LumenSante.Runtime
             catch (Exception e) { log("Eclipse streaming cleanup " + e.Message); }
         }
 
+        internal void SaveVisits()
+        {
+            if (visits.Active.Count>0) visits.Save();
+        }
+
         public void Clear()
         {
+            SaveVisits();
             foreach (var actor in actors.ToArray())
             {
                 try
                 {
+                    if (actor.Visit!=null) { Suspend(actor,Game.GameTime); continue; }
                     var ped=actor.Ped;
                     if (ped==null || !ped.Exists()) continue;
                     ped.IsPositionFrozen=false;

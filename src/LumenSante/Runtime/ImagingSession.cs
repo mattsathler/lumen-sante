@@ -57,6 +57,7 @@ namespace LumenSante.Runtime
         internal bool Escorting => stage==Stage.Rising || stage==Stage.Following || stage==Stage.Ready ||
             stage==Stage.LeavingTable || stage==Stage.Returning;
 
+        readonly string name;
         readonly Interface.ImagingPanel panel;
         internal ImagingSession(HospitalPopulation hospital,string visit,Action<string> log,Interface.ImagingPanel panel)
         {
@@ -64,8 +65,9 @@ namespace LumenSante.Runtime
             this.hospital=hospital;
             this.log=log;
             Visit=visit;
+            name=hospital.FullName(visit);
             patient=hospital.ImagingPatient(visit,out var gate,out bed);
-            if(patient==null) throw new InvalidOperationException("Patient unavailable.");
+            if(patient==null) throw new InvalidOperationException(name+" unavailable.");
             origin=patient.Position;
             exit=gate+V.WorldUp;
             if(bed && origin.DistanceTo(exit)>2.2f) throw new InvalidOperationException("Bed access blocked.");
@@ -84,7 +86,7 @@ namespace LumenSante.Runtime
         {
             Enter(Stage.Cancelled);
             log("Imaging abort "+reason);
-            Notification.PostTicker(reason,false,false);
+            Notification.PostTicker(reason.Contains(name) ? reason : name+" — "+reason,false,false);
             return false;
         }
 
@@ -204,10 +206,10 @@ namespace LumenSante.Runtime
             }
             if(stage==Stage.Panel)
             {
-                if(panel.Draw(mode,false,0)) Enter(Stage.Scanning);
+                if(panel.Draw(name,mode,false,0)) Enter(Stage.Scanning);
                 return true;
             }
-            panel.Draw(mode,true,elapsed*100/room.Duration);
+            panel.Draw(name,mode,true,elapsed*100/room.Duration);
             Sweep(Math.Min(1f,elapsed/(float)room.Duration));
             if(elapsed>=room.Duration) Enter(Stage.Complete);
             return true;
@@ -223,7 +225,7 @@ namespace LumenSante.Runtime
                 lastPosition=p;
                 movedAt=now;
             }
-            if(now-movedAt>15000) return Cancel("Patient lost the route. Referral cancelled.");
+            if(now-movedAt>15000) return Cancel(name+" lost the route. Referral cancelled.");
             if(gap>1.45f && now>=nextRoute && (pos.DistanceTo(routeTarget)>.65f || now>=nextRoute+2500))
                 Walk(pos-V.WorldUp,.85f);
 
@@ -231,7 +233,7 @@ namespace LumenSante.Runtime
             if(phoneOpen) return true;
             if(hospital.FindReturnBed(Visit,pos,out bedId,out bedGate))
             {
-                if(Prompt("Lay patient in bed"))
+                if(Prompt("Lay "+name+" in bed"))
                 {
                     log($"Imaging {Visit} bed={bedId} patientDistance={p.DistanceTo(bedGate+V.WorldUp):F2}");
                     Walk(bedGate,.22f);
@@ -249,11 +251,11 @@ namespace LumenSante.Runtime
             if(near==null)
             {
                 if(stage==Stage.Ready) Enter(Stage.Following);
-                Screen.ShowHelpTextThisFrame("Lead the patient to a free bed or an exam room.");
+                Screen.ShowHelpTextThisFrame("Lead "+name+" to a free bed or an exam room.");
                 return true;
             }
             if(stage!=Stage.Ready) Enter(Stage.Ready);
-            if(!Prompt("Position patient")) return true;
+            if(!Prompt("Position "+name)) return true;
             room=near;
             if(!requested)
             {
@@ -270,7 +272,7 @@ namespace LumenSante.Runtime
         bool Position(int elapsed)
         {
             bool playing=Function.Call<bool>(Hash.IS_ENTITY_PLAYING_ANIM,patient.Handle,Dictionary,Clip,3);
-            if(!playing) return elapsed<900 || Cancel("Could not position the patient.");
+            if(!playing) return elapsed<900 || Cancel("Could not position "+name+".");
             var pelvis=BonePoint(Bone.SkelPelvis);
             var direction=BonePoint(Bone.SkelHead)-pelvis;
             var delta=(float)(Math.Atan2(-direction.X,direction.Y)*180/Math.PI);
@@ -282,7 +284,7 @@ namespace LumenSante.Runtime
             Move(approach+(target-approach)*Ease(elapsed/1450f));
             if(elapsed>1700 && pelvis.DistanceTo(room.Table)<.07f && direction.LengthSquared()>.04f && Math.Abs(correction)<4)
                 Enter(Stage.Console);
-            else if(elapsed>3500) return Cancel("Could not align the patient on the table.");
+            else if(elapsed>3500) return Cancel("Could not align "+name+" on the table.");
             return true;
         }
 
@@ -313,7 +315,7 @@ namespace LumenSante.Runtime
             if(career.Shift==null || !player.IsOnFoot || !hospital.Inside(player) ||
                 hospital.ImagingPatient(Visit,out _,out _)?.Handle!=patient.Handle ||
                 player.Position.DistanceTo(patient.Position)>24f || patient.IsInVehicle() || patient.IsRagdoll)
-                return Cancel("Patient unavailable or too far away.");
+                return Cancel(name+" unavailable or too far away.");
             if(room!=null && (!career.CanImage(room.Kind,Visit) || player.Position.DistanceTo(room.Table)>8f ||
                 Math.Abs(player.Position.Z-room.Table.Z)>1.6f ||
                 patient.Position.DistanceTo(room.Table)>4f)) return Cancel("Scan interrupted. Check the room.");
@@ -334,8 +336,8 @@ namespace LumenSante.Runtime
                     if(elapsed>=1100) StartFollowing(now);
                     return true;
                 case Stage.Returning:
-                    if(elapsed>30000) return Cancel("Patient could not reach the bed.");
-                    Screen.ShowHelpTextThisFrame("Keep the bedside clear for the patient.");
+                    if(elapsed>30000) return Cancel(name+" could not reach the bed.");
+                    Screen.ShowHelpTextThisFrame("Keep the bedside clear for "+name+".");
                     if(patient.Position.DistanceTo(bedGate+V.WorldUp)>.50f) return true;
                     if(!hospital.SettleAtBed(Visit,bedId)) return true;
                     Enter(Stage.Resting);
@@ -347,7 +349,7 @@ namespace LumenSante.Runtime
                     Screen.ShowHelpTextThisFrame("Keep clear of the table for "+room.Title+".~n~Backspace to cancel");
                     if(!Function.Call<bool>(Hash.HAS_ANIM_DICT_LOADED,Dictionary))
                         return elapsed<5000 || Cancel("Could not load scan animation.");
-                    if(elapsed>14000) return Cancel("Patient could not reach the table.");
+                    if(elapsed>14000) return Cancel(name+" could not reach the table.");
                     if(patient.Position.DistanceTo(room.Gate+V.WorldUp)>.50f) return true;
                     approach=patient.Position;
                     dismount=approach;
@@ -363,7 +365,7 @@ namespace LumenSante.Runtime
                 case Stage.Scanning:
                     if(!Function.Call<bool>(Hash.IS_ENTITY_PLAYING_ANIM,patient.Handle,Dictionary,Clip,3) ||
                         BonePoint(Bone.SkelPelvis).DistanceTo(room.Table)>.15f)
-                        return Cancel("Patient moved out of position.");
+                        return Cancel(name+" moved out of position.");
                     if(stage==Stage.Console)
                     {
                         if(AtConsole(player.Position) && Prompt("Sit down • "+room.Title)) Sit(player);
