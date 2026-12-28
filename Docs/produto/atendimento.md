@@ -18,7 +18,7 @@ No fluxo de diagnóstico do jogador, o próprio jogador executa os exames; NPCs 
 
 ## Consulta autônoma NPC→NPC
 
-A [decisão de doenças NPC](../decisoes/patients-diseases.md) e a milestone [patients-diseases](../milestones/em-andamento/patients-diseases.md) estendem o ciclo ambiental do [patients-pilot](../milestones/concluidas/patients-pilot.md): cada visita recebe doença verdadeira, queixa e background procedural, e um médico NPC de plantão conduz exames simulados, diagnóstico correto e tratamento sem o jogador. A cena sentada existente é mantida; os passos são registrados no `startup.log`. Esta simulação clínica é independente do diagnóstico e dos exames que o jogador fará em outro fluxo.
+A [decisão de doenças NPC](../decisoes/patients-diseases.md) e a milestone [patients-diseases](../milestones/concluidas/patients-diseases.md) estendem o ciclo ambiental do [patients-pilot](../milestones/concluidas/patients-pilot.md): cada visita recebe doença verdadeira, queixa e background procedural, e um médico NPC de plantão conduz exames simulados, diagnóstico correto e tratamento sem o jogador. A cena sentada existente é mantida; os passos são registrados no `startup.log`. Esta simulação clínica é independente do diagnóstico e dos exames que o jogador fará em outro fluxo.
 
 Na consulta NPC, resultados de exames podem eliminar possibilidades do diagnóstico interno do caso. Uma regra futura separada fará exames do jogador removerem doenças das opções de tratamento oferecidas ao jogador; essa filtragem não faz parte de `patients-diseases`.
 

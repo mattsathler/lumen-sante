@@ -14,3 +14,4 @@
 - [ui-rework](ui-rework.md) foi entregue em 27/12/2026 com menus LemonUI e acompanhamento do plantão pelo LSHP.
 - [patients-pilot](patients-pilot.md) foi entregue em 27/12/2026 com recepção, espera sentada, consultas autônomas e saída dos pacientes.
 - [astra-os](astra-os.md): entregue por aceite do usuário em 28/12/2026. O checklist ingame foi aceito pelo pedido direto de encerramento.
+- [patients-diseases](patients-diseases.md) foi entregue por aceite do usuário em 28/12/2026.

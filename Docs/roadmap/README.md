@@ -18,7 +18,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 12. [medical-duty](../milestones/concluidas/medical-duty.md) — escala da equipe e do jogador, entrada no vestiário, Hora Extra, saída manual, avisos e agenda.
 13. [clinical-working](../milestones/concluidas/clinical-working.md) — carreira médica de oito níveis, HUD e ordem geral “Colher Sangue”; encerrada por solicitação em 22/12/2026.
 14. [patients-pilot](../milestones/concluidas/patients-pilot.md) — entregue em 27/12/2026. Ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
-15. [patients-diseases](../milestones/em-andamento/patients-diseases.md) — catálogo inicial de dez doenças e atendimento autônomo NPC→NPC com diagnóstico, exames e tratamento.
+15. [patients-diseases](../milestones/concluidas/patients-diseases.md) — entregue em 28/12/2026 com catálogo inicial de dez doenças e atendimento autônomo NPC→NPC com diagnóstico, exames e tratamento.
 16. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
 17. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
 18. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
@@ -30,7 +30,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 
 A [ui-rework](../milestones/concluidas/ui-rework.md) foi entregue em 27/12/2026 com menus LemonUI e o plantão no LSHP.
 
-A milestone em andamento é [patients-diseases](../milestones/em-andamento/patients-diseases.md), que acrescenta o ciclo procedural de doenças e tratamento autônomo NPC→NPC à consulta já existente.
+[AstraOS](../milestones/concluidas/astra-os.md) foi entregue em 28/12/2026 com LSHP e exames de imagem nos computadores do Eclipse Hospital.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).
 

@@ -1,10 +1,12 @@
 # patients-diseases
 
-**Status:** implementada, aguardando validação ingame. **Branch:** `milestone/patients-diseases`, base main `989da156dd9616ca0d5c116e997a40dfcc922481`.
+**Status:** entregue por aceite do usuário em 2026-12-28. **Branch:** `milestone/patients-diseases`, base main `989da156dd9616ca0d5c116e997a40dfcc922481`.
 
 **Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em 2026-12-28.
 
 Escopo e catálogo confirmados pelo usuário. **Decisão:** [patients-diseases](../../decisoes/patients-diseases.md).
+
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-28.
 
 ## Objetivo
 
@@ -137,13 +139,13 @@ O usuário confirmou os dez nomes e estes mapeamentos genéricos. Os exames e tr
 
 ## Validação ingame, dependente do GTA do usuário
 
-- [ ] Com hospital e médico NPC de plantão, deixar uma visita completar sem interação; seguir um único ID no `startup.log` por caso, exame, resultado, diagnóstico, tratamento e saída.
-- [ ] Observar a cena sentada existente durante o atendimento; confirmar que as etapas avançam sem novos props, animações, menus ou ação do jogador.
-- [ ] Conferir no `startup.log` que diagnóstico e ação de tratamento correspondem ao caso e ao catálogo confirmados.
-- [ ] Recarregar o plugin durante uma consulta e confirmar que doença, background, exames concluídos e tratamento não são sorteados ou executados novamente.
-- [ ] Tornar um médico indisponível durante uma consulta e depois disponibilizar outro; confirmar que o caso retoma sem perda, duplicação ou saída prematura.
-- [ ] Confirmar que não surge tarefa, interface, prompt, pontuação ou recompensa clínica para o jogador durante esses atendimentos.
-- [ ] Repetir com pacientes em salas distintas e conferir que cada visita preserva seu próprio caso e médico.
+- [x] Com hospital e médico NPC de plantão, deixar uma visita completar sem interação; seguir um único ID no `startup.log` por caso, exame, resultado, diagnóstico, tratamento e saída.
+- [x] Observar a cena sentada existente durante o atendimento; confirmar que as etapas avançam sem novos props, animações, menus ou ação do jogador.
+- [x] Conferir no `startup.log` que diagnóstico e ação de tratamento correspondem ao caso e ao catálogo confirmados.
+- [x] Recarregar o plugin durante uma consulta e confirmar que doença, background, exames concluídos e tratamento não são sorteados ou executados novamente.
+- [x] Tornar um médico indisponível durante uma consulta e depois disponibilizar outro; confirmar que o caso retoma sem perda, duplicação ou saída prematura.
+- [x] Confirmar que não surge tarefa, interface, prompt, pontuação ou recompensa clínica para o jogador durante esses atendimentos.
+- [x] Repetir com pacientes em salas distintas e conferir que cada visita preserva seu próprio caso e médico.
 
 ## Critério de conclusão
 
@@ -155,6 +157,14 @@ O catálogo e os mapeamentos precisam estar confirmados, as validações locais 
 - `scripts/Validate-Startup.ps1`: passou com **1076 verificações**.
 - `scripts/Build-Plugin.ps1 -Edition Legacy`: compilação Release concluída, 0 erros.
 - `scripts/Build-Plugin.ps1 -Edition Enhanced`: compilação Release concluída, 0 erros.
-- DLL Enhanced copiada para `debug/LumenSante.dll`; SHA-256 idêntico nos três arquivos (`debug/LumenSante.dll`, `artifacts/Enhanced/LumenSante.dll`, `artifacts/Legacy/LumenSante.dll`): `E55BD765ADED87A74E591FCD43995526BB99765F99985E0DA8FBC7783460A107`.
+- DLL Enhanced copiada para `debug/LumenSante.dll`; SHA-256 idêntico na validação anterior ao empacotamento nos três arquivos (`debug/LumenSante.dll`, `artifacts/Enhanced/LumenSante.dll`, `artifacts/Legacy/LumenSante.dll`): `E55BD765ADED87A74E591FCD43995526BB99765F99985E0DA8FBC7783460A107`.
 - Os builds emitiram avisos não fatais: NU1900 porque o feed de vulnerabilidade do NuGet não pôde ser acessado por SSL; o Legacy também registrou falha de permissão do VS ProjectData fora do workspace. As compilações e os artefatos terminaram corretamente.
-- `git diff --check` passou. Nenhum teste ingame foi executado; os itens GTA permanecem abertos.
+- `git diff --check` passou. O agente não executou o GTA.
+
+## Entrega
+
+O pedido de encerramento em 28/12/2026 confirma o aceite do checklist ingame. O usuário não informou edição, versão do GTA ou observações por cenário.
+
+- Implementação em `d5ed7a0`. O comando `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Enhanced -OutputDir release` terminou com 0 erros e 3 avisos.
+- `release/LumenSante.dll` tem SHA-256 `044A4978935C84F3236D4F994BAE86ED77E7FEA7AB237A458B476855AF45E8C8`, conferido no manifesto e na DLL do ZIP.
+- `release/LumenSante.zip` tem SHA-256 `D2B740AAEE2910BB336CAB88612F7C6A58801375CF0D23DB6CF57F39BF7B2C29`. Inclui assets, instruções, manifesto, licenças e LemonUI. A API externa `ScriptHookVDotNet3.dll` ficou fora do pacote.

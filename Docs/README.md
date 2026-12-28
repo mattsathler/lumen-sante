@@ -6,6 +6,8 @@ Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A d
 
 [AstraOS](milestones/concluidas/astra-os.md) foi entregue por aceite do usuário em 28/12/2026, com o pacote Release registrado na milestone.
 
+[patients-diseases](milestones/concluidas/patients-diseases.md) foi entregue em 28/12/2026 com dez doenças e atendimento autônomo entre NPCs.
+
 | Pasta | Uso |
 |---|---|
 | `produto/` | Visão do jogo, princípios e escopo acordado |

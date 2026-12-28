@@ -31,3 +31,4 @@ Para encerrar uma milestone aceita e gerar o pacote final, siga [close-milestone
 - [xray-mri](em-andamento/xray-mri.md) — encaminhamento, Raio X e MRI no Eclipse.
 - [ui-rework](concluidas/ui-rework.md) — menus LemonUI e plantão no LSHP, entregue em 27/12/2026.
 - [astra-os](concluidas/astra-os.md) — LSHP, X-ray e MRI nos computadores do Eclipse; entregue por aceite do usuário em 28/12/2026.
+- [patients-diseases](concluidas/patients-diseases.md) — atendimento autônomo entre NPCs com dez doenças, entregue em 28/12/2026.

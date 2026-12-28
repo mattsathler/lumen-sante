@@ -17,7 +17,7 @@
 ## Atendimento e build
 
 - [patients-pilot](../milestones/concluidas/patients-pilot.md) — ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
-- [patients-diseases](../milestones/em-andamento/patients-diseases.md) implementa o piloto NPC→NPC com dez doenças confirmadas, diagnóstico correto, exames e tratamentos autônomos.
+- [patients-diseases](../milestones/concluidas/patients-diseases.md) implementa o piloto NPC→NPC com dez doenças confirmadas, diagnóstico correto, exames e tratamentos autônomos.
 - Diferenciar atendimento em leito, observação e internação clínica prolongada; definir seus desfechos.
 - Permanecem futuros o catálogo por especialização, o diagnóstico e os exames do jogador, e a regra em que os exames do jogador removem doenças das opções de tratamento oferecidas ao jogador.
 - Definir destaque, descarte, falha, repetição e consequência de diagnóstico incorreto.
