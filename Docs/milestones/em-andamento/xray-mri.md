@@ -10,7 +10,7 @@ Implementar os exames de Raio X e MRI nas respectivas salas do Eclipse Hospital.
 
 - Disponibilizar **Encaminhar paciente** ao lado de um paciente clínico elegível.
 - Fazer o paciente levantar da pose atual e seguir o médico apenas caminhando, inclusive na volta ao leito.
-- Durante o trajeto, exibir apenas “Paciente está te seguindo”, sem indicar destino.
+- Durante o trajeto, exibir o nome completo da visita no texto de acompanhamento (por exemplo, “Maria Silva is following you”), sem indicar destino.
 - Após salvar cada exame, manter a visita reservada e retomar o acompanhamento até o jogador acomodar o paciente ou cancelar.
 - Durante a varredura, aguardar o término sem porcentagem ou barra de progresso.
 - Ao chegar com o paciente a uma sala de Raio X ou MRI, mostrar automaticamente **Deitar paciente**.
@@ -112,7 +112,7 @@ O runtime já usa `World.CreatePropNoOffset` para uma peça de seringa, e o GTA 
 - [ ] No GTA V Enhanced com o Eclipse suportado, iniciar um plantão e, ao lado de um paciente elegível, selecionar **Encaminhar paciente**; conferir que só esse paciente acompanha o jogador.
 - [ ] Conferir que o quadro mostra **Raio X [0/1]** e **MRI [0/1]**, além da tarefa de sangue, e que nenhuma ordem altera o progresso das outras.
 - [ ] Durante o acompanhamento, cancelar antes da chegada e conferir que o paciente retoma o fluxo normal sem NPC duplicado ou reserva presa.
-- [ ] Observar “Paciente está te seguindo” antes e depois de cada exame, sem instrução de destino ou marcador de sala.
+- [ ] Observar o nome completo do paciente no aviso de acompanhamento antes e depois de cada exame, sem instrução de destino ou marcador de sala.
 - [ ] Aguardar a varredura sem barra ou porcentagem e conferir que o mesmo paciente se levanta e segue o jogador.
 - [ ] Em ambos os exames, conferir o cursor e o destaque dos botões. Manter o clique em **Iniciar exame** durante a transição, observar a varredura sobre o tórax no Raio X e o sinal na MRI e testar **Cancelar exame** com um novo clique.
 - [ ] Levar o paciente ao leito de origem ou a um leito livre, selecionar **Deitar paciente** e conferir a pose e a liberação da reserva.

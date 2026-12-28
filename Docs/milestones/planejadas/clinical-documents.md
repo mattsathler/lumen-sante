@@ -10,7 +10,7 @@ Adicionar uma tarefa geral de entrega de documentação durante o plantão hospi
 
 - Implementar a ação “Entregar Documentação” como uma ordem clínica própria.
 - Validar que exista documentação pendente elegível e registrar uma entrega única.
-- Manter o quadro sem nome ou ID de paciente; definir o destino físico com o usuário antes da implementação.
+- Manter o quadro geral sem paciente-alvo e sem ID técnico; se a interação exibir uma visita associada ao documento, mostrar o nome completo do paciente. Definir o destino físico com o usuário antes da implementação.
 - Persistir a entrega e a pontuação sem alterar outras ordens.
 
 ## Dependências
@@ -27,7 +27,7 @@ Adicionar uma tarefa geral de entrega de documentação durante o plantão hospi
 
 ## Comportamento observável e critérios de aceite
 
-1. A tarefa aparece como ordem geral e não revela o paciente associado.
+1. A tarefa aparece como ordem geral sem alvo; qualquer interface contextual que mostre a visita associada exibe o nome completo, nunca um ID técnico.
 2. Só existe conclusão quando há documentação pendente válida e a ação ocorre no destino aprovado.
 3. A entrega e os pontos persistem sem duplicação após reload ou interação repetida.
 4. Sem documento válido, a tarefa não pode ser concluída.
@@ -38,6 +38,7 @@ Adicionar uma tarefa geral de entrega de documentação durante o plantão hospi
 - [ ] Definir com o usuário tipo/origem de documento, destino e ação de entrega.
 - [ ] Adicionar somente a ordem de documentação ao contrato do quadro.
 - [ ] Validar documento pendente, destino e estado da interação.
+- [ ] Exibir nome completo quando uma interação identificar a visita associada ao documento.
 - [ ] Persistir entrega e crédito idempotente por perfil e plantão.
 - [ ] Tratar erro e cancelamento sem perder documento nem travar controles.
 - [ ] Atualizar documentação, build e verificações locais aplicáveis.
@@ -52,6 +53,7 @@ Adicionar uma tarefa geral de entrega de documentação durante o plantão hospi
 ## Validação ingame, dependente do GTA do usuário
 
 - [ ] Confirmar aparência da tarefa e seu destino aprovado durante um plantão.
+- [ ] Se uma visita estiver associada ao documento, confirmar que a UI contextual mostra o nome completo.
 - [ ] Entregar um documento válido e conferir conclusão persistida e pontos.
 - [ ] Tentar entregar sem documento e repetir uma entrega concluída.
 - [ ] Cancelar a ação e confirmar que documento, controles e HUD permanecem utilizáveis.

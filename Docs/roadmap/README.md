@@ -17,14 +17,15 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 11. [phone-agenda](../milestones/concluidas/phone-agenda.md) reúne ULSA, oficina Ride4U e a escala oficial de plantões por médico. LS Real Estate depende de um horário de despertar publicado pelo produtor.
 12. [medical-duty](../milestones/concluidas/medical-duty.md) — escala da equipe e do jogador, entrada no vestiário, Hora Extra, saída manual, avisos e agenda.
 13. [clinical-working](../milestones/concluidas/clinical-working.md) — carreira médica de oito níveis, HUD e ordem geral “Colher Sangue”; encerrada por solicitação em 22/12/2026.
-14. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
-15. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
-16. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
+14. [patients-pilot](../milestones/planejadas/patients-pilot.md) — visita identificada da recepção até a espera sentada na Clínica.
+15. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
+16. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
+17. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
    - [xray-mri](../milestones/em-andamento/xray-mri.md) — encaminhamento e exames de imagem em andamento.
-17. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.
-18. [clinical-records](../milestones/planejadas/clinical-records.md) — atualizar prontuário na recepção.
-19. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.
-20. [clinical-treatment](../milestones/planejadas/clinical-treatment.md) — tratar paciente.
+18. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.
+19. [clinical-records](../milestones/planejadas/clinical-records.md) — atualizar prontuário na recepção.
+20. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.
+21. [clinical-treatment](../milestones/planejadas/clinical-treatment.md) — tratar paciente.
 
 A [ui-rework](../milestones/concluidas/ui-rework.md) foi entregue em 27/12/2026 com menus LemonUI e o plantão no LSHP.
 

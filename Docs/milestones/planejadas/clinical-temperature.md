@@ -8,7 +8,7 @@ Adicionar “Medir Temperatura” como uma tarefa clínica geral durante o plant
 
 ## Escopo
 
-- Permitir medir a temperatura de um paciente elegível no hospital sem revelar paciente-alvo na HUD.
+- Permitir medir a temperatura de um paciente elegível. A tarefa geral não precisa escolher um alvo; prompts e HUDs ligados a uma visita mostram o nome completo.
 - Validar a visita e impedir que a mesma medição seja contabilizada duas vezes.
 - Concluir e pontuar a tarefa uma única vez após a interação válida.
 - Definir com o usuário unidade, instrumento, leitura e eventual interpretação. A milestone não presumirá faixa de febre nem diagnóstico.
@@ -27,7 +27,7 @@ Adicionar “Medir Temperatura” como uma tarefa clínica geral durante o plant
 
 ## Comportamento observável e critérios de aceite
 
-1. A ordem “Medir Temperatura [0/1]” não mostra identidade ou distância de paciente.
+1. A ordem geral “Medir Temperatura [0/1]” não fixa paciente-alvo; a interação mostra o nome completo da visita selecionada, sem ID técnico ou distância.
 2. A medição só é aceita para um paciente presente e elegível; alvo removido ou visita inválida não progride.
 3. A conclusão e seus pontos são persistidos e não podem ser duplicados.
 4. A tarefa não cria nem conclui outra ordem clínica.
@@ -38,6 +38,7 @@ Adicionar “Medir Temperatura” como uma tarefa clínica geral durante o plant
 - [ ] Confirmar com o usuário unidade, instrumento, apresentação da leitura e significado clínico.
 - [ ] Integrar a tarefa ao quadro e à HUD sem incluir outras ordens.
 - [ ] Implementar interação e validação do paciente/visita, incluindo cancelamento e alvo removido.
+- [ ] Usar o nome completo nos prompts e estados de HUD ligados ao paciente selecionado.
 - [ ] Persistir conclusão e crédito único de pontos por plantão.
 - [ ] Liberar reservas e limpar controles/indicadores em saídas e falhas.
 - [ ] Atualizar documentação e executar build/regressões aplicáveis.
@@ -54,6 +55,7 @@ Adicionar “Medir Temperatura” como uma tarefa clínica geral durante o plant
 
 - [ ] Abrir a tarefa no plantão e observar o texto/ícone da HUD.
 - [ ] Medir temperatura de um paciente elegível e conferir resultado e pontuação conforme a regra aprovada.
+- [ ] Conferir que os prompts ligados à medição mostram o nome completo do paciente.
 - [ ] Repetir no mesmo paciente/visita e confirmar que não há crédito duplicado.
 - [ ] Cancelar e recarregar a interação; confirmar HUD e controles normais.
 

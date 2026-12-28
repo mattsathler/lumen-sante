@@ -4,7 +4,7 @@
 
 ## Fluxo físico do atendimento
 
-O fluxo inicial é **chegada → espera na recepção → encaminhamento ao leito → atendimento → desfecho**. Não há sala do médico como etapa prevista nesta fase. O objetivo é maior rotatividade. Atendimento no leito não equivale automaticamente a internação clínica; essa regra ainda será definida. Consulte a [decisão sobre recepção e leitos](../decisoes/recepcao-e-leitos.md).
+O primeiro piloto do rework de pacientes segue **entrada → recepção/conversa → Clínica → espera sentada → chamada pelo médico jogador → acompanhamento até um anchor de atendimento controlado pelo plugin → End visit → saída pela porta principal**. “Clínica” é a sala de emergência no primeiro andar. A ação **End visit** encerra a visita no sistema sem registrar cura ou alta clínica. O destino clínico específico para cada ação continua por definir. Atendimento em leito não equivale automaticamente a internação clínica; essa regra ainda será definida. Consulte a [decisão sobre recepção e leitos](../decisoes/recepcao-e-leitos.md) e a milestone [patients-pilot](../milestones/planejadas/patients-pilot.md).
 
 ## Diagnóstico acessível
 

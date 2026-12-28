@@ -16,7 +16,7 @@
 
 ## Atendimento e build
 
-- Definir capacidade e seleção da fila na recepção, reserva de leitos, tempo de ocupação e liberação para sustentar a rotatividade desejada. A configuração de número máximo de pacientes em [LSHP](../milestones/concluidas/lshp.md) controla a população visual de pacientes implementada em [Hospital Anchors](../milestones/concluidas/hospital-anchors.md).
+- [patients-pilot](../milestones/planejadas/patients-pilot.md) define o limite LSHP para todas as visitas ativas, fila da Clínica por ordem de chegada, chamada até um anchor controlado e a ação **End visit** para saída. Duração e liberação dos leitos durante atendimento continuam em aberto.
 - Diferenciar atendimento em leito, observação e internação clínica prolongada; definir seus desfechos.
 - Definir catálogo de doenças e exames por especialização, tratamentos e conclusão do atendimento.
 - Definir destaque, descarte, falha, repetição e consequência de diagnóstico incorreto.

@@ -8,7 +8,7 @@ Adicionar “Tratar Paciente” como tarefa clínica própria, apoiada por estad
 
 ## Escopo
 
-- Permitir concluir tratamento para paciente elegível sem identificar paciente-alvo na HUD.
+- Permitir concluir tratamento para paciente elegível. Uma ordem geral pode não escolher alvo; prompts ou HUDs vinculados a uma visita mostram o nome completo.
 - Validar condição de tratamento e ação aprovada antes de aplicar qualquer resultado.
 - Definir com o usuário os tratamentos, os efeitos e os estados que habilitam a tarefa.
 - Pontuar e persistir o resultado uma única vez por paciente/visita e tarefa.
@@ -29,7 +29,7 @@ Adicionar “Tratar Paciente” como tarefa clínica própria, apoiada por estad
 ## Comportamento observável e critérios de aceite
 
 1. A ordem geral só aceita paciente com estado elegível para a ação aprovada.
-2. A interação aplica apenas o efeito definido, com resultado persistido e legível.
+2. A interação mostra o nome completo do paciente selecionado e aplica apenas o efeito definido, com resultado persistido e legível.
 3. Tratamento repetido na mesma visita não aplica efeito nem concede pontos novamente.
 4. Paciente removido, estado incompleto ou falha de gravação não resulta em tratamento parcial publicado.
 5. Cancelamento e encerramento limpam controles, HUD e reservas de forma segura.
@@ -39,6 +39,7 @@ Adicionar “Tratar Paciente” como tarefa clínica própria, apoiada por estad
 - [ ] Definir com o usuário quais estados habilitam tratamento e quais efeitos são permitidos.
 - [ ] Integrar a tarefa sem alterar tipos de ordens fora deste escopo.
 - [ ] Validar paciente, visita, estado anterior e duplicidade da ação.
+- [ ] Mostrar o nome completo do paciente nos prompts e estados da interação.
 - [ ] Persistir resultado clínico e recompensa de forma atômica/idempotente.
 - [ ] Tratar paciente removido, falha de escrita, cancelamento e unload.
 - [ ] Atualizar documentação e executar build/regressões aplicáveis.
@@ -55,6 +56,7 @@ Adicionar “Tratar Paciente” como tarefa clínica própria, apoiada por estad
 
 - [ ] Confirmar que a ordem só pode ser concluída com paciente em estado elegível.
 - [ ] Tratar um paciente e conferir o efeito aprovado, conclusão e pontos.
+- [ ] Conferir que os prompts e o resultado contextual usam o nome completo do paciente.
 - [ ] Repetir a tentativa e confirmar ausência de segundo efeito ou recompensa.
 - [ ] Interromper, encerrar ou recarregar e conferir persistência e cleanup.
 

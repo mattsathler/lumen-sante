@@ -9,7 +9,7 @@ Adicionar “Atualizar Prontuário na Recepção” como uma tarefa clínica ind
 ## Escopo
 
 - Permitir atualizar um prontuário clínico elegível na recepção do hospital.
-- Resolver o registro elegível no contexto da interação sem identificar paciente na HUD.
+- Resolver o registro elegível no contexto da interação. A tarefa geral não precisa indicar um alvo; qualquer referência contextual ao paciente mostra seu nome completo.
 - Definir com o usuário os campos editáveis e a origem dos dados; não fabricar diagnósticos ou histórico.
 - Concluir e pontuar uma única vez, preservando o registro antes e depois da atualização.
 
@@ -28,7 +28,7 @@ Adicionar “Atualizar Prontuário na Recepção” como uma tarefa clínica ind
 
 ## Comportamento observável e critérios de aceite
 
-1. A tarefa é geral e não mostra nome, ID ou distância de paciente na HUD.
+1. A tarefa geral não fixa paciente-alvo; quando a interação identifica o registro de uma visita, mostra o nome completo e não exibe ID técnico ou distância.
 2. A atualização só é concluída na recepção e com registro elegível.
 3. Campos aceitos são persistidos exatamente uma vez; falha não publica tarefa concluída.
 4. Repetição não duplica pontos nem sobrescreve dados já salvos de forma inválida.
@@ -39,6 +39,7 @@ Adicionar “Atualizar Prontuário na Recepção” como uma tarefa clínica ind
 - [ ] Definir com o usuário os campos, a fonte dos dados e o resultado esperado no prontuário.
 - [ ] Integrar um único tipo de tarefa e selecionar registro elegível no momento da ação.
 - [ ] Validar presença no anchor da recepção, dados e estado anterior do registro.
+- [ ] Exibir o nome completo do paciente em prompts e estados contextuais ligados ao registro selecionado.
 - [ ] Gravar atualização e recompensa com idempotência por médico e plantão.
 - [ ] Tratar erro de escrita sem apagar ou publicar parcialmente o prontuário.
 - [ ] Limpar controles/HUD e atualizar documentação.
@@ -55,6 +56,7 @@ Adicionar “Atualizar Prontuário na Recepção” como uma tarefa clínica ind
 
 - [ ] Abrir a tarefa durante plantão e conferir texto e ícone da HUD.
 - [ ] Atualizar um prontuário na recepção e conferir persistência dos campos aprovados.
+- [ ] Conferir que a interface contextual do prontuário identifica o paciente pelo nome completo.
 - [ ] Repetir a ação e confirmar que não duplica atualização nem pontuação.
 - [ ] Sair ou cancelar durante a interação e conferir que jogador e HUD continuam utilizáveis.
 

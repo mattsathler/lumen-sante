@@ -10,7 +10,7 @@ Adicionar a ordem geral “Levar Amostra de Sangue à Farmácia” depois de exi
 
 - Aceitar apenas amostra válida ainda não entregue, vinculada a visita clínica persistida.
 - Permitir entrega na pharmacy interna do Eclipse Hospital, sem usar a farmácia externa.
-- Manter paciente e distância fora da HUD e não restringir a ordem a um alvo apresentado ao jogador.
+- Manter ID técnico e distância fora da HUD e não restringir a ordem geral a um alvo apresentado ao jogador. Se o painel indicar a visita dona de uma amostra, mostrar o nome completo do paciente.
 - Registrar entrega uma única vez. O que o laboratório faz com a amostra será definido antes da implementação.
 
 ## Dependências
@@ -29,7 +29,7 @@ Adicionar a ordem geral “Levar Amostra de Sangue à Farmácia” depois de exi
 ## Comportamento observável e critérios de aceite
 
 1. A ordem aparece apenas quando existe uma amostra válida pendente de entrega.
-2. A aproximação/ação de entrega só é aceita na pharmacy interna e não exibe identidade do paciente na HUD.
+2. A aproximação/ação de entrega só é aceita na pharmacy interna; quando a interface identifica a visita dona da amostra, mostra o nome completo, sem ID técnico ou distância.
 3. A entrega é registrada uma vez; repetir interação ou recarregar não duplica conclusão, pontos ou resultado.
 4. Sem amostra, a tarefa não é oferecida nem pode ser concluída por interação no balcão.
 5. Cancelamento ou indisponibilidade do anchor mantém a amostra pendente e libera controles.
@@ -39,6 +39,7 @@ Adicionar a ordem geral “Levar Amostra de Sangue à Farmácia” depois de exi
 - [ ] Definir com o usuário se a entrega encerra a tarefa ou publica um resultado para outra ordem.
 - [ ] Integrar apenas o tipo de tarefa de entrega e seu estado de amostra.
 - [ ] Validar anchor, distância, interior e amostra pendente antes de registrar entrega.
+- [ ] Exibir o nome completo se uma UI contextual mostrar a visita vinculada à amostra.
 - [ ] Persistir entrega e recompensa idempotentemente e recuperar a amostra em falha.
 - [ ] Limpar interação e reservas em cancelamento, unload e troca de perfil.
 - [ ] Documentar coordenada e editar fontes regeneráveis de rota apenas se necessário.
@@ -56,6 +57,7 @@ Adicionar a ordem geral “Levar Amostra de Sangue à Farmácia” depois de exi
 
 - [ ] Confirmar que a tarefa não aparece antes de colher uma amostra válida.
 - [ ] Levar a amostra à pharmacy interna do Eclipse e conferir a aceitação no ponto informado.
+- [ ] Se o fluxo mostrar a visita da amostra, confirmar o nome completo e ausência de ID técnico.
 - [ ] Tentar entregar sem amostra e repetir uma entrega já registrada; confirmar bloqueio sem pontos duplicados.
 - [ ] Recarregar com entrega pendente e concluída e conferir o estado mostrado.
 
