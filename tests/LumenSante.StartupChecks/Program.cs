@@ -26,6 +26,7 @@ internal static partial class Program
         {
             Persistence();
             VisitChecks();
+            PatientDiseaseChecks();
             SessionClockChecks();
             Success();
             FailureFlows();

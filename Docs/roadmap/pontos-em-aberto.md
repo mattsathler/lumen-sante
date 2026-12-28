@@ -17,11 +17,12 @@
 ## Atendimento e build
 
 - [patients-pilot](../milestones/concluidas/patients-pilot.md) — ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
+- [patients-diseases](../milestones/em-andamento/patients-diseases.md) implementa o piloto NPC→NPC com dez doenças confirmadas, diagnóstico correto, exames e tratamentos autônomos.
 - Diferenciar atendimento em leito, observação e internação clínica prolongada; definir seus desfechos.
-- Definir catálogo de doenças e exames por especialização, tratamentos e conclusão do atendimento.
+- Permanecem futuros o catálogo por especialização, o diagnóstico e os exames do jogador, e a regra em que os exames do jogador removem doenças das opções de tratamento oferecidas ao jogador.
 - Definir destaque, descarte, falha, repetição e consequência de diagnóstico incorreto.
 - Avaliar garantias de que a doença verdadeira não seja descartada e de que o diagnóstico seja possível sem passivas.
-- A coleta manual foi entregue em [blood-driver](../milestones/concluidas/blood-driver.md). A [entrega da amostra à farmácia](../milestones/planejadas/clinical-lab-delivery.md) e o processamento laboratorial continuam para etapas futuras. Avaliação, temperatura, prontuários, documentação e tratamento também têm milestones próprias no planejamento.
+- A coleta manual foi entregue em [blood-driver](../milestones/concluidas/blood-driver.md). A [entrega da amostra à farmácia](../milestones/planejadas/clinical-lab-delivery.md) e o processamento laboratorial continuam para etapas futuras. Avaliação, temperatura, prontuários, documentação e tratamento do jogador também têm milestones próprias no planejamento.
 - Definir estrutura do grafo, custos, conexões, fórmulas, passivas gerais, nós notáveis e passivas futuras por especialização.
 
 ## Experiência e técnica

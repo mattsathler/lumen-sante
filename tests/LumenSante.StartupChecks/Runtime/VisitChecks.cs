@@ -89,6 +89,8 @@ internal static partial class Program
         var id=a.Id;
         Assert(a.Id!=b.Id && name!=b.Name && book.Admit(2,seats[2])==null &&
             book.Admit(4,seats[0])==null && book.Admit(4,null)==null,"Visit global admission and identity");
+        Assert(PatientCaseRules.Valid(a.PatientCase) && PatientCaseRules.Valid(b.PatientCase) &&
+            !a.LegacyLeaving && !b.LegacyLeaving,"New visits persist one disease case before actor materialization");
         Assert(book.Missing(new[]{a,a,null,new Visit { Id=b.Id }}).Single()==b &&
             book.Missing(Array.Empty<Visit>()).Count()==2,"Visit missing actor recovers without adopting orphan or duplicate");
         void Step(Visit v,Stage stage,string seat,string origin=null)
@@ -99,6 +101,9 @@ internal static partial class Program
             Assert(restored.Name==v.Name && restored.Anchor==seat && restored.Origin==origin &&
                 restored.Stage==stage && restored.WaitMs==v.WaitMs && restored.ConsultMs==v.ConsultMs && saved.Active.Count==2 && saved.Admit(2,seats[2])==null,
                 "Visit reload preserves identity, capacity and position "+stage);
+            Assert(restored.PatientCase?.DiseaseId==v.PatientCase?.DiseaseId &&
+                restored.PatientCase?.AgeBandId==v.PatientCase?.AgeBandId &&
+                restored.PatientCase?.Step==v.PatientCase?.Step,"Visit reload preserves case during "+stage);
         }
         Assert(Load().Active.First().Stage==Stage.Entry && !book.Cross(a,true,0,-1,1),"Visit entry survives actor loss");
         Step(a,Stage.Reception,seats[0]);
@@ -143,14 +148,37 @@ internal static partial class Program
         Step(b,Stage.Consulting,offices[1]);
         int duration=a.ConsultMs;
         Assert(!a.Elapse(5000,true,false) && !a.Elapse(5000,false,true) && a.ConsultMs==duration &&
-            !a.Elapse(4000,true,true) && book.Save() && !book.Move(a,Stage.Leaving,a.Anchor),
-            "Visit consultation counts only time with both seated");
+            !book.Move(a,Stage.Leaving,a.Anchor) && !book.AdvanceConsultation(a,4000,false,out _) && a.ConsultMs==duration,
+            "Visit consultation pauses without an available doctor");
+        Assert(book.AdvanceConsultation(a,4000,true,out var started) && started.Length==1 &&
+            started[0].StartsWith("CaseStarted ",StringComparison.Ordinal) &&
+            !book.Move(a,Stage.Leaving,a.Anchor),"Visit consultation persists its first clinical step");
         book=Load();
         a=book.Active.Single(v=>v.Id==id);
         b=book.Active.Single(v=>v.Id!=id);
-        Assert(a.Name==name && a.ConsultMs==duration-4000 && a.Elapse(duration-4000,true,true) &&
+        Assert(a.Name==name && a.ConsultMs==duration-4000 && a.PatientCase.ElapsedConsultMs==4000 &&
             b.ConsultMs>=30000 && !book.Taken(chairs[0]),"Visit reload resumes independent consultation timers");
-        Step(a,Stage.Leaving,offices[0]);
+        while (a.ConsultMs>0)
+        {
+            int priorMs=a.ConsultMs;
+            var priorStep=a.PatientCase.Step;
+            Assert(!book.AdvanceConsultation(a,1000,false,out var pausedEvents) && pausedEvents.Length==0 &&
+                a.ConsultMs==priorMs && a.PatientCase.Step==priorStep,
+                "Visit clinical step pauses without its doctor and resumes unchanged");
+            Assert(book.AdvanceConsultation(a,Math.Min(1000,a.ConsultMs),true,out var clinicalEvents),
+                "Visit clinical consultation advances within its saved timer");
+            if (a.PatientCase.Step!=priorStep)
+            {
+                Assert(clinicalEvents.Length>0,"Visit clinical transition has a durable event");
+                book=Load();
+                a=book.Active.Single(v=>v.Id==id);
+                Assert(a.ConsultMs==priorMs-Math.Min(1000,priorMs) && a.PatientCase.Step!=priorStep &&
+                    book.AdvanceConsultation(a,0,true,out var repeatedEvents) && repeatedEvents.Length==0,
+                    "Visit reload does not repeat a persisted clinical transition");
+            }
+        }
+        Assert(a.PatientCase.TreatmentCompleted && a.PatientCase.DiagnosisId==a.PatientCase.DiseaseId &&
+            book.Move(a,Stage.Leaving,offices[0]),"Visit cannot leave until its NPC treatment is complete");
         Assert(!book.Cross(a,true,0,0,1) && !book.Cross(a,true,0,1,1) &&
             !book.Cross(a,true,3,-1,1) && !book.Cross(a,true,0,-1,6),
             "Visit threshold excludes interior, lateral points and upstairs");
@@ -160,8 +188,8 @@ internal static partial class Program
         var raw=File.ReadAllText(file);
         File.WriteAllText(file,"{");
         Assert(Load().Active.Single().Id==b.Id,"Visit corrupt primary restores backup");
-        File.WriteAllText(file,"{\"Version\":3}");
-        Assert(Load().Blocked && !Load().Save() && File.ReadAllText(file)=="{\"Version\":3}","Visit future data untouched");
+        File.WriteAllText(file,"{\"Version\":4}");
+        Assert(Load().Blocked && !Load().Save() && File.ReadAllText(file)=="{\"Version\":4}","Visit future data untouched");
         File.WriteAllText(file,raw.Replace(b.Anchor,doctor));
         File.WriteAllText(file+".bak","invalid");
         Assert(Load().Blocked,"Visit invalid role and corrupt backup block admission");
@@ -174,6 +202,49 @@ internal static partial class Program
         Assert(prior.Id==id && prior.Stage==Stage.ToClinic && prior.Anchor==chairs[0] &&
             Load().Active.Single().WaitMs==prior.WaitMs,"Visit legacy escort returns to clinic without reroll");
         File.WriteAllText(file,legacy+"9}]}");
-        Assert(Load().Active.Single().Stage==Stage.Leaving,"Visit legacy bed care exits automatically");
+        var oldLeaving=Load().Active.Single();
+        Assert(oldLeaving.Stage==Stage.Leaving && oldLeaving.LegacyLeaving && oldLeaving.PatientCase==null,
+            "Visit legacy bed care exits automatically without retroactive treatment");
+        File.WriteAllText(file,"{\"Version\":1,\"Visits\":[{\"Id\":\""+id+"\",\"Name\":\""+name+
+            "\",\"Model\":\"model\",\"Anchor\":\""+chairs[0]+"\",\"Stage\":"+(int)Stage.Seated+"}]}");
+        var migratedV1Waiting=Load().Active.Single();
+        Assert(migratedV1Waiting.Stage==Stage.Seated && migratedV1Waiting.PatientCase!=null &&
+            migratedV1Waiting.PatientCase.Step==PatientCaseStep.Pending && migratedV1Waiting.ConsultMs>=30000 &&
+            migratedV1Waiting.ConsultMs<=60000,
+            "Visit v1 waiting migration creates one pending case and preserves a full consultation window");
+
+        string v2Prefix="{\"Version\":2,\"Visits\":[{\"Id\":\""+id+"\",\"Name\":\""+name+
+            "\",\"Model\":\"model\",\"Anchor\":\"";
+        string V2(int stage,string anchor,int consultMs) => v2Prefix+anchor+"\",\"Stage\":"+stage+
+            ",\"WaitMs\":0,\"ConsultMs\":"+consultMs+"}]}";
+        File.WriteAllText(file,V2((int)Stage.Consulting,offices[0],5000));
+        var migratedConsult=Load().Active.Single();
+        Assert(migratedConsult.Stage==Stage.Consulting && migratedConsult.PatientCase!=null &&
+            migratedConsult.ConsultMs>=30000 && migratedConsult.ConsultMs<=60000 &&
+            migratedConsult.PatientCase.ConsultDurationMs==migratedConsult.ConsultMs &&
+            migratedConsult.PatientCase.ElapsedConsultMs==0,
+            "Visit v2 consultation migration creates one case and renews its clinical window");
+        File.WriteAllText(file,V2((int)Stage.Seated,chairs[0],45000));
+        var migratedWaiting=Load().Active.Single();
+        Assert(migratedWaiting.Stage==Stage.Seated && migratedWaiting.PatientCase!=null &&
+            migratedWaiting.PatientCase.Step==PatientCaseStep.Pending && migratedWaiting.ConsultMs==45000,
+            "Visit v2 waiting migration preserves its consultation window and creates one pending case");
+        File.WriteAllText(file,V2((int)Stage.Leaving,offices[0],0));
+        var migratedLeaving=Load().Active.Single();
+        Assert(migratedLeaving.LegacyLeaving && migratedLeaving.PatientCase==null &&
+            migratedLeaving.Stage==Stage.Leaving,"Visit v2 leaving migration keeps legacy exit");
+        var invalidLegacyExit=File.ReadAllText(file).Replace("\"ConsultMs\":0","\"ConsultMs\":1");
+        File.WriteAllText(file,invalidLegacyExit);
+        File.WriteAllText(file+".bak","invalid");
+        Assert(Load().Blocked,"Visit v3 rejects a legacy exit with a running consultation timer");
+        File.WriteAllText(file,V2((int)Stage.Leaving,offices[0],0));
+        migratedLeaving=Load().Active.Single();
+        var migratedRaw=File.ReadAllText(file).Replace("\"LegacyLeaving\":true","\"LegacyLeaving\":false");
+        File.WriteAllText(file,migratedRaw);
+        File.WriteAllText(file+".bak","invalid");
+        Assert(Load().Blocked,"Visit v3 rejects a missing case outside LegacyLeaving");
+        File.WriteAllText(file,V2((int)Stage.Consulting,offices[0],5000).Replace("\"Version\":2","\"Version\":3"));
+        File.WriteAllText(file+".bak","invalid");
+        Assert(Load().Blocked,"Visit v3 rejects a consultation without a case");
     }
 }

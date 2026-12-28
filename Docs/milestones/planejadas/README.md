@@ -1,6 +1,5 @@
 # Planejadas
 
-- [patients-diseases](patients-diseases.md): catálogo inicial de dez doenças e consulta autônoma NPC→NPC com exames e tratamento.
 - [LS Real Estate](ls-real-estate.md): compra/venda e gestão de residências com interiores e interações no jogo.
 - [clinical-patient-assessment](clinical-patient-assessment.md): ordem geral para analisar paciente no leito.
 - [clinical-temperature](clinical-temperature.md): ordem geral para medir temperatura do paciente.

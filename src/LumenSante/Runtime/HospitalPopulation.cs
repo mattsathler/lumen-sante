@@ -59,7 +59,7 @@ namespace LumenSante.Runtime
             public string VisitId => Visit?.Id;
             public int NextWalk, LastMove, LastVisitTick, NextExchange;
             public Vector3 LastPosition;
-            public bool Evaluated, TemperatureTaken, BloodTaken, FluidsTaken, Treated;
+            public bool Evaluated, TemperatureTaken, BloodTaken, FluidsTaken, Treated, CasePausedLogged;
         }
 
         private readonly Action<string> log;

@@ -18,18 +18,19 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 12. [medical-duty](../milestones/concluidas/medical-duty.md) — escala da equipe e do jogador, entrada no vestiário, Hora Extra, saída manual, avisos e agenda.
 13. [clinical-working](../milestones/concluidas/clinical-working.md) — carreira médica de oito níveis, HUD e ordem geral “Colher Sangue”; encerrada por solicitação em 22/12/2026.
 14. [patients-pilot](../milestones/concluidas/patients-pilot.md) — entregue em 27/12/2026. Ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
-15. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
-16. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
-17. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
+15. [patients-diseases](../milestones/em-andamento/patients-diseases.md) — catálogo inicial de dez doenças e atendimento autônomo NPC→NPC com diagnóstico, exames e tratamento.
+16. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
+17. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
+18. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
    - [xray-mri](../milestones/em-andamento/xray-mri.md) — encaminhamento e exames de imagem em andamento.
-18. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.
-19. [clinical-records](../milestones/planejadas/clinical-records.md) — atualizar prontuário na recepção.
-20. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.
-21. [clinical-treatment](../milestones/planejadas/clinical-treatment.md) — tratar paciente.
+19. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.
+20. [clinical-records](../milestones/planejadas/clinical-records.md) — atualizar prontuário na recepção.
+21. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.
+22. [clinical-treatment](../milestones/planejadas/clinical-treatment.md) — tratar paciente.
 
 A [ui-rework](../milestones/concluidas/ui-rework.md) foi entregue em 27/12/2026 com menus LemonUI e o plantão no LSHP.
 
-A próxima milestone solicitada é [astra-os](../milestones/planejadas/astra-os.md), para LSHP e exames de imagem em computadores do Eclipse Hospital. O mundo continua ativo durante o uso do computador.
+A milestone em andamento é [patients-diseases](../milestones/em-andamento/patients-diseases.md), que acrescenta o ciclo procedural de doenças e tratamento autônomo NPC→NPC à consulta já existente.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).
 

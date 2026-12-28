@@ -16,6 +16,8 @@ namespace LumenSante.Persistence
         public string Id, Name, Model, Anchor, Origin;
         public VisitStage Stage;
         public bool BloodTaken;
+        public bool LegacyLeaving;
+        public PatientCase PatientCase;
         public int WaitMs=-1, ConsultMs=-1;
 
         internal bool Elapse(int elapsed, bool seated, bool doctorPresent)
@@ -26,9 +28,7 @@ namespace LumenSante.Persistence
                 WaitMs=Math.Max(0,WaitMs-elapsed);
                 return WaitMs==0 && doctorPresent;
             }
-            if (Stage!=VisitStage.Consulting || !doctorPresent) return false;
-            ConsultMs=Math.Max(0,ConsultMs-elapsed);
-            return ConsultMs==0;
+            return false;
         }
     }
 
@@ -67,21 +67,22 @@ namespace LumenSante.Persistence
                     var raw = File.ReadAllText(file);
                     var header = json.Deserialize<Dictionary<string,object>>(raw);
                     if (!(header["Version"] is int version)) throw new InvalidDataException("Invalid visit version");
-                    if (version > 2)
+                    if (version > 3)
                     {
                         log("Newer visit file preserved. Admissions paused.");
                         break;
                     }
                     var saved = json.Deserialize<Snapshot>(raw);
                     if (saved.Version==1) Upgrade(saved);
-                    if (saved.Version != 2 || !Valid(saved.Visits)) throw new InvalidDataException("Invalid visits");
+                    if (saved.Version==2) UpgradeDiseases(saved);
+                    if (saved.Version != 3 || !Valid(saved.Visits)) throw new InvalidDataException("Invalid visits");
                     if (file != path)
                     {
                         if (File.Exists(path)) File.Move(path,path+".invalid-"+Guid.NewGuid().ToString("N"));
                         File.Copy(file,path);
                     }
                     entries = saved.Visits;
-                    if (version==1) Save();
+                    if (version<3 && !Save()) throw new InvalidDataException("Visit migration save failed");
                     log("Restored visits from " + file);
                     return;
                 }
@@ -98,7 +99,7 @@ namespace LumenSante.Persistence
 
         private void Upgrade(Snapshot saved)
         {
-            if (!Valid(saved.Visits,true)) throw new InvalidDataException("Invalid legacy visits");
+            if (!Valid(saved.Visits,true,true)) throw new InvalidDataException("Invalid legacy visits");
             foreach (var v in saved.Visits)
             {
                 SetDurations(v);
@@ -113,6 +114,25 @@ namespace LumenSante.Persistence
             saved.Version=2;
         }
 
+        private void UpgradeDiseases(Snapshot saved)
+        {
+            if (!Valid(saved.Visits,false,true)) throw new InvalidDataException("Invalid v2 visits");
+            foreach (var v in saved.Visits)
+            {
+                if (v.Stage==VisitStage.Leaving)
+                {
+                    v.ConsultMs=0;
+                    v.PatientCase=null;
+                    v.LegacyLeaving=true;
+                    continue;
+                }
+                v.LegacyLeaving=false;
+                if (v.Stage==VisitStage.Consulting) v.ConsultMs=random.Next(30000,60001);
+                v.PatientCase=PatientCaseFactory.CreateRandom(v.ConsultMs,random);
+            }
+            saved.Version=3;
+        }
+
         internal static string DoctorPost(string office)
         {
             switch (office)
@@ -125,7 +145,7 @@ namespace LumenSante.Persistence
             }
         }
 
-        private bool Valid(List<Visit> list,bool legacy=false)
+        private bool Valid(List<Visit> list,bool legacy=false,bool ignoreCases=false)
         {
             if (list == null || list.Count > HealthSettings.Maximum) return false;
             var ids = new HashSet<string>();
@@ -158,6 +178,18 @@ namespace LumenSante.Persistence
                 if (expected=="Office" && DoctorPost(v.Anchor)==null) return false;
                 if (kind(v.Anchor)!=expected || (origin==null ? v.Origin!=null :
                     v.Origin==null || kind(v.Origin)!=origin || !seats.Add(v.Origin))) return false;
+                if (!ignoreCases)
+                {
+                    if (v.LegacyLeaving)
+                    {
+                        if (v.Stage!=VisitStage.Leaving || v.PatientCase!=null || v.ConsultMs!=0) return false;
+                    }
+                    else if (!PatientCaseRules.Valid(v.PatientCase) ||
+                        v.PatientCase.ConsultDurationMs != v.PatientCase.ElapsedConsultMs+v.ConsultMs ||
+                        (v.Stage==VisitStage.Leaving && (!v.PatientCase.TreatmentCompleted || v.ConsultMs!=0)) ||
+                        (v.Stage!=VisitStage.Consulting && v.Stage!=VisitStage.Leaving &&
+                            (v.PatientCase.Step!=PatientCaseStep.Pending || v.PatientCase.ElapsedConsultMs!=0))) return false;
+                }
             }
             return list.Count(v=>v.Stage==VisitStage.LegacyEscort)<=1;
         }
@@ -188,8 +220,13 @@ namespace LumenSante.Persistence
             var visit = new Visit { Id=Guid.NewGuid().ToString("N"), Name=choices[random.Next(choices.Length)],
                 Model=models[random.Next(models.Length)], Anchor=seat, Stage=VisitStage.Entry };
             SetDurations(visit);
+            visit.PatientCase=PatientCaseFactory.CreateRandom(visit.ConsultMs,random);
             entries.Add(visit);
-            if (Save()) return visit;
+            if (Save())
+            {
+                log("PatientCase created visit="+visit.Id+" disease="+visit.PatientCase.DiseaseId);
+                return visit;
+            }
             entries.Remove(visit);
             return null;
         }
@@ -224,7 +261,8 @@ namespace LumenSante.Persistence
                 case VisitStage.Seated: return stage==VisitStage.ToOffice && v.WaitMs==0 && FirstInLine(v) && origin==v.Anchor;
                 case VisitStage.ToOffice:
                     return stage==VisitStage.ToClinic && anchor==v.Origin || stage==VisitStage.Consulting && anchor==v.Anchor;
-                case VisitStage.Consulting: return v.ConsultMs==0 && stage==VisitStage.Leaving && anchor==v.Anchor;
+                case VisitStage.Consulting: return v.ConsultMs==0 && v.PatientCase?.TreatmentCompleted==true &&
+                    stage==VisitStage.Leaving && anchor==v.Anchor;
                 default: return false;
             }
         }
@@ -243,6 +281,36 @@ namespace LumenSante.Persistence
             }
             (v.Stage,v.Anchor,v.Origin) = before;
             return false;
+        }
+
+        internal bool AdvanceConsultation(Visit visit,int elapsed,bool doctorPresent,out string[] events)
+        {
+            events=Array.Empty<string>();
+            if (Blocked || visit==null || !entries.Contains(visit) || visit.Stage!=VisitStage.Consulting ||
+                visit.PatientCase==null || elapsed<0 || !doctorPresent) return false;
+
+            int previousConsultMs=visit.ConsultMs;
+            PatientCase previousCase=visit.PatientCase.Clone();
+            int nextConsultMs=Math.Max(0,previousConsultMs-elapsed);
+            int applied=previousConsultMs-nextConsultMs;
+            visit.ConsultMs=nextConsultMs;
+            if (!PatientCaseRules.Advance(visit.PatientCase,applied,out events) ||
+                visit.PatientCase.ConsultDurationMs != visit.PatientCase.ElapsedConsultMs+visit.ConsultMs ||
+                (visit.ConsultMs==0 && !visit.PatientCase.TreatmentCompleted))
+            {
+                visit.ConsultMs=previousConsultMs;
+                visit.PatientCase=previousCase;
+                events=Array.Empty<string>();
+                return false;
+            }
+            if (events.Length>0 && !Save())
+            {
+                visit.ConsultMs=previousConsultMs;
+                visit.PatientCase=previousCase;
+                events=Array.Empty<string>();
+                return false;
+            }
+            return true;
         }
 
         internal bool Cross(Visit v, bool reachedDoor, float dx, float dy, float dz)
@@ -271,7 +339,7 @@ namespace LumenSante.Persistence
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllText(path+".tmp",json.Serialize(new Snapshot {Version=2, Visits=entries}));
+                File.WriteAllText(path+".tmp",json.Serialize(new Snapshot {Version=3, Visits=entries}));
                 if (File.Exists(path)) File.Replace(path+".tmp",path,path+".bak");
                 else File.Move(path+".tmp",path);
                 return true;

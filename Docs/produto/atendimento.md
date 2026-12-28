@@ -8,13 +8,19 @@ O piloto [patients-pilot](../milestones/concluidas/patients-pilot.md) simula uma
 
 ## Diagnóstico acessível
 
-O sistema define uma doença verdadeira por caso. O jogador investiga sintomas e recebe possibilidades diagnósticas. Exames descartam ou destacam possibilidades. Ele pode continuar a investigação até restar uma opção ou arriscar um diagnóstico antecipado, registrando sua escolha. O atendimento termina conforme as regras do caso, ainda a definir.
+O sistema de diagnóstico do jogador define uma doença verdadeira por caso. O jogador investiga sintomas e recebe possibilidades diagnósticas. Exames descartam ou destacam possibilidades. Ele pode continuar a investigação até restar uma opção ou arriscar um diagnóstico antecipado, registrando sua escolha. O atendimento termina conforme as regras do caso, ainda a definir.
 
-O jogo não deve exigir interpretação clínica detalhada, protocolos complexos ou conhecimento especializado. O catálogo de doenças, estágios, resultados numéricos e protocolos antigos precisa ser reavaliado antes de qualquer migração.
+O jogo não deve exigir interpretação clínica detalhada, protocolos complexos ou conhecimento especializado. O catálogo, os estágios, resultados numéricos e protocolos antigos do fluxo de diagnóstico do jogador precisam ser reavaliados antes de qualquer migração.
 
 ## Exames
 
-O próprio jogador executa todos os exames. Enfermeiros NPCs não executam os exames em seu lugar. Interações físicas, animações e interfaces são possibilidades para o desenho de cada exame; não há exigência de um minigame complexo para todos. O processamento laboratorial após uma coleta feita pelo jogador ainda é proposta pendente.
+No fluxo de diagnóstico do jogador, o próprio jogador executa os exames; NPCs não substituem o jogador nesse fluxo. Interações físicas, animações e interfaces são possibilidades para o desenho de cada exame; não há exigência de um minigame complexo para todos. O processamento laboratorial após uma coleta feita pelo jogador ainda é proposta pendente.
+
+## Consulta autônoma NPC→NPC
+
+A [decisão de doenças NPC](../decisoes/patients-diseases.md) e a milestone [patients-diseases](../milestones/em-andamento/patients-diseases.md) estendem o ciclo ambiental do [patients-pilot](../milestones/concluidas/patients-pilot.md): cada visita recebe doença verdadeira, queixa e background procedural, e um médico NPC de plantão conduz exames simulados, diagnóstico correto e tratamento sem o jogador. A cena sentada existente é mantida; os passos são registrados no `startup.log`. Esta simulação clínica é independente do diagnóstico e dos exames que o jogador fará em outro fluxo.
+
+Na consulta NPC, resultados de exames podem eliminar possibilidades do diagnóstico interno do caso. Uma regra futura separada fará exames do jogador removerem doenças das opções de tratamento oferecidas ao jogador; essa filtragem não faz parte de `patients-diseases`.
 
 ## Grafo de passivas
 

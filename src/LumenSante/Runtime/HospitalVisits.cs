@@ -169,8 +169,28 @@ namespace LumenSante.Runtime
         private void Consult(Actor a,int now,int elapsed)
         {
             var doctor=Doctor(a.Place.Id);
-            if (doctor==null || !Sitting(a)) return;
-            if (a.Visit.Elapse(elapsed,true,true))
+            if (doctor==null || !Sitting(a))
+            {
+                if (!a.CasePausedLogged)
+                    log("PatientCase paused visit="+a.VisitId+" reason=doctor-unavailable-or-patient-not-seated");
+                a.CasePausedLogged=true;
+                return;
+            }
+            if (a.CasePausedLogged)
+            {
+                log("PatientCase resumed visit="+a.VisitId);
+                a.CasePausedLogged=false;
+            }
+            if (!visits.AdvanceConsultation(a.Visit,elapsed,true,out var clinicalEvents))
+            {
+                if (!a.CasePausedLogged)
+                    log("PatientCase paused visit="+a.VisitId+" reason=case-state-or-save");
+                a.CasePausedLogged=true;
+                return;
+            }
+            foreach (var clinicalEvent in clinicalEvents)
+                log("PatientCase visit="+a.VisitId+" "+clinicalEvent);
+            if (a.Visit.ConsultMs==0)
             {
                 Transfer(a,now,Stage.Leaving,a.Visit.Anchor);
                 return;
