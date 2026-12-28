@@ -25,6 +25,7 @@ namespace LumenSante
         private readonly CharacterProvider characters;
         private readonly WaypointTeleporter waypointTeleporter;
         private readonly DeveloperSettingsMenu devSettings;
+        private readonly MenuHost menus;
         private bool removedOldPreviews;
         private bool pauseHeaderUnavailable;
         private readonly StoryBlipVisibility storyBlips = new StoryBlipVisibility();
@@ -61,19 +62,20 @@ namespace LumenSante
                 LogRuntime(dataDirectory, "Plugin disabled: requires SHVDNE 1.1.0.6 or newer (ASI file version 3.9.0.6+) and API v3.9+. No game natives were called.");
                 return;
             }
+            menus = new MenuHost(dataDirectory, message => LogRuntime(dataDirectory, message));
             workshopBlips = new Ride4uWorkshopBlips(storyBlips, LogVehicle);
             waypointTeleporter = new WaypointTeleporter(message => LogRuntime(dataDirectory, message));
-            characters = new CharacterProvider(dataDirectory);
+            characters = new CharacterProvider(menus, dataDirectory);
             university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message), notifications,
                 characters.TryDebitUlsaEvent, characters.TryRefundUlsaEvent);
-            devSettings = new DeveloperSettingsMenu(Path.Combine(BaseDirectory, "LumenSante"),
+            devSettings = new DeveloperSettingsMenu(menus,
                 message => LogRuntime(dataDirectory, message), UniversityRuntime.Now, university.ShiftTestDay,
                 university.SetTestTime, characters.OpenManager, () => characters.ActiveBalance,
                 characters.TryAdjustTestBalance, waypointTeleporter.Teleport, message => notifications.Push(characters.ActiveId, "maze-bank",
-                    "Ajuste recusado", message, "statement"));
+                    "Adjustment declined", message, "statement"));
             CharacterServices.Provider = characters;
             hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health);
-            duty = new DutyRuntime(dataDirectory, health, hospital, phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
+            duty = new DutyRuntime(menus, dataDirectory, health, hospital, phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
             devSettings.OnDuty = () => duty.Working;
             duty.Pay = characters.PayDuty;
             devSettings.EndDuty = duty.Leave;
@@ -172,11 +174,11 @@ namespace LumenSante
             var academics = characters.Academics.Select(doctorActive ? vehicleOwner : null, UniversityRuntime.Now);
             if (!Game.IsPaused)
                 duty.Update(doctorActive ? vehicleOwner : null, academics,
-                    !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen && !university.Busy);
+                    !characters.IsOpen && !devSettings.IsOpen && !university.Busy, phone.IsOpen);
             if (doctorActive && !characters.IsOpen)
                 ulsaNotifications.Update(academics, true, notifications, UniversityRuntime.Now(), university.Busy);
             university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
-            phone.Update(doctorActive && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
+            phone.Update(doctorActive && !menus.HasFocus && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
                 characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics, university, ride4u);
             if (characters.IsEditing && phone.IsOpen) phone.Interrupt();
             CharacterLocation vehiclePlayerPosition = null;
@@ -197,12 +199,14 @@ namespace LumenSante
                 DoctorWalletHud.SuppressStoryMoney();
             }
             if (!Game.IsPaused) { pauseHeaderLogged = false; pauseHeaderAttemptLogged = false; }
+            menus.Process(Game.IsPaused || GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE));
             UpdatePauseHeader("tick");
         }
 
         private void OnAborted(object sender, EventArgs args)
         {
             devSettings.Close();
+            menus.HideAll();
             duty.Stop();
             hospital.Clear();
             clockRate.Dispose();
@@ -234,6 +238,7 @@ namespace LumenSante
             if (pauseMenu)
             {
                 phone.Interrupt();
+                menus.HideAll();
                 devSettings.Close();
             }
             UpdatePauseHeader("key down");
@@ -247,7 +252,7 @@ namespace LumenSante
                     Game.Player.Character != null && Game.Player.Character.Exists() && !Game.Player.Character.IsDead)
                     devSettings.Open();
                 else if (university.Busy)
-                    GTA.UI.Notification.PostTicker("Lumen Santé: feche a atividade ULSA antes de abrir as Dev Settings.", false, false);
+                    GTA.UI.Notification.PostTicker("Lumen Santé: close the ULSA activity before opening developer settings.", false, false);
                 return;
             }
             if (devSettings.IsOpen) return;

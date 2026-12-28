@@ -60,7 +60,7 @@ namespace LumenSante.Characters
         {
             if (appearance == null) return;
             if (Game.Player.Character == null || Game.Player.Character.Handle != originalPlayer)
-                throw new InvalidOperationException("O personagem do jogador foi alterado durante a edição.");
+                throw new InvalidOperationException("Player character changed during editing.");
             Function.Call(Hash.REQUEST_COLLISION_AT_COORD, X, Y, Z);
             if (female != appearance.Female)
             {
@@ -68,16 +68,16 @@ namespace LumenSante.Characters
                 female = null; applied = false;
                 if (!NativeCharacterAppearance.Prepare(appearance.Female))
                 {
-                    if (clock.ElapsedMilliseconds > 15000) throw new TimeoutException("Modelo de prévia indisponível.");
+                    if (clock.ElapsedMilliseconds > 15000) throw new TimeoutException("Preview model unavailable.");
                     return;
                 }
                 if (!interior.Update())
                 {
-                    if (clock.ElapsedMilliseconds > 15000) throw new TimeoutException("Interior mugshot indisponível: " + interior.Status);
+                    if (clock.ElapsedMilliseconds > 15000) throw new TimeoutException("Mugshot interior unavailable: " + interior.Status);
                     return;
                 }
                 preview = Function.Call<int>(Hash.CREATE_PED, 4, NativeCharacterAppearance.Model(appearance.Female), X, Y, Z, 0f, false, false);
-                if (preview == 0) throw new InvalidOperationException("Não foi possível criar a prévia.");
+                if (preview == 0) throw new InvalidOperationException("Could not create preview.");
                 female = appearance.Female;
                 Function.Call(Hash.SET_ENTITY_AS_MISSION_ENTITY, preview, true, true);
                 Function.Call(Hash.FREEZE_ENTITY_POSITION, preview, true);
@@ -89,7 +89,7 @@ namespace LumenSante.Characters
                 if (camera == 0)
                 {
                     camera = Function.Call<int>(Hash.CREATE_CAM, "DEFAULT_SCRIPTED_CAMERA", true);
-                    if (camera == 0) throw new InvalidOperationException("Câmera de prévia indisponível.");
+                    if (camera == 0) throw new InvalidOperationException("Preview camera unavailable.");
                     FocusFace(closeup);
                     rendering = true;
                     Function.Call(Hash.RENDER_SCRIPT_CAMS, true, false, 0, true, false);

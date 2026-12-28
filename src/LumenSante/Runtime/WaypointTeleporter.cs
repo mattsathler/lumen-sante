@@ -19,15 +19,15 @@ namespace LumenSante.Runtime
             {
                 Ped player = Game.Player.Character;
                 if (player == null || !player.Exists() || player.IsDead)
-                    return "Personagem indisponível para teleporte.";
+                    return "Character unavailable for teleport.";
 
                 int waypoint = Function.Call<int>(Hash.GET_FIRST_BLIP_INFO_ID, WaypointBlipSprite);
                 if (waypoint == 0 || !Function.Call<bool>(Hash.DOES_BLIP_EXIST, waypoint))
-                    return "Marque um waypoint no mapa antes de teleportar.";
+                    return "Set a waypoint on the map first.";
 
                 Vector3 target = Function.Call<Vector3>(Hash.GET_BLIP_INFO_ID_COORD, waypoint);
                 if (!Valid(target) || !TryFindGround(target.X, target.Y, out float groundZ))
-                    return "Não foi possível encontrar um piso no waypoint.";
+                    return "No ground found at the waypoint.";
 
                 Entity destination = player;
                 if (player.IsInVehicle())
@@ -43,12 +43,12 @@ namespace LumenSante.Runtime
                     Function.Call(Hash.SET_VEHICLE_ON_GROUND_PROPERLY, destination.Handle);
                 log?.Invoke("Teleported player to map waypoint at " + target.X.ToString("0.0") + ", " +
                     target.Y.ToString("0.0") + ", " + groundZ.ToString("0.0") + ".");
-                return "Teleportado até o waypoint.";
+                return "Teleported to waypoint.";
             }
             catch (Exception error)
             {
                 log?.Invoke("Waypoint teleport failed: " + error);
-                return "Falha ao teleportar até o waypoint.";
+                return "Teleport failed.";
             }
         }
 

@@ -24,7 +24,7 @@ if ($LASTEXITCODE -ne 0) { throw "Build falhou: $LASTEXITCODE" }
 $output = Join-Path $workspace 'src\LumenSante\bin\Release\net48'
 $package = Join-Path $workspace "artifacts\$Edition"
 $assetSource = Join-Path $output 'LumenSante\assets'
-if (-not (Test-Path -LiteralPath (Join-Path $assetSource 'logo.png') -PathType Leaf)) {
+if (-not (Test-Path -LiteralPath (Join-Path $assetSource 'phone\cursor.png') -PathType Leaf)) {
     throw "Assets do pacote não foram produzidos pelo build: $assetSource"
 }
 New-Item -ItemType Directory -Path $package -Force | Out-Null
@@ -37,7 +37,16 @@ Copy-Item -LiteralPath $lemonUiAssembly -Destination $package -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'Dependencies\LemonUI.LICENSE.txt') -Destination $package -Force
 $packageAssets = Join-Path $package 'LumenSante\assets'
 New-Item -ItemType Directory -Path $packageAssets -Force | Out-Null
-Copy-Item -Path (Join-Path $assetSource '*') -Destination $packageAssets -Recurse -Force
+foreach ($folder in 'phone', 'lshp', 'material-icons') {
+    Copy-Item -LiteralPath (Join-Path $assetSource $folder) -Destination $packageAssets -Recurse -Force
+}
+# Incremental builds may still contain artwork from the previous HUD.
+$legacyLogo = Join-Path $packageAssets 'logo.png'
+if (Test-Path -LiteralPath $legacyLogo -PathType Leaf) { Remove-Item -LiteralPath $legacyLogo }
+$phoneIcons = 'shopping_cart.png', 'directions_car.png', 'build.png', 'account_balance_wallet.png', 'LICENSE'
+Get-ChildItem -LiteralPath (Join-Path $packageAssets 'material-icons') -File |
+    Where-Object { $_.Name -notin $phoneIcons } |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName }
 # Retire only the two obsolete generated phone assets from incremental packages.
 foreach ($obsolete in 'lsu_logo.png', 'lsu_logo_big.png') {
     $oldAsset = Join-Path $packageAssets "phone\$obsolete"

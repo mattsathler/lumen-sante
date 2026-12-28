@@ -30,7 +30,7 @@ namespace LumenSante
 
     internal sealed class ClinicalCareer
     {
-        internal static readonly string[] Titles = { "Interno", "Residente", "Assistente", "Especialista", "Médico sênior", "Chefe de serviço", "Diretor clínico", "Gestor clínico" };
+        internal static readonly string[] Titles = { "Intern", "Resident", "Attending", "Specialist", "Senior physician", "Chief of service", "Clinical director", "Clinical manager" };
         internal static readonly int[] Threshold = { 0,500,1500,3000,5000,8000,12000,17000 };
         internal static readonly int[] Salary = { 400,650,900,1250,1600,2000,2500,3200 };
         public List<ClinicalCase> BloodSamples = new List<ClinicalCase>();
@@ -436,9 +436,9 @@ namespace LumenSante
                 var title = ClinicalCareer.Titles[c.Rank];
                 c.Finish(end);
                 if (c.LastPay > 0 && !credit(c.Owner,c.LastPay,"clinical/"+c.Owner+"/"+c.LastShift))
-                    throw new IOException("Pagamento pendente");
+                    throw new IOException("Payment pending");
                 summary = $"{title} · {c.Points} pts · +{c.LastXp} XP · ${c.LastPay}" +
-                    (c.Rank != Data.Rank ? "~n~Promoção · "+ClinicalCareer.Titles[c.Rank] : "");
+                    (c.Rank != Data.Rank ? "~n~Promotion · "+ClinicalCareer.Titles[c.Rank] : "");
                 Save(c);
                 c = Data.Copy();
             }

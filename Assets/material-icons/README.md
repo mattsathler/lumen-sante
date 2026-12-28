@@ -1,5 +1,9 @@
 # Material Icons
 
+Os menus LemonUI usam 32 ícones incorporados à DLL como recursos `Menu.*.png`. O componente `MenuIcons` converte a transparência de cada desenho em uma máscara branca RGBA8 de 64 × 64 e aplica a cor do estado da linha em `LeftBadge`. O Ride4U continua lendo seus quatro arquivos da pasta de assets. A licença acompanha os pacotes Legacy e Enhanced.
+
+## Histórico dos arquivos e do renderer anterior
+
 Ícones do Google, versão filled, com as origens abaixo. Exibidos diretamente sobre os painéis escuros; não usam quadrados brancos. Os PNGs foram recodificados para RGBA de 8 bits por canal (32 bits por pixel) e dimensões em potência de dois, preservando desenho e transparência. O tamanho em tela é definido pela HUD. O original `add` em escala de cinza de 1 bit provocou falha fatal na criação da textura pelo ScriptHookV Enhanced; `tune` também usava esse formato. A HUD ainda decodifica e normaliza os arquivos em cache antes de chamar CustomSprite, inclusive se o usuário instalar assets antigos.
 
 Fonte: https://github.com/google/material-design-icons/tree/3.0.1

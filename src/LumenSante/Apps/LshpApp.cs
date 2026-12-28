@@ -5,14 +5,19 @@ namespace LumenSante.Apps
 {
     internal sealed class LshpView : IPhoneAppView
     {
+        internal const int TabTop = 100, TabHeight = 44;
+        internal readonly bool Settings;
+        internal readonly LshpShift Shift;
         internal const int LimitTop = 202, FrequencyTop = 316, UniformTop = 422, Pitch = 58;
         internal const int MaleLeft = 146, FemaleLeft = 244, ButtonWidth = 92;
         internal readonly int Limit;
         internal readonly CalloutFrequency Frequency;
         internal readonly int? Interval;
 
-        internal LshpView(IHealthSettings settings)
+        internal LshpView(IHealthSettings settings, bool showSettings, LshpShift shift)
         {
+            Settings = showSettings;
+            Shift = shift;
             Limit = settings.PatientLimit;
             Frequency = settings.Frequency;
             Interval = settings.CalloutIntervalMinutes;
@@ -39,15 +44,18 @@ namespace LumenSante.Apps
         {
             Close();
             if (settings == null || settings.Owner == null || context.DoctorId != settings.Owner)
-                throw new InvalidOperationException("LSHP indisponível para este médico.");
+                throw new InvalidOperationException("LSHP unavailable for this doctor.");
             doctor = context.DoctorId;
-            View = new LshpView(settings);
-            if (settings.Warning != null) Dialogs.Show("Dados da LSHP", settings.Warning);
+            View = new LshpView(settings, false, context.Shift);
+            if (settings.Warning != null) Dialogs.Show("LSHP data", settings.Warning);
         }
 
         public void Update(PhoneAppContext context)
         {
-            if (doctor != null && (context.DoctorId != doctor || doctor != settings.Owner)) Close();
+            if (doctor == null) return;
+            if (context.DoctorId != doctor || doctor != settings.Owner) { Close(); return; }
+            var view = (LshpView)View;
+            if (context.Shift != view.Shift) View = new LshpView(settings, view.Settings, context.Shift);
         }
 
         public bool HandleInput(PhoneAppInput input)
@@ -55,6 +63,14 @@ namespace LumenSante.Apps
             if (doctor == null || doctor != settings.Owner) return false;
             if (Dialogs.Current != null) return Dialogs.Handle(input);
             if (input.ScrollDirection != 0 || input.X < 20 || input.X >= 340) return false;
+            var view = (LshpView)View;
+            if (input.Y >= LshpView.TabTop && input.Y < LshpView.TabTop + LshpView.TabHeight)
+            {
+                bool showSettings = input.X >= 180;
+                if (showSettings != view.Settings) View = new LshpView(settings, showSettings, view.Shift);
+                return true;
+            }
+            if (!view.Settings) return false;
             bool Hit(int top) => input.Y >= top && input.Y < top + 56;
             bool saved;
             if (Hit(LshpView.LimitTop))
@@ -79,8 +95,8 @@ namespace LumenSante.Apps
                 }
                 return false;
             }
-            if (saved) View = new LshpView(settings);
-            else Dialogs.Show("Falha ao salvar", "Confira a versão e a permissão de escrita dos arquivos da LSHP.");
+            if (saved) View = new LshpView(settings, true, view.Shift);
+            else Dialogs.Show("Save failed", "Check the LSHP file version and write permissions.");
             return true;
         }
 

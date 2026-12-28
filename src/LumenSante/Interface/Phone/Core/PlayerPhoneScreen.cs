@@ -48,6 +48,7 @@ namespace LumenSante.Interface
         private PhoneRide4u appRide4u;
         private AgendaFeed agenda;
         internal DutySchedule Duty;
+        internal Func<string, LshpShift> CurrentShift;
         private string doctorId;
         private string observedDoctorId;
         private string doctorName;
@@ -373,6 +374,8 @@ namespace LumenSante.Interface
         private PhoneAppContext CreateAppContext(string appId,
             Func<PhoneWalletSnapshot> walletReader)
         {
+            if (appId == "lshp")
+                return new PhoneAppContext(doctorId, doctorName, null, shift: CurrentShift?.Invoke(doctorId));
             if (appId == "phone-agenda")
             {
                 if (agenda == null)

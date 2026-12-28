@@ -91,7 +91,7 @@ namespace LumenSante.Characters
             !Name.Any(char.IsControl) && Appearance != null && Appearance.Valid() && Spawn != null && Spawn.IsValid;
         internal static CharacterProfile Create(CharacterLocation spawn) => new CharacterProfile
         {
-            Id = Guid.NewGuid().ToString("N"), Name = "Novo médico", Appearance = CharacterAppearance.Create(), Spawn = spawn.Copy()
+            Id = Guid.NewGuid().ToString("N"), Name = "New doctor", Appearance = CharacterAppearance.Create(), Spawn = spawn.Copy()
         };
     }
 }

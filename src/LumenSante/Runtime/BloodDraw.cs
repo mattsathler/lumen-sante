@@ -306,7 +306,7 @@ namespace LumenSante.Runtime
         bool Fail(string reason)
         {
             log("Blood abort "+Place+" "+reason);
-            Notification.PostTicker("Coleta interrompida. Tente outra posição.",false,false);
+            Notification.PostTicker("Collection interrupted. Try another position.",false,false);
             return false;
         }
 

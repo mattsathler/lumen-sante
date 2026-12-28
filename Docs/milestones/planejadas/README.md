@@ -1,7 +1,6 @@
 # Planejadas
 
 - [LS Real Estate](ls-real-estate.md): compra/venda e gestão de residências com interiores e interações no jogo.
-- [ui-rework](ui-rework.md): padronizar as interfaces do plugin com LemonUI, mantendo o celular.
 - [clinical-patient-assessment](clinical-patient-assessment.md): ordem geral para analisar paciente no leito.
 - [clinical-temperature](clinical-temperature.md): ordem geral para medir temperatura do paciente.
 - [clinical-lab-delivery](clinical-lab-delivery.md): levar uma amostra de sangue à pharmacy interna do hospital.

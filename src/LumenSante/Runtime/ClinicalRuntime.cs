@@ -2,7 +2,6 @@ using System;
 using GTA;
 using GTA.Native;
 using GTA.UI;
-using LemonUI;
 using LemonUI.Menus;
 using System.Linq;
 
@@ -14,63 +13,71 @@ namespace LumenSante.Runtime
         readonly HospitalPopulation hospital;
         readonly Action<string> log;
         ClinicalLedger ledger;
-        string reportedShift;
+        private ClinicalCareer published;
+        private Apps.LshpShift shift;
+
         BloodDraw draw;
         ImagingSession imaging;
         string interactingVisit;
         readonly SyringeSupply syringeSupply;
 
-        readonly Interface.ClinicalHud hud;
         readonly Interface.ImagingPanel imagingPanel;
-        readonly ObjectPool examMenuPool;
+        readonly Interface.MenuHost menus;
+        bool MenuVisible => patientMenu.Visible || examMenu.Visible || dispensaryMenu.Visible;
         readonly NativeMenu patientMenu, examMenu, dispensaryMenu;
         readonly NativeItem collectSampleItem, pickupSyringeItem, referItem;
         bool referActivated;
         bool bloodMenuItemActivated, pickupSyringeActivated, dropKeyDown;
         string examMenuVisit, examMenuPlace;
-        ClinicalBoardTask completedTask;
-        int completedAt, completedIndex=-1;
 
         static readonly GTA.Math.Vector3 DispensaryPosition = new GTA.Math.Vector3(-680.128f,329.148f,88.017f);
         const float DispensaryHeading = 93.24f;
         const float DispensaryUseRadius = 1.65f;
 
-        internal ClinicalRuntime(string root, HospitalPopulation hospital, Action<string> log)
+        internal Apps.LshpShift CurrentShift(string doctor, DutySchedule schedule)
+        {
+            var data = ledger?.Data;
+            if (data?.Shift == null || data.Owner != doctor || schedule.Owner != doctor) return null;
+            if (published != data)
+            {
+                shift = new Apps.LshpShift(data, schedule.Book);
+                published = data;
+            }
+            return shift;
+        }
+
+        internal ClinicalRuntime(Interface.MenuHost menus, string root, HospitalPopulation hospital, Action<string> log)
         {
             this.root = root;
             this.hospital = hospital;
             this.log = log;
             syringeSupply = new SyringeSupply(log);
-            hud = new Interface.ClinicalHud(root,log);
-            imagingPanel = new Interface.ImagingPanel(root,log);
-            examMenuPool = new ObjectPool();
-            patientMenu = new NativeMenu("Lumen Sante", "Atendimento", "Opcoes do paciente.");
-            examMenu = new NativeMenu("Lumen Sante", "Exames", "Exames disponiveis.");
-            dispensaryMenu = new NativeMenu("Lumen Sante", "Dispensa", "Suprimentos da enfermaria.");
-            collectSampleItem = new NativeItem("Colher Amostra de Sangue", "Retire uma seringa na dispensa da enfermaria.");
+            this.menus = menus;
+            imagingPanel = new Interface.ImagingPanel(menus);
+            patientMenu = menus.Register("Lumen Sante", "Patient care", "Patient options.");
+            examMenu = menus.Register("Lumen Sante", "Exams", "Available exams.");
+            dispensaryMenu = menus.Register("Lumen Sante", "Supply room", "Ward supplies.");
+            collectSampleItem = new NativeItem("Collect blood sample", "Pick up a syringe in the supply room.");
             collectSampleItem.Enabled = false;
+            menus.Icons.Apply(collectSampleItem, "healing", Interface.MenuTone.Positive);
             collectSampleItem.Activated += (sender,args) => bloodMenuItemActivated=true;
             examMenu.Add(collectSampleItem);
-            pickupSyringeItem = new NativeItem("Pegar Seringa", "Retirar uma seringa para a coleta.");
+            pickupSyringeItem = new NativeItem("Pick up syringe", "Take a syringe for blood collection.");
+            menus.Icons.Apply(pickupSyringeItem, "add", Interface.MenuTone.Positive);
             pickupSyringeItem.Activated += (sender,args) => pickupSyringeActivated=true;
             dispensaryMenu.Add(pickupSyringeItem);
-            patientMenu.AddSubMenu(examMenu);
-            referItem = new NativeItem("Encaminhar paciente","O paciente seguirá você.");
+            menus.Icons.Apply(patientMenu.AddSubMenu(examMenu), "work");
+            referItem = new NativeItem("Refer patient","The patient will follow you.");
+            menus.Icons.Apply(referItem, "directions_walk", Interface.MenuTone.Positive);
             referItem.Activated += (sender,args) => referActivated=true;
             patientMenu.Add(referItem);
-            examMenuPool.Add(patientMenu);
-            examMenuPool.Add(examMenu);
-            examMenuPool.Add(dispensaryMenu);
-            patientMenu.DisableControls = true;
-            examMenu.DisableControls = true;
-            dispensaryMenu.DisableControls = true;
             log("Clinical loaded MVID=" + typeof(ClinicalRuntime).Module.ModuleVersionId +
                 $" syringeDispenser=({DispensaryPosition.X:F3},{DispensaryPosition.Y:F3},{DispensaryPosition.Z:F3},{DispensaryHeading:F2})");
         }
 
         void CloseMenus()
         {
-            examMenuPool.HideAll();
+            patientMenu.Visible = examMenu.Visible = dispensaryMenu.Visible = false;
             referActivated=false;
             bloodMenuItemActivated=false;
             pickupSyringeActivated=false;
@@ -90,12 +97,12 @@ namespace LumenSante.Runtime
                 if (draw != null) CancelDraw();
                 else CloseMenus();
                 if (syringeSupply.Drop(ped))
-                    Notification.PostTicker("Seringa largada. Pegue outra na dispensa para coletar.",false,false);
+                    Notification.PostTicker("Syringe dropped. Pick up another in the supply room.",false,false);
             }
             catch (Exception error)
             {
                 log("Syringe drop " + error);
-                Notification.PostTicker("Nao foi possivel largar a seringa.",false,false);
+                Notification.PostTicker("Could not drop the syringe.",false,false);
             }
         }
 
@@ -120,10 +127,9 @@ namespace LumenSante.Runtime
             syringeSupply.Clear();
             interactingVisit = null;
             ledger = null;
-            completedTask = null;
-            completedIndex = -1;
-            reportedShift = null;
-            hud.Clear();
+
+            published = null;
+            shift = null;
         }
 
         internal void Sync(DutySchedule schedule, Func<string,int,string,bool> pay)
@@ -131,13 +137,12 @@ namespace LumenSante.Runtime
             if (ledger == null || ledger.Data.Owner != schedule.Owner)
                 ledger = new ClinicalLedger(root,schedule.Owner);
             var summary = ledger.Sync(schedule.Book,pay);
-            if (ledger.Data.Shift == null) reportedShift = null;
+
             schedule.Rank = ledger.Data.Rank;
             if (summary == null) return;
             CancelDraw();
             interactingVisit = null;
-            completedTask = null;
-            completedIndex = -1;
+
             log("Clinical " + ledger.Data.LastShift + " " + summary);
             Notification.PostTicker(summary,false,false);
         }
@@ -148,11 +153,16 @@ namespace LumenSante.Runtime
             log($"Clinical {c.Shift}/{c.Sequence} {action} {c.Patient ?? c.ResultPatient} {c.Points} pts");
         }
 
-        internal void Draw(Ped ped, DateTime now, DutySchedule schedule)
+        internal void Update(Ped ped, DateTime now, bool phoneOpen)
         {
+            if(phoneOpen && imaging?.Escorting != true)
+            {
+                CancelDraw();
+                return;
+            }
             if(imaging!=null)
             {
-                UpdateImaging(ped,now);
+                UpdateImaging(ped,now,phoneOpen);
                 return;
             }
             bool inside = hospital.Inside(ped);
@@ -163,16 +173,15 @@ namespace LumenSante.Runtime
             syringeSupply.UpdateHeld(ped);
             bool bloodAvailable=examMenuVisit!=null && hospital.BloodPatient(examMenuVisit,out _)!=null;
             collectSampleItem.Enabled = syringeSupply.HasSyringe && bloodAvailable;
-            collectSampleItem.Description = !bloodAvailable ? "Coleta indisponível nesta visita." : syringeSupply.HasSyringe
-                ? "Iniciar a coleta de uma amostra."
-                : "Retire uma seringa na dispensa da enfermaria.";
+            collectSampleItem.Description = !bloodAvailable ? "Blood collection unavailable for this visit." : syringeSupply.HasSyringe
+                ? "Start collecting a sample."
+                : "Pick up a syringe in the supply room.";
             pickupSyringeItem.Enabled = !syringeSupply.HasSyringe && syringeSupply.ModelAvailable && syringeSupply.ModelLoaded;
             pickupSyringeItem.Description = syringeSupply.HasSyringe
-                ? "Voce ja esta com uma seringa."
-                : !syringeSupply.ModelAvailable ? "A seringa nao esta disponivel nesta instalacao."
-                : syringeSupply.ModelLoaded ? "Pegar a seringa e prende-la a sua mao."
-                : "Carregando a seringa...";
-            examMenuPool.Process();
+                ? "You already have a syringe."
+                : !syringeSupply.ModelAvailable ? "Syringe unavailable in this installation."
+                : syringeSupply.ModelLoaded ? "Equip the syringe."
+                : "Loading syringe...";
             bool collectSample = bloodMenuItemActivated;
             bool refer = referActivated;
             referActivated=false;
@@ -180,7 +189,7 @@ namespace LumenSante.Runtime
             bloodMenuItemActivated=false;
             pickupSyringeActivated=false;
             var c = ledger.Data;
-            int tick = Game.GameTime;
+
             var tasks=c.Board();
             int index=Array.FindIndex(tasks,t=>t.Kind=="collect" && t.CaseId==null && t.Done<t.Total);
             if (draw != null)
@@ -198,14 +207,7 @@ namespace LumenSante.Runtime
                             ledger.Save(next);
                             syringeSupply.Consume();
                             hospital.CompletePatientAction(interactingVisit,"Sangue");
-                            if(index>=0)
-                            {
-                                completedTask = tasks[index].Copy();
-                                completedTask.Done = completedTask.Total;
-                                completedIndex = index;
-                                completedAt = tick;
-                            }
-                            else Notification.PostTicker("Amostra de sangue coletada.",false,false);
+                            Notification.PostTicker("Blood sample collected.",false,false);
                             log($"Blood complete {draw.Place} visit={interactingVisit} credited={index>=0}");
                         }
                     }
@@ -213,7 +215,7 @@ namespace LumenSante.Runtime
                 catch (Exception error)
                 {
                     log("Blood draw " + error);
-                    Notification.PostTicker("Coleta interrompida. Confira o log.",false,false);
+                    Notification.PostTicker("Collection interrupted. Check the log.",false,false);
                 }
                 CancelDraw();
                 return;
@@ -225,12 +227,12 @@ namespace LumenSante.Runtime
                     var result = syringeSupply.Acquire(ped);
                     CloseMenus();
                     if(result==SyringePickupResult.Acquired)
-                        Notification.PostTicker("Você pegou uma agulha",false,false);
+                        Notification.PostTicker("Syringe equipped.",false,false);
                     else if(result==SyringePickupResult.AlreadyOwned)
-                        Notification.PostTicker("Voce ja esta com uma seringa.",false,false);
+                        Notification.PostTicker("You already have a syringe.",false,false);
                     else if(result==SyringePickupResult.Loading)
-                        Notification.PostTicker("A seringa ainda esta carregando. Tente novamente.",false,false);
-                    else Notification.PostTicker("A seringa nao esta disponivel.",false,false);
+                        Notification.PostTicker("Syringe still loading. Try again.",false,false);
+                    else Notification.PostTicker("Syringe unavailable.",false,false);
                 }
                 else CloseMenus();
                 return;
@@ -242,10 +244,10 @@ namespace LumenSante.Runtime
             }
             if(nearDispensary)
             {
-                if(examMenuPool.AreAnyVisible) CloseMenus();
-                GTA.UI.Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ Dispensa da enfermaria");
+                if(MenuVisible) CloseMenus();
+                GTA.UI.Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ Supply room");
                 if(Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED,0,(int)Control.Context))
-                    dispensaryMenu.Visible=true;
+                    menus.Open(dispensaryMenu);
                 return;
             }
             string visit=null, place=null;
@@ -264,7 +266,7 @@ namespace LumenSante.Runtime
                     {
                         hospital.ReleasePatient();
                         log("Imaging referral "+error);
-                        Notification.PostTicker("Não foi possível encaminhar o paciente.",false,false);
+                        Notification.PostTicker("Could not refer patient.",false,false);
                     }
                 }
                 return;
@@ -277,61 +279,44 @@ namespace LumenSante.Runtime
                     else CloseMenus();
                     return;
                 }
-                if(examMenuPool.AreAnyVisible)
+                if(MenuVisible)
                 {
                     if(visit!=examMenuVisit) CloseMenus();
                     else return;
                 }
-                GTA.UI.Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ Exames");
+                GTA.UI.Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ Exams");
                 if(Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED,0,(int)Control.Context))
                 {
                     examMenuVisit=visit;
                     examMenuPlace=place;
-                    patientMenu.Visible=true;
+                    menus.Open(patientMenu);
                 }
                 return;
             }
             CloseMenus();
             hospital.ReleasePatient();
             if(c.Shift==null) return;
-            var remaining = (schedule.Current(now)?.End ?? now) - now;
+
             if(c.NextPenalty==0)
             {
                 c=c.Copy();
                 if(c.Assigned==0) c.Assigned=now.Ticks;
                 c.MarkProgress(now.Ticks);
-                Save(c,"tarefas ativas");
+                Save(c,"active tasks");
             }
             else if(c.Points>0 && now.Ticks>=c.NextPenalty)
             {
                 c=c.Copy();
-                if(c.Decay(now.Ticks)) Save(c,"pontuação");
-            }
-            float completion=0;
-            if(completedTask!=null)
-            {
-                completion=1-(tick-completedAt)/900f;
-                if(completion<=0) { completedTask=null; completedIndex=-1; }
-            }
-            if(completion>0)
-            {
-                hud.Draw(c,remaining,tasks,-1,0,completedTask,completedIndex,completion);
-                return;
-            }
-            hud.Draw(c,remaining,tasks,visit==null ? -1 : index,0,null,-1,0);
-            if (reportedShift != c.Shift)
-            {
-                reportedShift = c.Shift;
-                log($"Clinical HUD draw shift={c.Shift} inside={inside} tasks={tasks.Length}");
+                if(c.Decay(now.Ticks)) Save(c,"score");
             }
         }
 
-        void UpdateImaging(Ped ped,DateTime now)
+        void UpdateImaging(Ped ped,DateTime now,bool phoneOpen)
         {
             try
             {
                 var current=ledger.Data;
-                if(imaging.Update(ped,current))
+                if(imaging.Update(ped,current,phoneOpen))
                 {
                     if(!imaging.Complete) return;
                     var next=current.Copy();
@@ -341,21 +326,15 @@ namespace LumenSante.Runtime
                         throw new InvalidOperationException("Invalid imaging visit or order");
                     ledger.Save(next);
                     imaging.ResumeEscort();
-                    if(current.Tasks[index].Done==0)
-                    {
-                        completedTask=next.Tasks[index].Copy();
-                        completedIndex=index;
-                        completedAt=Game.GameTime;
-                    }
                     log($"Imaging saved {kind} visit={imaging.Visit} points={next.Points-current.Points}");
-                    Notification.PostTicker(next.Tasks[index].Title+" concluído.",false,false);
+                    Notification.PostTicker(Apps.LshpShift.TaskName(next.Tasks[index])+" completed.",false,false);
                     return;
                 }
             }
             catch(Exception error)
             {
                 log("Imaging session "+error);
-                Notification.PostTicker("Exame interrompido. Consulte o registro do plantão.",false,false);
+                Notification.PostTicker("Scan interrupted. Check the shift log.",false,false);
             }
             CancelDraw();
         }
@@ -365,7 +344,7 @@ namespace LumenSante.Runtime
             CloseMenus();
             if(!syringeSupply.HasSyringe)
             {
-                Notification.PostTicker("Retire uma seringa na dispensa da enfermaria antes da coleta.",false,false);
+                Notification.PostTicker("Pick up a syringe before collecting blood.",false,false);
                 return;
             }
             interactingVisit=visit;
@@ -374,7 +353,7 @@ namespace LumenSante.Runtime
             if(draw==null)
             {
                 CancelDraw();
-                Notification.PostTicker("Aproxime-se do braço do paciente no leito.",false,false);
+                Notification.PostTicker("Move closer to the patient's arm.",false,false);
             }
             else syringeSupply.BeginUse();
         }

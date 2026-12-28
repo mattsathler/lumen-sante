@@ -52,7 +52,7 @@ namespace LumenSante.Persistence
         internal CharacterProfile[] All() => data.Profiles.Select(Copy).ToArray();
         internal bool Save(CharacterProfile profile)
         {
-            if (profile == null || !profile.Valid()) { Error = "Nome ou aparência inválidos."; return false; }
+            if (profile == null || !profile.Valid()) { Error = "Invalid name or appearance."; return false; }
             var next = new Document { Version = 1, Profiles = data.Profiles.Where(x => x.Id != profile.Id).Select(Copy).ToList() };
             var saved = Copy(profile);
             saved.CreatedUtcTicks = data.Profiles.FirstOrDefault(x => x.Id == profile.Id)?.CreatedUtcTicks ?? DateTime.UtcNow.Ticks;

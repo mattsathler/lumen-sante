@@ -105,6 +105,7 @@ internal static partial class Program
             page.Save(Path.Combine(folder, "preview.png"), System.Drawing.Imaging.ImageFormat.Png);
         }
         bool Click(int x, int y) => app.HandleInput(new PhoneAppInput(x, y, 0));
+        Click(260, LshpView.TabTop + 20);
         Assert(!Click(315, 220) && Click(40, 220) && reader.PatientLimit == 39 && Click(40, 340)
             && reader.Frequency == CalloutFrequency.None, "LSHP controls update live consumers independently");
         Assert(settings.SetLimit(0) && !Click(40, 220) && Load().PatientLimit == 0, "LSHP accepts zero and prevents underflow");
@@ -144,8 +145,9 @@ internal static partial class Program
         {
             failed.Open(new PhoneAppContext(other, "Bia", null));
             Assert(failed.Dialogs.Current == null, "Profile switch clears LSHP warnings from the prior doctor");
+            failed.HandleInput(new PhoneAppInput(260, LshpView.TabTop + 20, 0));
             failed.HandleInput(new PhoneAppInput(300, 220, 0));
-            Assert(failed.Dialogs.Current?.Title == "Falha ao salvar" && settings.PatientLimit == 20 && failed.View != null,
+            Assert(failed.Dialogs.Current?.Title == "Save failed" && settings.PatientLimit == 20 && failed.View != null,
                 "Failed LSHP writes preserve settings and leave app usable");
         }
     }

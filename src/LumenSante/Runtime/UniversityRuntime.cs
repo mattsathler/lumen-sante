@@ -373,7 +373,7 @@ namespace LumenSante.Runtime
         {
             if ((days != -1 && days != 1) || Busy)
             {
-                if (Busy) Notify("Feche a atividade ULSA antes de ajustar o relógio de teste.");
+                if (Busy) Notify("Close the ULSA activity before adjusting the clock.");
                 return false;
             }
             DateTime before = Now();
@@ -384,12 +384,12 @@ namespace LumenSante.Runtime
         {
             if (hour < 0 || hour > 23 || minute < 0 || minute > 59)
             {
-                Notify("Escolha uma hora entre 00:00 e 23:59.");
+                Notify("Choose a time between 00:00 and 23:59.");
                 return false;
             }
             if (Busy)
             {
-                Notify("Feche a atividade ULSA antes de ajustar o relógio de teste.");
+                Notify("Close the ULSA activity before adjusting the clock.");
                 return false;
             }
             DateTime before = Now();
@@ -412,7 +412,7 @@ namespace LumenSante.Runtime
             catch (Exception error)
             {
                 log("ULSA test clock adjustment failed: " + error);
-                Notify("Não foi possível ajustar o relógio de teste.");
+                Notify("Could not adjust the clock.");
                 return false;
             }
         }

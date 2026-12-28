@@ -32,7 +32,7 @@ namespace LumenSante.Runtime
         bool working;
         string owner;
 
-        internal DutyRuntime(string directory, IHealthSettings health, HospitalPopulation hospital,
+        internal DutyRuntime(Interface.MenuHost menus, string directory, IHealthSettings health, HospitalPopulation hospital,
             LumenSante.Interface.PlayerPhoneScreen screen, PhoneNotificationService phone, StoryBlipVisibility visibility, Action<string> log)
         {
             this.log = log;
@@ -41,8 +41,9 @@ namespace LumenSante.Runtime
             this.hospital = hospital;
             this.phone = phone;
             schedule = new DutySchedule(directory);
-            clinic = new ClinicalRuntime(directory,hospital,log);
+            clinic = new ClinicalRuntime(menus, directory,hospital,log);
             screen.Duty = schedule;
+            screen.CurrentShift = doctor => working && doctor == owner ? clinic.CurrentShift(doctor, schedule) : null;
             try { staff = new DutyStore<Staff>(Path.Combine(directory,"duty","staff.json"),Staff.Create,Staff.Valid).Data; }
             catch (Exception ex) { log("Eclipse staff: " + ex.Message); }
         }
@@ -79,7 +80,7 @@ namespace LumenSante.Runtime
             lockerBlip.Color = BlipColor.Green;
             lockerBlip.DisplayType = BlipDisplayType.BothMapSelectable;
             lockerBlip.IsShortRange = false;
-            lockerBlip.Name = "Eclipse · Vestiário (3º andar)";
+            lockerBlip.Name = "Eclipse · Locker room (3rd floor)";
         }
 
         internal void Leave()
@@ -98,8 +99,8 @@ namespace LumenSante.Runtime
             catch (Exception ex)
             {
                 log("Duty exit: " + ex);
-                Notification.PostTicker(working ? "Eclipse: falha ao encerrar o plantão." :
-                    "Saída registrada. Fechamento pendente.",false,false);
+                Notification.PostTicker(working ? "Eclipse: could not end shift." :
+                    "Clocked out. Settlement pending.",false,false);
             }
         }
 
@@ -110,7 +111,7 @@ namespace LumenSante.Runtime
                 0f,0f,0f,0f,0f,0f,1.4f,1.4f,.18f,28,184,151,155,false,false,2,false,0,0,false);
         }
 
-        internal void Update(string doctor, University student, bool interact)
+        internal void Update(string doctor, University student, bool interact, bool phoneOpen)
         {
             if (owner != doctor) Stop();
             if (doctor == null) return;
@@ -137,19 +138,19 @@ namespace LumenSante.Runtime
                 if (working && !started)
                 {
                     clothes.Restore();
-                    Notification.PostTicker("Eclipse: plantão encerrado.",false,false);
+                    Notification.PostTicker("Eclipse: shift ended.",false,false);
                 }
                 working = started;
                 var ped = Game.Player.Character;
                 if (working && !clothes.WornBy(ped)) clothes.Wear(ped,health);
                 clinic.UpdateDrops(ped);
-                if (interact) clinic.Draw(ped,now,schedule);
+                if (interact) clinic.Update(ped,now,phoneOpen);
                 else clinic.CancelDraw();
-                if (!interact || !ped.IsOnFoot || !hospital.Available) return;
+                if (!interact || phoneOpen || !ped.IsOnFoot || !hospital.Available) return;
                 Marker(Locker,ped.Position);
                 if (ped.Position.DistanceTo(Locker) >= 2.5f) return;
-                string action = working ? "Encerrar plantão e trocar de roupa" :
-                    schedule.IsRegular(now) ? "Vestir uniforme e iniciar plantão" : "Vestir uniforme e iniciar Hora Extra";
+                string action = working ? "End shift and change clothes" :
+                    schedule.IsRegular(now) ? "Put on uniform and start shift" : "Put on uniform and start overtime";
                 Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ " + action);
                 if (!Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED,0,(int)Control.Context)) return;
                 if (working) { Leave(); return; }
@@ -168,7 +169,7 @@ namespace LumenSante.Runtime
                 minute = -1;
                 schedule.Select(null);
                 retry = Game.GameTime + 5000;
-                Notification.PostTicker("Eclipse: plantão indisponível. Consulte startup.log.",false,false);
+                Notification.PostTicker("Eclipse: shift unavailable. Check startup.log.",false,false);
             }
         }
     }
@@ -223,14 +224,14 @@ namespace LumenSante.Runtime
         {
             Restore();
             bool female = (uint)ped.Model.Hash == NativeCharacterAppearance.Model(true);
-            if (!settings.Available(new StaffUniform(StaffRole.Doctor,female))) throw new InvalidOperationException("Uniforme ausente");
-            if ((uint)ped.Model.Hash != NativeCharacterAppearance.Model(female)) throw new InvalidOperationException("Modelo incompatível");
+            if (!settings.Available(new StaffUniform(StaffRole.Doctor,female))) throw new InvalidOperationException("Uniform missing");
+            if ((uint)ped.Model.Hash != NativeCharacterAppearance.Model(female)) throw new InvalidOperationException("Incompatible model");
             actor = ped;
             saved = Capture(ped.Handle,female);
             outfit.Change(() =>
             {
                 Apply(ped.Handle,settings.Uniform(new StaffUniform(StaffRole.Doctor,female)));
-                if (!Matches(ped,settings)) throw new InvalidOperationException("Uniforme incompatível");
+                if (!Matches(ped,settings)) throw new InvalidOperationException("Incompatible uniform");
             }, () => { if (WornBy(actor)) Apply(actor.Handle,saved); });
         }
 

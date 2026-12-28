@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace LumenSante.Interface
 {
@@ -10,7 +11,7 @@ namespace LumenSante.Interface
         private const int MoneyStep = 1000;
         private const int LargeCredit = 10000;
 
-        private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
+        private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
         private readonly CharacterMenu menu;
         private readonly Action<string> log;
         private readonly Func<DateTime> currentTime;
@@ -30,12 +31,12 @@ namespace LumenSante.Interface
         internal Func<bool> OnDuty { get; set; }
         internal Action EndDuty { get; set; }
 
-        internal DeveloperSettingsMenu(string directory, Action<string> log, Func<DateTime> currentTime,
+        internal DeveloperSettingsMenu(MenuHost host, Action<string> log, Func<DateTime> currentTime,
             Func<int, bool> shiftDay, Func<int, int, bool> setTime, Action openCharacterManager,
             Func<int?> currentBalance, Func<int, bool> adjustBalance, Func<string> teleportToWaypoint,
             Func<string, bool> reportBankError)
         {
-            menu = new CharacterMenu(directory, log);
+            menu = new CharacterMenu(host, "Developer");
             this.log = log;
             this.currentTime = currentTime;
             this.shiftDay = shiftDay;
@@ -56,27 +57,32 @@ namespace LumenSante.Interface
             IsOpen = true;
         }
 
-        internal void Close() => IsOpen = false;
+        internal void Close()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            menu.Release();
+        }
 
         internal void Update()
         {
             if (!IsOpen) return;
             try
             {
-                const string controls = "Enter: confirmar · Esc: voltar";
+                menu.HandleInput(Back);
+                if (!IsOpen) return;
                 switch (page)
                 {
-                    case Page.Time: menu.Show("Gerenciar horário atual", TimeRows(), controls); break;
-                    case Page.Money: menu.Show("Gerenciar dinheiro", MoneyRows(), controls); break;
-                    default: menu.Show("Dev Settings", MainRows(currentTime()), controls); break;
+                    case Page.Time: menu.Show("Set time", TimeRows()); break;
+                    case Page.Money: menu.Show("Manage money", MoneyRows()); break;
+                    default: menu.Show("Dev Settings", MainRows(currentTime())); break;
                 }
-                if (CharacterMenu.Back) Back();
             }
             catch (Exception error)
             {
                 log("Developer settings closed after an error: " + error);
                 Close();
-                GTA.UI.Notification.PostTicker("Lumen Santé: não foi possível abrir as Dev Settings.", false, false);
+                GTA.UI.Notification.PostTicker("Lumen Santé: could not open developer settings.", false, false);
             }
         }
 
@@ -86,32 +92,29 @@ namespace LumenSante.Interface
             {
                 new CharacterMenu.Row
                 {
-                    Label = "Relógio do jogo: " + now.ToString("ddd, dd/MM/yyyy  HH:mm", Portuguese),
-                    Icon = "watch"
+                    Icon = "watch", Label = "Game time: " + now.ToString("ddd, dd/MM/yyyy  HH:mm", English),
                 },
-                new CharacterMenu.Row { Label = "Gerenciar horário atual", Icon = "watch_later", Select = OpenTimeEditor },
-                new CharacterMenu.Row { Label = "Avançar um dia", Icon = "add", Select = () => shiftDay(1) },
-                new CharacterMenu.Row { Label = "Retroceder um dia", Icon = "arrow_back", Select = () => shiftDay(-1) },
-                new CharacterMenu.Row { Label = "Teleportar até o waypoint", Icon = "directions_walk", Select = TeleportToWaypoint },
+                new CharacterMenu.Row { Icon = "watch_later", Label = "Set time", Select = OpenTimeEditor },
+                new CharacterMenu.Row { Icon = "add", Label = "Advance one day", Select = () => shiftDay(1) },
+                new CharacterMenu.Row { Icon = "history", Label = "Go back one day", Select = () => shiftDay(-1) },
+                new CharacterMenu.Row { Icon = "directions_walk", Label = "Teleport to waypoint", Select = TeleportToWaypoint },
                 new CharacterMenu.Row
                 {
-                    Label = "Gerenciar dinheiro",
-                    Icon = "account_balance_wallet",
+                    Icon = "account_balance_wallet", Label = "Manage money",
                     Select = () => { bankError = null; page = Page.Money; menu.Reset(); }
                 },
                 new CharacterMenu.Row
                 {
-                    Label = "Gerenciar médicos",
-                    Icon = "people",
+                    Icon = "people", Label = "Manage doctors",
                     Select = () => { Close(); openCharacterManager(); }
                 },
-                new CharacterMenu.Row { Label = "Fechar", Icon = "close", Select = Close }
+                new CharacterMenu.Row { Icon = "close", Label = "Close", Select = Close }
             };
             if (!string.IsNullOrWhiteSpace(waypointStatus))
-                rows.Insert(5, new CharacterMenu.Row { Label = waypointStatus, Icon = "directions_walk" });
+                rows.Insert(5, new CharacterMenu.Row { Icon = "directions_walk", Label = waypointStatus });
             if (OnDuty?.Invoke() == true)
                 rows.Insert(rows.Count - 1, new CharacterMenu.Row {
-                    Label = "Encerrar plantão", Icon = "exit_to_app",
+                    Icon = "exit_to_app", Tone = MenuTone.Destructive, Label = "End shift",
                     Select = () => { Close(); EndDuty(); }
                 });
             return rows;
@@ -119,26 +122,25 @@ namespace LumenSante.Interface
 
         private void TeleportToWaypoint()
         {
-            waypointStatus = teleportToWaypoint?.Invoke() ?? "Teleport indisponível.";
+            waypointStatus = teleportToWaypoint?.Invoke() ?? "Teleport unavailable.";
             menu.Reset();
         }
 
         private List<CharacterMenu.Row> MoneyRows()
         {
             int? balance = currentBalance();
-            string amount = "$" + MoneyStep.ToString("N0", Portuguese);
+            string amount = "$" + MoneyStep.ToString("N0", English);
             return new List<CharacterMenu.Row>
             {
                 new CharacterMenu.Row
                 {
-                    Label = bankError ?? (balance.HasValue ? "Maze Bank: $" + balance.Value.ToString("N0", Portuguese) : "Maze Bank indisponível"),
-                    Icon = "account_balance_wallet"
+                    Icon = "account_balance_wallet", Label = bankError ?? (balance.HasValue ? "Maze Bank: $" + balance.Value.ToString("N0", English) : "Maze Bank unavailable"),
                 },
-                new CharacterMenu.Row { Label = "Adicionar " + amount, Icon = "add", Select = () => AdjustMoney(MoneyStep) },
-                new CharacterMenu.Row { Label = "Adicionar $" + LargeCredit.ToString("N0", Portuguese), Icon = "add", Select = () => AdjustMoney(LargeCredit) },
-                new CharacterMenu.Row { Label = "Reduzir " + amount, Icon = "account_balance_wallet", Destructive = true, Select = () => AdjustMoney(-MoneyStep) },
-                new CharacterMenu.Row { Label = "Voltar", Icon = "arrow_back", Select = Back },
-                new CharacterMenu.Row { Label = "Fechar", Icon = "close", Select = Close }
+                new CharacterMenu.Row { Icon = "add", Tone = MenuTone.Positive, Label = "Add " + amount, Select = () => AdjustMoney(MoneyStep) },
+                new CharacterMenu.Row { Icon = "add", Tone = MenuTone.Positive, Label = "Add $" + LargeCredit.ToString("N0", English), Select = () => AdjustMoney(LargeCredit) },
+                new CharacterMenu.Row { Icon = "account_balance_wallet", Tone = MenuTone.Destructive, Label = "Remove " + amount, Select = () => AdjustMoney(-MoneyStep) },
+                new CharacterMenu.Row { Icon = "arrow_back", Label = "Back", Select = Back },
+                new CharacterMenu.Row { Icon = "close", Label = "Close", Select = Close }
             };
         }
 
@@ -147,8 +149,8 @@ namespace LumenSante.Interface
             bankError = null;
             if (adjustBalance(delta)) return;
             string message = currentBalance() < -delta
-                ? "Saldo insuficiente."
-                : "Não foi possível alterar o saldo do médico ativo.";
+                ? "Insufficient funds."
+                : "Could not change the active doctor's balance.";
             if (!reportBankError(message)) bankError = message;
         }
 
@@ -156,22 +158,19 @@ namespace LumenSante.Interface
         {
             new CharacterMenu.Row
             {
-                Label = "Hora",
+                Icon = "watch", Label = "Hour", Choices = Enumerable.Range(0, 24).Select(n => n.ToString("00") + " h").ToArray(),
                 Value = selectedHour.ToString("00", CultureInfo.InvariantCulture) + " h",
-                Icon = "watch",
                 Adjust = step => { selectedHour = (selectedHour + step + 24) % 24; }
             },
             new CharacterMenu.Row
             {
-                Label = "Minutos",
+                Icon = "watch_later", Label = "Minutes", Choices = Enumerable.Range(0, 60).Select(n => n.ToString("00")).ToArray(),
                 Value = selectedMinute.ToString("00", CultureInfo.InvariantCulture),
-                Icon = "watch_later",
                 Adjust = step => { selectedMinute = (selectedMinute + step + 60) % 60; }
             },
             new CharacterMenu.Row
             {
-                Label = "Aplicar horário",
-                Icon = "check",
+                Icon = "check", Tone = MenuTone.Positive, Label = "Apply time",
                 Select = () =>
                 {
                     if (!setTime(selectedHour, selectedMinute)) return;
@@ -179,8 +178,8 @@ namespace LumenSante.Interface
                     menu.Reset();
                 }
             },
-            new CharacterMenu.Row { Label = "Voltar", Icon = "arrow_back", Select = () => Back() },
-            new CharacterMenu.Row { Label = "Fechar", Icon = "close", Select = Close }
+            new CharacterMenu.Row { Icon = "arrow_back", Label = "Back", Select = () => Back() },
+            new CharacterMenu.Row { Icon = "close", Label = "Close", Select = Close }
         };
 
         private void OpenTimeEditor()

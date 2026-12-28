@@ -132,14 +132,13 @@ namespace LumenSante.Runtime
             gate=default;
             var actor=reserved;
             if(actor==null || actor.VisitId!=visit) return false;
-            var patient=actor.Ped.Position;
-            float nearest=1.8f;
+            float nearest=2.2f;
             foreach(var place in places)
             {
-                if(!place.IsBed) continue;
-                var access=place.Gate+Vector3.WorldUp;
-                float distance=player.DistanceTo(access);
-                if(distance>=nearest || patient.DistanceTo(access)>2.5f || !BedAvailable(actor,place)) continue;
+                if(!place.IsBed || Math.Abs(player.Z-place.Pose.Z)>1.5f) continue;
+                // Either side of the bed is usable. Only the patient walks to the navmesh gate.
+                float distance=Math.Min(player.DistanceTo2D(place.Pose),player.DistanceTo2D(place.Gate));
+                if(distance>=nearest || !BedAvailable(actor,place)) continue;
                 nearest=distance;
                 id=place.Id;
                 gate=place.Gate;
@@ -159,22 +158,14 @@ namespace LumenSante.Runtime
                 Function.Call(Hash.REQUEST_ANIM_DICT,dictionary);
                 return false;
             }
-            var from=ped.Position;
             var previous=actor.Dictionary;
             actor.Place=place;
             SetBedAnimation(actor);
             actor.BedAligned=false;
-            actor.Since=Game.GameTime;
-            Function.Call(Hash.CLEAR_PED_TASKS,ped.Handle);
-            ped.IsPositionFrozen=true;
-            ped.Heading=place.Heading;
-            Function.Call(Hash.TASK_PLAY_ANIM,ped.Handle,actor.Dictionary,actor.Clip,2f,-2f,-1,1,0f,false,false,false);
-            actor.Returning=now=>
-            {
-                if(!ped.Exists() || ped.IsDead || now-actor.Since>4000) return true;
-                AlignBed(actor,now,from);
-                return actor.BedAligned;
-            };
+            // Occupy hides the pose setup until AlignBed has corrected the heading and pelvis.
+            Occupy(actor,Game.GameTime,false);
+            var target=place.Pose;
+            Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET,ped.Handle,target.X,target.Y,target.Z,true,true,true);
             reserved=null;
             if(previous!=null && previous!=LyingDictionary && !UsesAnimation(previous))
                 Function.Call(Hash.REMOVE_ANIM_DICT,previous);
@@ -762,7 +753,7 @@ namespace LumenSante.Runtime
             actor.Clip = seated ? "sit_phone_phoneputdown_idle_nowork" : "body_search";
         }
 
-        private static void AlignBed(Actor actor, int now, Vector3? from=null)
+        private static void AlignBed(Actor actor, int now)
         {
             if (!actor.Place.IsBed || actor.BedAligned || now - actor.Since < 500) return;
             var ped = actor.Ped;
@@ -782,10 +773,7 @@ namespace LumenSante.Runtime
                 }
             }
             var root = ped.Position + (actor.Place.Pose - pelvis);
-            float t=from.HasValue ? Math.Min(1f,(now-actor.Since-500)/950f) : 1f;
-            if(from.HasValue) root=from.Value+(root-from.Value)*(t*t*(3-2*t));
             Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET,ped.Handle,root.X,root.Y,root.Z,true,true,true);
-            if(t<1) return;
             Function.Call(Hash.RESET_ENTITY_ALPHA,ped.Handle);
             actor.BedAligned = true;
         }

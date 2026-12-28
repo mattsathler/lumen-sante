@@ -45,9 +45,6 @@ internal static partial class Program
             CharacterPreparation();
             MugshotStreaming();
             HudTextures();
-            HudRendering();
-            HudBadgesAndIcons();
-            HudControls();
             RuntimeEnvironmentChecks();
             Console.WriteLine(count + " checks passed. Fixtures: " + root);
             return 0;

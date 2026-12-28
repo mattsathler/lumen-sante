@@ -1,174 +1,171 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
-using System.IO;
-using GTA.UI;
+using LemonUI.Elements;
 using GTA.Native;
+using LemonUI.Menus;
 
 namespace LumenSante.Interface
 {
     internal sealed class CharacterMenu
     {
-        internal sealed class Row : CharacterMenuEntry { }
-        private int selected;
-        private readonly GameCanvas canvas;
-        private readonly HudShapeBudget budget = new HudShapeBudget();
-        internal CharacterMenu(string directory, Action<string> log) => canvas = new GameCanvas(directory, log);
-        internal void Reset() => selected = 0;
-        internal void Show(string subtitle, List<Row> rows, string help)
+        internal sealed class Row
         {
-            Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
-            Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 2);
-            if (rows.Count == 0) return;
-            selected = Math.Max(0, Math.Min(selected, rows.Count - 1));
-            if (Pressed(188)) selected = (selected + rows.Count - 1) % rows.Count;
-            if (Pressed(187)) selected = (selected + 1) % rows.Count;
-            int start = Math.Min(Math.Max(0, selected - 8), Math.Max(0, rows.Count - 10));
-            budget.Reset();
-            CharacterMenuLayout.Draw(budget, subtitle, rows, selected, start, Math.Min(10, rows.Count - start));
-            canvas.Begin(budget.Bands);
-            CharacterMenuLayout.Draw(canvas, subtitle, rows, selected, start, Math.Min(10, rows.Count - start));
-            var row = rows[selected];
-            if (Pressed(189)) row.Adjust?.Invoke(-1);
-            else if (Pressed(190)) row.Adjust?.Invoke(1);
-            else if (Pressed(201)) row.Select?.Invoke();
+            internal string Label, Value, Description;
+            internal Action Select;
+            internal Action<int> Adjust;
+            internal bool NumericInput, Slider;
+            internal string Icon;
+            internal MenuTone Tone;
+            internal float Number, Minimum, Maximum;
+            internal int[] Options;
+            internal string[] Choices;
         }
-        internal static bool Back => Pressed(202);
-        private static bool Pressed(int control) => Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, control);
 
-        private sealed class GameCanvas : CharacterMenuCanvas
+        private sealed class CreatorBanner : ScaledRectangle
         {
-            private readonly Dictionary<string, CustomSprite> images = new Dictionary<string, CustomSprite>();
-            private readonly HashSet<string> unavailable = new HashSet<string>();
-            private readonly Dictionary<string, string> badges = new Dictionary<string, string>();
-            private readonly Dictionary<string, string> controls = new Dictionary<string, string>();
-            private readonly string assetDirectory;
-            private readonly string textureCache;
-            private readonly Action<string> log;
-            private float unitX, unitY;
-            private int shapeBands, rectangles;
-            internal GameCanvas(string directory, Action<string> log)
+            private readonly ScaledRectangle rule = new ScaledRectangle(PointF.Empty, SizeF.Empty)
+                { Color = Color.FromArgb(84, 174, 218) };
+
+            internal CreatorBanner() : base(PointF.Empty, new SizeF(408, 94))
             {
-                assetDirectory = Path.Combine(directory, "assets");
-                textureCache = Path.Combine(directory, "cache", "hud-textures");
-                this.log = log;
-            }
-            internal void Begin(int bands)
-            {
-                shapeBands = bands;
-                rectangles = 0;
-                var resolution = Screen.Resolution;
-                float aspect = (float)resolution.Width / resolution.Height;
-                // Fit the whole ten-row design vertically, including on narrower displays.
-                unitY = Math.Min(.36f / 1100f * aspect, .90f / 1100f);
-                unitX = unitY / aspect;
-            }
-            internal override void Box(float x, float y, float width, float height, float radius, uint top, uint bottom, uint border = 0)
-            {
-                if (width <= 0 || height <= 0) return;
-                // Large surfaces have a single clean outline; rounded badges use antialiased PNGs.
-                if (width >= 400) radius = 0;
-                if (border != 0)
-                {
-                    Fill(x, y, width, height, radius, border, border);
-                    // Native rectangles blend rather than replace: an opaque inner fill prevents
-                    // the light border backing from leaking through as a solid white badge.
-                    Fill(x + 1, y + 1, width - 2, height - 2, Math.Max(0, radius - 1), top | 0xFF000000, bottom | 0xFF000000);
-                }
-                else Fill(x, y, width, height, radius, top, bottom);
-            }
-            private void Fill(float x, float y, float width, float height, float radius, uint top, uint bottom)
-            {
-                HudShapeRasterizer.Fill(x, y, width, height, radius, top, bottom, shapeBands, Rect);
-            }
-            private void Rect(float x, float y, float width, float height, uint color)
-            {
-                if (++rectangles > HudShapeBudget.MaximumRectangles)
-                    throw new InvalidOperationException("HUD rectangle budget exceeded.");
-                Function.Call(Hash.DRAW_RECT, .03f + (x + width / 2) * unitX, .025f + (y + height / 2) * unitY,
-                    width * unitX, height * unitY, (color >> 16) & 255, (color >> 8) & 255, color & 255, color >> 24, false);
+                Color = Color.FromArgb(240, 9, 27, 45);
             }
 
-            internal override void Text(string value, float x, float y, float size, float width, uint color = 0xFFFFFFFF)
+            public override void Draw()
             {
-                float scale = size * unitY * 720f / 38f;
-                Function.Call(Hash.SET_TEXT_FONT, 0);
-                Function.Call(Hash.SET_TEXT_SCALE, 0f, scale);
-                Function.Call(Hash.BEGIN_TEXT_COMMAND_GET_SCREEN_WIDTH_OF_DISPLAY_TEXT, "STRING");
-                Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, value);
-                float measured = Function.Call<float>(Hash.END_TEXT_COMMAND_GET_SCREEN_WIDTH_OF_DISPLAY_TEXT, true);
-                if (measured > width * unitX) scale *= width * unitX / measured;
-                Function.Call(Hash.SET_TEXT_SCALE, 0f, scale);
-                Function.Call(Hash.SET_TEXT_COLOUR, (color >> 16) & 255, (color >> 8) & 255, color & 255, color >> 24);
-                Function.Call(Hash.SET_TEXT_WRAP, .03f + x * unitX, .03f + (x + width) * unitX);
-                Function.Call(Hash.BEGIN_TEXT_COMMAND_DISPLAY_TEXT, "STRING");
-                Function.Call(Hash.ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME, value);
-                Function.Call(Hash.END_TEXT_COMMAND_DISPLAY_TEXT, .03f + x * unitX, .025f + y * unitY, 0);
+                base.Draw();
+                rule.Position = new PointF(Position.X, Position.Y + Size.Height - 4);
+                rule.Size = new SizeF(Size.Width, 4);
+                rule.Draw();
             }
-            internal override void Icon(string name, float x, float y, float size) => Image(Path.Combine("material-icons", name + ".png"), x, y, size, size);
-            internal override void Logo(float x, float y, float width, float height) => Image("logo.png", x, y, width, height, true);
-            internal override void Selector(string value, float x, float y, float width, float height) =>
-                Control("selector:" + value, () => HudControlFiles.Selector(value, textureCache), x, y, width, height);
-            internal override void Slider(float fraction, float x, float y, float width, float height) =>
-                Control("slider:" + width + ":" + Math.Round(fraction * 256), () => HudControlFiles.Slider(fraction, (int)width, textureCache), x, y, width, height);
-            internal override void Key(string text, string icon, float x, float y, float width, uint top, uint bottom) =>
-                Control("key:" + text + ":" + icon + ":" + width + ":" + top + ":" + bottom,
-                    () => HudControlFiles.Key(text, icon, (int)width, top, bottom, textureCache), x, y, width, 48);
-            private void Control(string key, Func<string> create, float x, float y, float width, float height)
+        }
+
+        private readonly bool creator;
+        private readonly MenuHost host;
+        private readonly NativeMenu menu;
+        private List<Row> current;
+        private Action pending;
+        private bool reset = true, back;
+
+        internal CharacterMenu(MenuHost host, string title, bool creator = false)
+        {
+            this.host = host;
+            this.creator = creator;
+            menu = host.Register(title, title);
+            if (creator)
             {
-                if (!controls.TryGetValue(key, out string path)) { path = create(); controls.Add(key, path); }
-                Image(path, x, y, width, height);
+                menu.Width = 408;
+                menu.Banner = new CreatorBanner();
+                menu.BannerText.Font = GTA.UI.Font.ChaletComprimeCologne;
+                menu.BannerText.Scale = .88f;
+                menu.BannerText.Shadow = true;
+                menu.ItemCount = CountVisibility.Auto;
+                menu.MaxItems = 9;
             }
-            internal override void Badge(string icon, float x, float y, float width, float height, uint tint, bool circle = false)
+            menu.Closed += (sender, args) => { if (host.Processing) back = true; };
+        }
+
+        private int startIndex;
+        internal int SelectedIndex => current == null ? 0 : Math.Max(0, menu.SelectedIndex);
+
+        internal void Reset(int index = 0)
+        {
+            startIndex = index;
+            reset = true;
+            pending = null;
+            back = false;
+        }
+
+        internal void Release()
+        {
+            Reset();
+            current = null;
+            menu.Visible = false;
+            menu.Clear();
+        }
+
+        internal static bool Back => Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 2, 202);
+
+        // Execute in the owner's update so callbacks can change pages or start a keyboard safely.
+        internal void HandleInput(Action goBack)
+        {
+            var action = back ? goBack : pending;
+            back = false;
+            pending = null;
+            action?.Invoke();
+        }
+
+        internal void Show(string subtitle, List<Row> rows)
+        {
+            if (rows.Count == 0) return;
+            bool rebuild = reset || current == null || current.Count != rows.Count;
+            for (int i = 0; !rebuild && i < rows.Count; i++)
             {
-                string key = icon + ":" + tint + ":" + circle;
-                if (!badges.TryGetValue(key, out string path))
+                var a = current[i];
+                var b = rows[i];
+                rebuild = a.Icon != b.Icon || a.Tone != b.Tone || a.Label != b.Label || a.Value != b.Value || a.Maximum != b.Maximum ||
+                    a.Minimum != b.Minimum || a.NumericInput != b.NumericInput ||
+                    !(a.Options ?? Array.Empty<int>()).SequenceEqual(b.Options ?? Array.Empty<int>());
+            }
+            current = rows;
+            if (rebuild)
+            {
+                int index = Math.Min(reset ? startIndex : SelectedIndex, rows.Count - 1);
+                reset = false;
+                menu.Clear();
+                menu.Name = creator ? "~b~" + subtitle.ToUpperInvariant() : subtitle;
+                for (int i = 0; i < rows.Count; i++) menu.Add(Create(i, rows[i]));
+                menu.SelectedIndex = index;
+            }
+            host.Present(menu);
+        }
+
+        private NativeItem Create(int index, Row row)
+        {
+            int limit = row.Slider ? 16 : row.Value != null ? 21 : 30;
+            string title = row.Label.Length > limit ? row.Label.Substring(0, limit - 3) + "..." : row.Label;
+            string help = row.Description ?? (row.Label + (row.Value == null ? "" : "  " + row.Value));
+            if (row.NumericInput) help += "  Select to enter an ID.";
+            NativeItem item;
+            if (row.Slider && row.Maximum > row.Minimum)
+            {
+                float step = row.NumericInput ? 1f : .05f;
+                int max = (int)Math.Round((row.Maximum - row.Minimum) / step);
+                int start = Math.Max(0, Math.Min(max, (int)Math.Round((row.Number - row.Minimum) / step)));
+                var slider = new NativeSliderItem(title, help, max, start);
+                slider.ValueChanged += (sender, args) =>
                 {
-                    try
-                    {
-                        path = HudBadgeFiles.Prepare(Path.Combine(assetDirectory, "material-icons", icon + ".png"), textureCache, tint, circle);
-                        badges.Add(key, path);
-                    }
-                    catch (Exception error) when (error is IOException || error is ArgumentException || error is UnauthorizedAccessException || error is System.Runtime.InteropServices.ExternalException)
-                    {
-                        if (unavailable.Add(key)) log("HUD badge unavailable: " + key + ": " + error.Message);
-                        return;
-                    }
-                }
-                Image(path, x, y, width, height);
+                    int delta = slider.Value - start;
+                    if (delta != 0) pending = () => current[index].Adjust(delta);
+                };
+                item = slider;
             }
-            private void Image(string name, float x, float y, float width, float height, bool trim = false)
+            else if (row.Adjust != null && !row.Slider)
             {
-                if (unavailable.Contains(name)) return;
-                if (!images.TryGetValue(name, out var sprite))
+                var choices = row.Choices ?? (row.Options ??
+                    Enumerable.Range((int)row.Minimum, Math.Max(1, (int)(row.Maximum - row.Minimum + 1))).ToArray())
+                    .Select(n => n < 0 ? "None" : n.ToString()).ToArray();
+                int start = Array.IndexOf(choices, row.Value);
+                if (start < 0)
                 {
-                    string path = Path.IsPathRooted(name) ? name : Path.Combine(assetDirectory, name);
-                    if (!File.Exists(path))
-                    {
-                        unavailable.Add(name);
-                        log("HUD asset missing: " + path);
-                        return;
-                    }
-                    try
-                    {
-                        string safePath = HudTextureFiles.Prepare(path, textureCache, trim);
-                        sprite = new CustomSprite(safePath, SizeF.Empty, PointF.Empty, Color.White);
-                        images.Add(name, sprite);
-                        log("HUD texture prepared (RGBA8, full POT canvas v2): " + name);
-                    }
-                    catch (Exception error) when (error is IOException || error is ArgumentException ||
-                        error is UnauthorizedAccessException || error is System.Runtime.InteropServices.ExternalException ||
-                        error is OutOfMemoryException)
-                    {
-                        unavailable.Add(name);
-                        log("HUD asset unavailable: " + path + ": " + error.Message);
-                        return;
-                    }
+                    choices = new[] { row.Value }.Concat(choices).ToArray();
+                    start = 0;
                 }
-                sprite.Position = new PointF((.03f + x * unitX) * 1280, (.025f + y * unitY) * 720);
-                sprite.Size = new SizeF(width * unitX * 1280, height * unitY * 720);
-                sprite.Draw();
+                var list = new NativeListItem<string>(title, help, choices) { SelectedIndex = start };
+                list.ItemChanged += (sender, args) =>
+                {
+                    int delta = list.SelectedIndex - start;
+                    if (delta != 0) pending = () => current[index].Adjust(delta);
+                };
+                item = list;
             }
+            else item = new NativeItem(title, help) { AltTitle = row.Value ?? "", Enabled = row.Select != null };
+            host.Icons.Apply(item, row.Icon, row.Tone);
+            if (row.Select != null)
+                item.Activated += (sender, args) => pending = current[index].Select;
+            return item;
         }
     }
 }

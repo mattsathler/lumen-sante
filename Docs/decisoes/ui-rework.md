@@ -6,7 +6,13 @@
 
 As interfaces 2D próprias do Lumen Santé passam a usar LemonUI e os componentes nativos de GTA V quando adequados. Menus interativos usam os menus e itens Rockstar-like da LemonUI. HUDs contínuas usam os elementos escaláveis de texto, retângulo e textura da LemonUI, com composição enxuta e coerente com a HUD de GTA V. Textos das interfaces e diagnósticos do plugin ficam em inglês. Prompts e notificações já apresentados pelo frontend nativo do jogo permanecem nesse frontend.
 
-A migração cobre Character Selection, criador e edição de médicos, F6, carreira e tarefas clínicas, painéis de exames e menus auxiliares fora do celular. O editor de uniformes continua incluído porque abre como um menu separado, embora seja acessado pela página do LSHP. O aplicativo, a moldura e as páginas do celular mantêm a implementação própria atual.
+A migração cobre Character Selection, criador e edição de médicos, F6, painéis de exames e menus auxiliares fora do celular. O editor de uniformes continua incluído porque abre como um menu separado, embora seja acessado pela página do LSHP. O aplicativo, a moldura e as páginas do celular mantêm a implementação própria atual.
+
+## Revisão após uso no jogo
+
+O criador segue a referência visual do EUP Menu fornecida pelo usuário. O menu principal agrupa aparência em **Character** e roupas em **Wardrobe**, com descrição da opção selecionada e retorno ao item anterior.
+
+A pedido do usuário, o painel de plantão sai da tela de jogo. O LSHP abre em **Current shift** com o cargo, os pontos, a contagem de tempo ou indicação de hora extra e o progresso das tarefas. **Settings** reúne todos os controles anteriores do app. O restante do celular conserva a apresentação própria.
 
 ## Alternativa substituída
 

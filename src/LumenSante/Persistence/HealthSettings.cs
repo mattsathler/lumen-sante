@@ -132,7 +132,7 @@ namespace LumenSante.Persistence
                 if (version > 1)
                 {
                     blocked.Add(path);
-                    Warning = "Versão incompatível. O arquivo foi preservado.";
+                    Warning = "Unsupported version. The original file was kept.";
                     return fallback;
                 }
                 return decode(data);
@@ -140,13 +140,13 @@ namespace LumenSante.Persistence
             catch (Exception error) when (error is FileNotFoundException || error is DirectoryNotFoundException)
             {
                 if (Path.GetDirectoryName(path) == defaults)
-                    Warning = "Uniforme ausente. Reinstale os padrões da LSHP.";
+                    Warning = "Missing uniform. Reinstall the LSHP presets.";
             }
             catch (Exception error)
             {
                 if (error is IOException || error is UnauthorizedAccessException) blocked.Add(path);
                 warningPath = path;
-                Warning = "Falha ao ler " + Path.GetFileName(path) + ". Usando o padrão.";
+                Warning = "Could not read " + Path.GetFileName(path) + ". Using the default.";
             }
             return fallback;
         }

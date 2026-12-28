@@ -331,9 +331,28 @@ namespace LumenSante.Interface
                 }
                 return;
             }
-            if (appView is LshpView)
+            if (appView is LshpView health)
             {
                 DrawLiveText(healthPage, layout.Left, layout.Top, layout.Width, layout.Height, alpha);
+                if (!health.Settings && health.Shift?.End is DateTime end)
+                {
+                    // Reuse clock glyphs instead of allocating a new phone texture each second.
+                    var left = end - LumenSante.Runtime.UniversityRuntime.Now();
+                    if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+                    void Pair(int value, float x)
+                    {
+                        Glyph(value / 10, x);
+                        Glyph(value % 10, x + 10);
+                    }
+                    void Glyph(int value, float x) => DrawLiveText(clockGlyphs[value],
+                        layout.Left + x * layout.UnitX, layout.Top + 208 * layout.UnitY,
+                        11 * layout.UnitX, 22 * layout.UnitY, alpha);
+                    Pair(left.Hours, 238);
+                    Glyph(Colon, 256);
+                    Pair(left.Minutes, 264);
+                    Glyph(Colon, 282);
+                    Pair(left.Seconds, 290);
+                }
                 return;
             }
             if (appView is Ride4uView ride4u)

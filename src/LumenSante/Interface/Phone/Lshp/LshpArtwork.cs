@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
@@ -40,10 +42,25 @@ namespace LumenSante.Interface
                     g.FillRectangle(background, 0, 0, 360, 700);
                 g.FillRectangle(gradient, 0, 0, 360, 144);
                 PhoneFrameArtwork.DrawIsland(g);
-                if (header != null) g.DrawImage(header, 76, 37, 208, 104);
-                else Label("Los Santos Health Program", 0, 60, 360, 20, Color.White, true);
+                if (header != null) g.DrawImage(header, 95, 19, 170, 85);
+                else Label("Los Santos Health Program", 0, 35, 360, 19, Color.White, true);
+                for (int i = 0; i < 2; i++)
+                {
+                    int x = 20 + i * 160;
+                    bool active = view.Settings == (i == 1);
+                    Label(i == 0 ? "Current shift" : "Settings", x, LshpView.TabTop - 8, 160, 16,
+                        active ? Color.White : Color.FromArgb(218, 193, 228), true);
+                    if (active) g.FillRectangle(Brushes.White, x + 16, 140, 128, 4);
+                }
+
+                if (!view.Settings)
+                {
+                    DrawShift(g, view.Shift, ink, muted, accent);
+                    return bitmap;
+                }
+
                 const int limit = LshpView.LimitTop;
-                Label("Pacientes simultâneos", 22, limit - 54, 240, 17, ink);
+                Label("Patient limit", 22, limit - 54, 240, 17, ink);
                 Label("0 – 40", 274, limit - 54, 68, 14, muted, true);
                 Box(20, limit, 320, 56, Color.White);
                 Label("−", 20, limit, 56, 28, view.Limit == 0 ? Color.Silver : accent, true);
@@ -51,11 +68,11 @@ namespace LumenSante.Interface
                 Label("+", 284, limit, 56, 26, view.Limit == HealthSettings.Maximum ? Color.Silver : accent, true);
 
                 const int frequency = LshpView.FrequencyTop;
-                Label("Frequência de callouts", 22, frequency - 56, 230, 17, ink);
+                Label("Callout frequency", 22, frequency - 56, 230, 17, ink);
                 if (view.Interval.HasValue)
                     Label(view.Interval + " min", 268, frequency - 56, 74, 14, muted, true);
                 Box(20, frequency, 320, 56, Color.White);
-                string[] choices = { "Nenhuma", "Baixa", "Média", "Alta" };
+                string[] choices = { "None", "Low", "Medium", "High" };
                 for (int i = 0; i < choices.Length; i++)
                 {
                     int x = 20 + 80 * i;
@@ -64,8 +81,8 @@ namespace LumenSante.Interface
                     Label(choices[i], x, frequency, 80, 14, selected ? Color.White : muted, true);
                 }
 
-                Label("Uniformes da equipe", 22, LshpView.UniformTop - 50, 310, 17, ink);
-                string[] roles = { "Enfermeiros", "Médicos", "Cirurgiões", "Recepção" };
+                Label("Staff uniforms", 22, LshpView.UniformTop - 50, 310, 17, ink);
+                string[] roles = { "Nurses", "Doctors", "Surgeons", "Reception" };
                 for (int i = 0; i < roles.Length; i++)
                 {
                     int y = LshpView.UniformTop + i * LshpView.Pitch;
@@ -76,12 +93,84 @@ namespace LumenSante.Interface
                         Box(left, y + 5, LshpView.ButtonWidth, 46, Color.FromArgb(244, 235, 249));
                         Label(label, left, y, LshpView.ButtonWidth, 14, accent, true);
                     }
-                    EditButton(LshpView.MaleLeft, "Masculino");
-                    EditButton(LshpView.FemaleLeft, "Feminino");
+                    EditButton(LshpView.MaleLeft, "Male");
+                    EditButton(LshpView.FemaleLeft, "Female");
                 }
-                Label("Preferências salvas por médico", 0, 647, 360, 13, muted, true);
+                Label("Settings saved per doctor", 0, 647, 360, 13, muted, true);
             }
             return bitmap;
+        }
+
+        private static void DrawShift(Graphics g, LshpShift shift, Color ink, Color muted, Color accent)
+        {
+            var green = Color.FromArgb(15, 124, 94);
+            var mint = Color.FromArgb(224, 247, 238);
+            var lilac = Color.FromArgb(239, 230, 247);
+            void Fill(int x, int y, int w, int h, Color color, int radius = 14)
+            {
+                using (var brush = new SolidBrush(color))
+                using (var path = PhoneFrameArtwork.Rounded(new RectangleF(x, y, w, h), radius))
+                    g.FillPath(brush, path);
+            }
+            void Text(string value, int x, int y, int w, int size, Color color,
+                StringAlignment align = StringAlignment.Near, bool bold = true)
+            {
+                using (var font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel))
+                using (var brush = new SolidBrush(color))
+                using (var format = new StringFormat(StringFormatFlags.NoWrap) { Alignment = align,
+                    Trimming = StringTrimming.EllipsisCharacter, LineAlignment = StringAlignment.Center })
+                    g.DrawString(value, font, brush, new RectangleF(x, y, w, 32), format);
+            }
+
+            if (shift == null)
+            {
+                Fill(20, 174, 320, 270, Color.White);
+                Fill(148, 207, 64, 64, lilac, 32);
+                Fill(176, 222, 8, 34, accent, 3);
+                Fill(163, 235, 34, 8, accent, 3);
+                Text("Off duty", 20, 290, 320, 25, ink, StringAlignment.Center);
+                Text("Put on your uniform in the locker", 20, 337, 320, 16, muted, StringAlignment.Center, false);
+                Text("room at Eclipse to start a shift.", 20, 359, 320, 16, muted, StringAlignment.Center, false);
+                return;
+            }
+
+            using (var card = PhoneFrameArtwork.Rounded(new RectangleF(20, 164, 320, 164), 18))
+            using (var paint = new LinearGradientBrush(new Rectangle(20, 164, 320, 164), ink, accent, 32f))
+                g.FillPath(paint, card);
+            var pale = Color.FromArgb(224, 202, 241);
+            Text("ECLIPSE HOSPITAL", 38, 174, 166, 12, pale);
+            Text(shift.Rank, 38, 202, 190, 20, Color.White);
+            Text(shift.End.HasValue ? "TIME LEFT" : "OVERTIME", 212, 174, 100, 12, pale, StringAlignment.Far);
+            if (!shift.End.HasValue) Text("Active", 228, 202, 84, 17, Color.White, StringAlignment.Far);
+            Text(shift.Points + " pts", 38, 246, 176, 24, Color.White);
+            Text("Goal  " + shift.Goal, 207, 248, 105, 15, pale, StringAlignment.Far);
+            Fill(38, 291, 284, 8, Color.FromArgb(73, Color.White), 4);
+            int width = (int)(284 * Math.Min(1, shift.Points / (double)shift.Goal));
+            if (width > 0) Fill(38, 291, Math.Max(8, width), 8, Color.FromArgb(114, 236, 204), 4);
+
+            int total = shift.Tasks.Length;
+            int completed = shift.Tasks.Count(task => task.Done >= task.Total);
+            Text("Shift tasks", 22, 348, 192, 21, ink);
+            Text(completed + " of " + total + " done", 192, 349, 145, 15, muted, StringAlignment.Far);
+            for (int i = 0; i < total; i++)
+            {
+                var task = shift.Tasks[i];
+                bool done = task.Done >= task.Total;
+                int y = 393 + 81 * i;
+                Fill(20, y, 320, 72, Color.White);
+                Fill(34, y + 16, 40, 40, done ? mint : lilac, 20);
+                if (done)
+                {
+                    using (var pen = new Pen(green, 3) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        g.DrawLines(pen, new[] { new Point(46, y + 36), new Point(52, y + 42), new Point(63, y + 30) });
+                }
+                else Text((i + 1).ToString(), 34, y + 20, 40, 17, accent, StringAlignment.Center);
+                Text(LshpShift.TaskName(task), 88, y + 7, 184, 17, ink);
+                Text(done ? "Complete" : "Pending", 88, y + 32, 180, 14, done ? green : muted, bold: false);
+                Text(task.Done + " / " + task.Total, 265, y + 20, 54, 16, done ? green : accent, StringAlignment.Far);
+            }
+            if (total > 0 && completed == total)
+                Text("All tasks complete", 20, 639, 320, 15, green, StringAlignment.Center);
         }
     }
 }
