@@ -14,7 +14,7 @@ Use esta skill depois que o usuário aceitar a milestone. Um pedido direto para 
 3. Confirme que os checklists de implementação e validação do Codex estão completos e têm evidências. Pelo pedido direto de encerramento, marque os testes ingame como aceitos. Não invente resultados, detalhes de instalação ou observações específicas que o usuário não forneceu.
 4. Confira se todos os textos incluídos, exibidos ou registrados pelo plugin estão em inglês. Não encerre enquanto houver texto em outro idioma dentro do escopo.
 5. Revise `git status`, branch, referências locais e remotas disponíveis e diffs. Identifique os arquivos da milestone e mantenha alterações alheias fora dos commits. Se o escopo das mudanças locais estiver ambíguo, preserve-as e pergunte quais caminhos pertencem à milestone.
-6. Confirme que existe uma branch local `main`. Preserve e verifique o commit base registrado. Não consulte ou busque branches remotas.
+6. Confirme que existe uma branch local `main`. Preserve e verifique o commit base registrado. Não atualize nem busque referências remotas.
 
 Se a implementação ou validação do Codex estiver incompleta, informe os itens exatos. Se o pedido não confirmar o aceite ingame, mantenha esses itens abertos e aguarde.
 

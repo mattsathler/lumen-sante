@@ -14,7 +14,7 @@ O [hospital Eclipse](tools/Eclipse/README.md) está validado no GTA V Legacy, co
 
 ## Universidade ULSA
 
-A [milestone ULSA](Docs/milestones/em-andamento/medical-specialization.md) aguarda validação no Enhanced. Com o jogo fechado, copie `artifacts/Enhanced/LumenSante.dll` e `artifacts/Enhanced/LumenSante/assets` para `scripts/` e `scripts/LumenSante/assets/`, respectivamente. Preserve os dados existentes, inclusive a pasta `lsu/`. O pacote inclui o ícone, o cabeçalho e o banner do campus da ULSA.
+A [milestone ULSA](Docs/milestones/concluidas/medical-specialization.md) aguarda validação no Enhanced. Com o jogo fechado, copie `artifacts/Enhanced/LumenSante.dll` e `artifacts/Enhanced/LumenSante/assets` para `scripts/` e `scripts/LumenSante/assets/`, respectivamente. Preserve os dados existentes, inclusive a pasta `lsu/`. O pacote inclui o ícone, o cabeçalho e o banner do campus da ULSA.
 
 Abra o app ULSA, toque em **Cursos**, selecione um curso e confirme a matrícula. Localize a mochila azul da ULSA no mapa ou minimapa em Richman, aproxime-se a pé da porta e use **E** (ação de contexto). De segunda a sexta, a entrada abre das 07h30 às 08h30 e das 12h30 às 13h30. A aula das 13h é uma reprise da aula das 08h. Cada dia útil vale uma presença. A falta só é avisada depois das 13h30 se perder as duas oportunidades. Com dez, é possível escolher outro curso. Consulte o [guia técnico e de diagnóstico](Docs/arquitetura/universidade-ulsa.md).
 
@@ -57,7 +57,7 @@ O [ciclo de pacientes do Eclipse](Docs/milestones/concluidas/patients-pilot.md) 
 
 Na Home do celular, **LSHP → Current shift** mostra o cargo, os pontos, o tempo restante ou a hora extra e as tarefas de coleta, Raio X e MRI. Em **Settings**, ajuste o limite de pacientes do Eclipse, escolha a frequência de callouts e edite uniformes da equipe. As opções são salvas por médico. Consulte o [guia da LSHP](Docs/milestones/concluidas/lshp.md) para instalação, padrões e testes no jogo.
 
-Nos computadores das clínicas e das salas de imagem do Eclipse, sente-se e pressione **E** novamente para usar o AstraOS. Abra LSHP, X-ray ou MRI conforme a estação. **Esc** retorna à cadeira; **Backspace** ou o botão direito levanta. Consulte a [milestone AstraOS](Docs/milestones/em-andamento/astra-os.md).
+Nos computadores das clínicas e das salas de imagem do Eclipse, sente-se e pressione **E** novamente para usar o AstraOS. Abra LSHP, X-ray ou MRI conforme a estação. **Esc** retorna à cadeira; **Backspace** ou o botão direito levanta. Consulte a [milestone AstraOS](Docs/milestones/concluidas/astra-os.md).
 
 Cada médico salva a data e a hora do GTA junto com sua sessão. Ao entrar ou trocar de médico, um timelapse de três segundos na câmera aérea leva ao horário salvo. Perfis antigos adotam a data e a hora do jogo na primeira chegada. Consulte [dados e recuperação](Docs/arquitetura/plugin-start.md).
 

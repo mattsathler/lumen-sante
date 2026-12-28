@@ -6,6 +6,8 @@ Toda milestone deve seguir a skill [milestone-creator](../../Skills/milestone-cr
 
 Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone-implementer/SKILL.md). Continue até concluir todos os itens de implementação e validação executáveis pelo Codex; testes ingame só são marcados após confirmação do usuário. Entregas parciais permanecem em andamento.
 
+Para encerrar uma milestone aceita e gerar o pacote final, siga [close-milestone](../../Skills/close-milestone/SKILL.md).
+
 - [Milestone 1 — Plugin Start](concluidas/plugin-start.md)
 - [Milestone 2 — Character Selection](concluidas/character-selection.md)
 - [Milestone 3 — player-vehicle](concluidas/player-vehicle.md): Blista próprio, permanente, blip e recuperação gratuita.
@@ -28,3 +30,4 @@ Para executar uma milestone, siga [milestone-implementer](../../Skills/milestone
 - [blood-driver](concluidas/blood-driver.md) foi encerrada por solicitação do usuário em 26/12/2026, com coleta manual em primeira pessoa e uma agulha por amostra. A [entrega à farmácia](planejadas/clinical-lab-delivery.md) continua planejada separadamente.
 - [xray-mri](em-andamento/xray-mri.md) — encaminhamento, Raio X e MRI no Eclipse.
 - [ui-rework](concluidas/ui-rework.md) — menus LemonUI e plantão no LSHP, entregue em 27/12/2026.
+- [astra-os](concluidas/astra-os.md) — LSHP, X-ray e MRI nos computadores do Eclipse; entregue por aceite do usuário em 28/12/2026.

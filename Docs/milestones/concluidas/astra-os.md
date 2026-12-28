@@ -1,8 +1,10 @@
 # astra-os
 
-**Status:** implementação concluída e aceite do usuário registrado em 2026-12-28. Pacote Release final pendente. Trabalho na branch `milestone/astra-os`, a partir de `main` em `373b866eae41a42d23137bb5aeb66914684f3bc9`.
+**Status:** entregue por aceite do usuário em 2026-12-28. Trabalho na branch `milestone/astra-os`, a partir de `main` em `373b866eae41a42d23137bb5aeb66914684f3bc9`.
 
 **Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em 2026-12-28.
+
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-28.
 
 ## Decisões confirmadas no refino
 
@@ -158,7 +160,7 @@ A escala pode usar qualquer uma das quatro mesas, com até três médicos NPCs. 
 
 ## Validação ingame, aceita pelo usuário em 28/12/2026
 
-O pedido direto de encerramento em 28/12/2026 conta como aceite destes critérios, conforme `Skills/close-milestone/SKILL.md`. A edição, versão e resolução do GTA usadas pelo usuário não foram informadas.
+O pedido direto de encerramento em 28/12/2026 conta como aceite destes critérios, conforme [close-milestone](../../../Skills/close-milestone/SKILL.md). A edição, versão e resolução do GTA usadas pelo usuário não foram informadas.
 
 - [x] Ouvir o boot e conferir a passagem automática ao desktop após três segundos. Interromper em outra mesa com Esc, repetir e reabrir após concluir. Conferir o som dos cliques e o silêncio em áreas vazias.
 - [x] Em turnos diferentes, conferir a variação da mesa livre e a ausência de disputas com NPCs.
@@ -179,7 +181,7 @@ O pedido direto de encerramento em 28/12/2026 conta como aceite destes critério
 
 ## Critério de conclusão
 
-Os checklists de implementação, validação do Codex e aceite ingame estão concluídos. O aceite ingame foi registrado pelo pedido direto do usuário para encerrar a milestone.
+Os checklists de implementação, validação do Codex e aceite ingame estão concluídos. Conforme a [skill de encerramento](../../../Skills/close-milestone/SKILL.md), o pedido direto do usuário para encerrar a milestone conta como aceite ingame. O usuário não especificou a edição, versão ou resolução do GTA.
 
 ## Evidências
 
@@ -206,9 +208,16 @@ A revisão substitui a abertura automática e a reserva permanente. A reserva do
 - O script Validate-Docs.ps1 continua ausente. Conferência local de links e do plano de implementação.
 - scripts/Validate-Startup.ps1 passou com 840 verificações. As novas cobrem 18 assentos, quatro mesas, o botão físico, o alvo de fechar e a grade de pixels nas escalas 1, 2, 3 e 5.
 - scripts/Build-Plugin.ps1 gerou Release Legacy e Enhanced com avisos e zero erros. Os dois pacotes e debug/LumenSante.dll coincidem em DA09C08F. Nenhum pacote inclui ScriptHookVDotNet3.dll. A instalação do jogo não foi alterada.
-- A aparência após composição pelo GTA e as interações no Eclipse aguardam validação ingame.
+- Naquela revisão, a aparência após composição pelo GTA e as interações no Eclipse aguardavam validação ingame. O aceite ingame foi registrado nesta página em 28/12/2026.
 Ajuste da HUD de 28/12/2026. A indicação de levantar mostra Backspace. O runtime aceita também o clique direito. Esc fecha o desktop. As 840 verificações passaram e os builds Release Legacy, Enhanced e a DLL de debug coincidem em 39F56CB9. Validação dos controles pendente no GTA.
 
 ### Inicialização de 28/12/2026
 
-A prévia em artifacts/astra-boot.png mostra 11 dos 20 pontos acesos. O teste de perfil de aparência incompleta falhou na primeira execução. Duas execuções seguintes passaram sem alteração, incluindo scripts/Validate-Startup.ps1 com 844 verificações. Os novos testes cobrem os pontos separados, a duração, o cancelamento e o isolamento das estações. Builds Release Legacy e Enhanced com avisos e zero erros, mesmo hash EB662B52 da DLL em debug. O áudio nativo e a composição final aguardam validação no jogo.
+A prévia em artifacts/astra-boot.png mostra 11 dos 20 pontos acesos. O teste de perfil de aparência incompleta falhou na primeira execução. Duas execuções seguintes passaram sem alteração, incluindo scripts/Validate-Startup.ps1 com 844 verificações. Os novos testes cobrem os pontos separados, a duração, o cancelamento e o isolamento das estações. Builds Release Legacy e Enhanced com avisos e zero erros, hash EB662B52 na DLL de debug naquela revisão.
+
+### Entrega em 28/12/2026
+
+- Build final: `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Enhanced -OutputDir release`. O build concluiu com zero erros. Avisos NU1900 indicaram que a auditoria de vulnerabilidades do NuGet não acessou api.nuget.org. Também houve avisos de permissão no cache ProjectData do VS Code.
+- Artefatos: `release/LumenSante.dll` e `release/LumenSante.zip`. A DLL tem SHA-256 `341B734842549AF45E1F2AC00C26351A0E6229FD46F38E19F14BECE60C6087EE` e coincide com `debug/LumenSante.dll` e `artifacts/Enhanced/LumenSante.dll`. O ZIP contém 61 entradas, incluindo o plugin, dependências de runtime e assets. A DLL externa `ScriptHookVDotNet3.dll` não está incluída.
+- Validação local: `scripts/Validate-Startup.ps1` passou com 844 verificações antes do pacote final. A validação de conteúdo do pacote confirmou DLL, cursor, assets LSHP e ausência da API externa. O repositório não fornece `scripts/Validate-Docs.ps1`; os links Markdown locais da milestone foram verificados.
+- Aceite ingame: confirmado pelo pedido direto de encerramento em 28/12/2026, conforme a skill. A edição e a versão do GTA usadas não foram informadas.
