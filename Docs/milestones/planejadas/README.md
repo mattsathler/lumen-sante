@@ -7,6 +7,7 @@
 - [clinical-records](clinical-records.md): atualizar prontuário clínico na recepção.
 - [clinical-documents](clinical-documents.md): entregar documentação clínica durante o plantão.
 - [clinical-treatment](clinical-treatment.md): tratar o paciente como uma ordem clínica independente.
+- [astra-os](astra-os.md): acessar LSHP, Raio X e MRI em computadores do hospital através de um desktop retrô sobre o jogo.
 
 - As milestones devem conter checklists obrigatórios conforme [milestone-creator](../../../Skills/milestone-creator/SKILL.md).
 Ordem histórica de execução após `player-vehicle`:
