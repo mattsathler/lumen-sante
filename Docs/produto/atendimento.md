@@ -4,7 +4,7 @@
 
 ## Fluxo físico do atendimento
 
-O piloto [patients-pilot](../milestones/em-andamento/patients-pilot.md) simula uma visita autônoma. O paciente passa pela recepção, aguarda sentado na Clínica do primeiro andar, é atendido por um médico NPC no consultório e sai pela porta principal. Consulte a [decisão revisada](../decisoes/recepcao-e-leitos.md).
+O piloto [patients-pilot](../milestones/concluidas/patients-pilot.md) simula uma visita autônoma. O paciente passa pela recepção, aguarda sentado na Clínica do primeiro andar, é atendido por um médico NPC no consultório e sai pela porta principal. Consulte a [decisão revisada](../decisoes/recepcao-e-leitos.md).
 
 ## Diagnóstico acessível
 

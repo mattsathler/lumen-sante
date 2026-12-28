@@ -2,9 +2,20 @@
 
 **Branch:** `milestone/patients-pilot`, base main `8644f6cf2a7207894600d4007465f9e3f1c639e7`.
 
-**Status:** aceita pelo usuário em 27/12/2026. O refino anterior foi substituído em 27/12/2026 por solicitação do usuário.
+**Status:** entregue em 27/12/2026. O refino anterior foi substituído em 27/12/2026 por solicitação do usuário.
 
 **Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em 2026-12-27.
+
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-27.
+
+## Entrega
+
+Após o commit de implementação `23f202b`, o comando `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Legacy` gerou o pacote final com zero erros e avisos. A DLL foi copiada para `release/LumenSante.dll` e o conteúdo de `artifacts/Legacy` foi compactado com `ZipFile.CreateFromDirectory` em `release/LumenSante.zip`. As 59 entradas foram conferidas por SHA-256. O pacote inclui LemonUI e exclui a DLL de referência do ScriptHookVDotNet.
+
+- DLL — `4A18071E32BB08105B427EE97989B3EEDBADCA2E652288FEA8F934E02D0496A0`
+- ZIP — `4FFBDF23326484179F5A3535BBAB32D7D08B01635CE686B6328BA43CFF5A4377`
+
+A versão de produto da entrega incorpora o commit de implementação. O hash de debug registrado adiante corresponde à compilação anterior ao commit.
 
 ## Objetivo e escopo confirmado
 
@@ -14,9 +25,9 @@ A [decisão revisada](../../decisoes/recepcao-e-leitos.md) substitui a chamada m
 
 ## Dependências
 
-- [Hospital Anchors](../concluidas/hospital-anchors.md) e interior Eclipse com a malha e o mobiliário do catálogo.
-- [LSHP](../concluidas/lshp.md) para teto global e uniformes, [medical-duty](../concluidas/medical-duty.md) para equipe e escala.
-- As tarefas de [clinical-working](../concluidas/clinical-working.md), [blood-driver](../concluidas/blood-driver.md) e [xray-mri](xray-mri.md) permanecem separadas do ciclo ambiental.
+- [Hospital Anchors](hospital-anchors.md) e interior Eclipse com a malha e o mobiliário do catálogo.
+- [LSHP](lshp.md) para teto global e uniformes, [medical-duty](medical-duty.md) para equipe e escala.
+- As tarefas de [clinical-working](clinical-working.md), [blood-driver](blood-driver.md) e [xray-mri](../em-andamento/xray-mri.md) permanecem separadas do ciclo ambiental.
 
 ## Critérios de aceite
 

@@ -16,7 +16,7 @@
 
 ## Atendimento e build
 
-- [patients-pilot](../milestones/em-andamento/patients-pilot.md) — ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
+- [patients-pilot](../milestones/concluidas/patients-pilot.md) — ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
 - Diferenciar atendimento em leito, observação e internação clínica prolongada; definir seus desfechos.
 - Definir catálogo de doenças e exames por especialização, tratamentos e conclusão do atendimento.
 - Definir destaque, descarte, falha, repetição e consequência de diagnóstico incorreto.

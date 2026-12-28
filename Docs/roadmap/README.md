@@ -17,7 +17,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 11. [phone-agenda](../milestones/concluidas/phone-agenda.md) reúne ULSA, oficina Ride4U e a escala oficial de plantões por médico. LS Real Estate depende de um horário de despertar publicado pelo produtor.
 12. [medical-duty](../milestones/concluidas/medical-duty.md) — escala da equipe e do jogador, entrada no vestiário, Hora Extra, saída manual, avisos e agenda.
 13. [clinical-working](../milestones/concluidas/clinical-working.md) — carreira médica de oito níveis, HUD e ordem geral “Colher Sangue”; encerrada por solicitação em 22/12/2026.
-14. [patients-pilot](../milestones/em-andamento/patients-pilot.md) — ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
+14. [patients-pilot](../milestones/concluidas/patients-pilot.md) — entregue em 27/12/2026. Ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
 15. [clinical-patient-assessment](../milestones/planejadas/clinical-patient-assessment.md) — analisar paciente no leito.
 16. [clinical-temperature](../milestones/planejadas/clinical-temperature.md) — medir temperatura.
 17. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.

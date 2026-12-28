@@ -12,3 +12,4 @@
 - [clinical-working](clinical-working.md) foi encerrada por solicitação do usuário em 22/12/2026, com carreira, HUD e a tarefa geral “Colher Sangue”. A validação ingame continua registrada sem confirmação; as outras tarefas hospitalares foram separadas em milestones planejadas.
 - [blood-driver](blood-driver.md) foi encerrada por solicitação do usuário em 26/12/2026, com coleta manual em primeira pessoa e uma agulha por amostra. Os checklists preservam as validações pendentes.
 - [ui-rework](ui-rework.md) foi entregue em 27/12/2026 com menus LemonUI e acompanhamento do plantão pelo LSHP.
+- [patients-pilot](patients-pilot.md) foi entregue em 27/12/2026 com recepção, espera sentada, consultas autônomas e saída dos pacientes.
