@@ -24,10 +24,32 @@ namespace LumenSante.Apps
         }
     }
 
+    internal sealed class LshpController
+    {
+        readonly HealthSettings settings;
+        readonly Action<StaffUniform> edit;
+
+        internal LshpController(HealthSettings settings, Action<StaffUniform> edit)
+        {
+            this.settings = settings;
+            this.edit = edit;
+        }
+
+        internal bool CanAdjust(int delta)
+        {
+            int value = settings.PatientLimit + delta;
+            return value >= (settings.ActiveVisits?.Invoke() ?? 0) && value <= HealthSettings.Maximum;
+        }
+
+        internal bool AdjustLimit(int delta) => CanAdjust(delta) && settings.SetLimit(settings.PatientLimit + delta);
+        internal bool ChangeFrequency(CalloutFrequency value) => settings.SetFrequency(value);
+        internal void EditUniform(StaffRole role, bool female) => edit(new StaffUniform(role, female));
+    }
+
     internal sealed class LshpApp : IPhoneApp
     {
-        private readonly HealthSettings settings;
-        private readonly Action<StaffUniform> edit;
+        readonly HealthSettings settings;
+        readonly LshpController actions;
         private string doctor;
         public string Id => "lshp";
         public string Name => "LSHP";
@@ -37,7 +59,7 @@ namespace LumenSante.Apps
         internal LshpApp(HealthSettings settings, Action<StaffUniform> edit)
         {
             this.settings = settings;
-            this.edit = edit;
+            actions = new LshpController(settings, edit);
         }
 
         public void Open(PhoneAppContext context)
@@ -76,12 +98,12 @@ namespace LumenSante.Apps
             if (Hit(LshpView.LimitTop))
             {
                 if (input.X >= 76 && input.X < 284) return false;
-                int value = settings.PatientLimit + (input.X < 76 ? -1 : 1);
-                if (value < (settings.ActiveVisits?.Invoke() ?? 0) || value > HealthSettings.Maximum) return false;
-                saved = settings.SetLimit(value);
+                int delta = input.X < 76 ? -1 : 1;
+                if (!actions.CanAdjust(delta)) return false;
+                saved = actions.AdjustLimit(delta);
             }
             else if (Hit(LshpView.FrequencyTop))
-                saved = settings.SetFrequency((CalloutFrequency)(int)((input.X - 20) / 80));
+                saved = actions.ChangeFrequency((CalloutFrequency)(int)((input.X - 20) / 80));
             else
             {
                 foreach (StaffRole role in Enum.GetValues(typeof(StaffRole)))
@@ -90,7 +112,7 @@ namespace LumenSante.Apps
                     bool female = input.X >= LshpView.FemaleLeft;
                     int left = female ? LshpView.FemaleLeft : LshpView.MaleLeft;
                     if (input.X < left || input.X >= left + LshpView.ButtonWidth) return false;
-                    edit(new StaffUniform(role, female));
+                    actions.EditUniform(role, female);
                     return true;
                 }
                 return false;

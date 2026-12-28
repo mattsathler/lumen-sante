@@ -1,7 +1,8 @@
 param(
     [string]$DotNet = 'dotnet',
     [ValidateSet('Enhanced', 'Legacy')][string]$Edition = 'Enhanced',
-    [string]$ApiReferencePath
+    [string]$ApiReferencePath,
+    [string]$OutputDir
 )
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path $PSScriptRoot -Parent
@@ -35,6 +36,7 @@ if (-not (Test-Path -LiteralPath $lemonUiAssembly -PathType Leaf)) {
 }
 Copy-Item -LiteralPath $lemonUiAssembly -Destination $package -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'Dependencies\LemonUI.LICENSE.txt') -Destination $package -Force
+Copy-Item -LiteralPath (Join-Path $workspace 'Assets\astra-os\PIXEL-ICONS.txt') -Destination $package -Force
 $packageAssets = Join-Path $package 'LumenSante\assets'
 New-Item -ItemType Directory -Path $packageAssets -Force | Out-Null
 foreach ($folder in 'phone', 'lshp', 'material-icons') {
@@ -88,3 +90,19 @@ $install = @(
 )
 Set-Content -LiteralPath (Join-Path $package 'INSTALL.txt') -Value $install -Encoding UTF8
 Write-Output (Join-Path $package 'LumenSante.dll')
+if (-not [string]::IsNullOrWhiteSpace($OutputDir)) {
+    if ([IO.Path]::IsPathRooted($OutputDir)) { throw 'OutputDir must be relative to the repository.' }
+    $workspaceRoot = [IO.Path]::GetFullPath($workspace).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+    $release = [IO.Path]::GetFullPath((Join-Path $workspace $OutputDir))
+    if (-not $release.StartsWith($workspaceRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'OutputDir must stay inside the repository.'
+    }
+    New-Item -ItemType Directory -Path $release -Force | Out-Null
+    Get-ChildItem -LiteralPath $package -Force | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination $release -Recurse -Force
+    }
+    $archive = Join-Path $release 'LumenSante.zip'
+    Compress-Archive -Path (Join-Path $package '*') -DestinationPath $archive -CompressionLevel Optimal -Force
+    Write-Output (Join-Path $release 'LumenSante.dll')
+    Write-Output $archive
+}

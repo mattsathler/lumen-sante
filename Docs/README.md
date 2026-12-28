@@ -4,6 +4,8 @@ Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A d
 
 [player-vehicle](milestones/concluidas/player-vehicle.md) e [Legacy Version](milestones/concluidas/legacy-version.md) foram encerradas em 13/12/2026; [player-cellphone](milestones/concluidas/player-cellphone.md) foi concluída em 15/12/2026 após validação ingame. Consulte o [guia de operação do celular](arquitetura/celular-proprio-operacao.md), as [decisões de veículo/celular/Banco](decisoes/veiculo-e-celular-do-jogador.md) e o [plano de integração](arquitetura/veiculo-e-celular-do-jogador.md).
 
+[AstraOS](milestones/em-andamento/astra-os.md) está aceita pelo usuário e aguarda a geração do pacote Release final.
+
 | Pasta | Uso |
 |---|---|
 | `produto/` | Visão do jogo, princípios e escopo acordado |

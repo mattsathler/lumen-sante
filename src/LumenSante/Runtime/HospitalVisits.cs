@@ -42,7 +42,7 @@ namespace LumenSante.Runtime
 
         internal string FullName(string id) => visits.Active.FirstOrDefault(v=>v.Id==id)?.Name;
 
-        private bool Free(Place p) => !visits.Taken(p.Id) && !PlaceTaken(p) &&
+        private bool Free(Place p) => p.Id!=PlayerSeat && !visits.Taken(p.Id) && !PlaceTaken(p) &&
             !Function.Call<bool>(Hash.IS_ANY_PED_NEAR_POINT,p.Gate.X,p.Gate.Y,p.Gate.Z+.9f,.38f);
 
         private Place OpenSeat(string zone) => places.FirstOrDefault(p=>p.Zone==zone &&

@@ -1,5 +1,6 @@
 # Planejadas
 
+- [patients-diseases](patients-diseases.md): catálogo inicial de dez doenças e consulta autônoma NPC→NPC com exames e tratamento.
 - [LS Real Estate](ls-real-estate.md): compra/venda e gestão de residências com interiores e interações no jogo.
 - [clinical-patient-assessment](clinical-patient-assessment.md): ordem geral para analisar paciente no leito.
 - [clinical-temperature](clinical-temperature.md): ordem geral para medir temperatura do paciente.
@@ -7,7 +8,6 @@
 - [clinical-records](clinical-records.md): atualizar prontuário clínico na recepção.
 - [clinical-documents](clinical-documents.md): entregar documentação clínica durante o plantão.
 - [clinical-treatment](clinical-treatment.md): tratar o paciente como uma ordem clínica independente.
-- [astra-os](astra-os.md): acessar LSHP, Raio X e MRI em computadores do hospital através de um desktop retrô sobre o jogo.
 
 - As milestones devem conter checklists obrigatórios conforme [milestone-creator](../../../Skills/milestone-creator/SKILL.md).
 Ordem histórica de execução após `player-vehicle`:

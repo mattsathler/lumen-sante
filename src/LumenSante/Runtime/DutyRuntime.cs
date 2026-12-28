@@ -25,6 +25,7 @@ namespace LumenSante.Runtime
         readonly DutyClothes clothes = new DutyClothes();
         readonly StoryBlipVisibility visibility;
         Blip lockerBlip;
+        internal bool ComputerOpen => clinic.Computer.Open;
         internal bool Working => working;
         static readonly Vector3 Locker = new Vector3(-666.026f,322.859f,91.744f);
         long minute = -1;
@@ -32,7 +33,7 @@ namespace LumenSante.Runtime
         bool working;
         string owner;
 
-        internal DutyRuntime(Interface.MenuHost menus, string directory, IHealthSettings health, HospitalPopulation hospital,
+        internal DutyRuntime(Interface.MenuHost menus, string directory, HealthSettings health, HospitalPopulation hospital, Action<StaffUniform> edit,
             LumenSante.Interface.PlayerPhoneScreen screen, PhoneNotificationService phone, StoryBlipVisibility visibility, Action<string> log)
         {
             this.log = log;
@@ -44,6 +45,7 @@ namespace LumenSante.Runtime
             clinic = new ClinicalRuntime(menus, directory,hospital,log);
             screen.Duty = schedule;
             screen.CurrentShift = doctor => working && doctor == owner ? clinic.CurrentShift(doctor, schedule) : null;
+            clinic.Computer = new AstraOsRuntime(hospital,directory,health,()=>screen.CurrentShift(owner),edit,log);
             try { staff = new DutyStore<Staff>(Path.Combine(directory,"duty","staff.json"),Staff.Create,Staff.Valid).Data; }
             catch (Exception ex) { log("Eclipse staff: " + ex.Message); }
         }
@@ -143,10 +145,10 @@ namespace LumenSante.Runtime
                 working = started;
                 var ped = Game.Player.Character;
                 if (working && !clothes.WornBy(ped)) clothes.Wear(ped,health);
-                clinic.UpdateDrops(ped);
+                if(!ComputerOpen) clinic.UpdateDrops(ped);
                 if (interact) clinic.Update(ped,now,phoneOpen);
                 else clinic.CancelDraw();
-                if (!interact || phoneOpen || !ped.IsOnFoot || !hospital.Available) return;
+                if (ComputerOpen || !interact || phoneOpen || !ped.IsOnFoot || !hospital.Available) return;
                 Marker(Locker,ped.Position);
                 if (ped.Position.DistanceTo(Locker) >= 2.5f) return;
                 string action = working ? "End shift and change clothes" :

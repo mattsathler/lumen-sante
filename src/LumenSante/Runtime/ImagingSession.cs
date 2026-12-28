@@ -8,27 +8,24 @@ namespace LumenSante.Runtime
 {
     internal sealed class ImagingSession : IDisposable
     {
-        enum Stage { Rising, Following, Ready, Approaching, Positioning, Console, Seating, Panel, Scanning, Complete, LeavingTable, Returning, Resting, Cancelled }
+        enum Stage { Rising, Following, Ready, Approaching, Positioning, Console, Panel, Scanning, Complete, LeavingTable, Returning, Resting, Cancelled }
         sealed class Room
         {
             internal readonly string Kind, Title;
-            internal readonly V Table, Gate, Console, Seat;
-            internal readonly float Heading;
+            internal readonly V Table, Gate;
+            internal readonly Workstation Station;
             internal readonly int Duration;
-            internal Room(string kind,string title,V table,V gate,V console,V seat,float heading,int duration)
+            internal Room(string kind,string title,V table,V gate,Workstation station,int duration)
             {
-                Kind=kind; Title=title; Table=table; Gate=gate; Console=console; Duration=duration;
-                Seat=seat; Heading=heading;
+                Kind=kind; Title=title; Table=table; Gate=gate; Station=station; Duration=duration;
             }
         }
 
         // Eclipse 1.6 MLO. Table is the pelvis target, gate is on the decoded pedestrian mesh.
         static readonly Room Xray=new Room("xray","X-ray",new V(-669.77f,336.182f,88.055f),
-            new V(-670.85f,336.189f,87.01f),new V(-667.205f,334.731f,88.065f),
-            new V(-666.095f,334.885f,87.612f),115f,5200);
+            new V(-670.85f,336.189f,87.01f),Workstation.Xray,5200);
         static readonly Room Mri=new Room("mri","MRI",new V(-661.332f,336.141f,87.95f),
-            new V(-660.332f,336.141f,87.01f),new V(-664.208f,335.987f,88.065f),
-            new V(-665.311f,336.740f,87.612f),225f,8000);
+            new V(-660.332f,336.141f,87.01f),Workstation.Mri,8000);
         static readonly Room[] Rooms={Xray,Mri};
         static readonly V Axis=new V(.087156f,.996195f,0);
         static readonly V Across=V.Cross(Axis,V.WorldUp);
@@ -45,10 +42,6 @@ namespace LumenSante.Runtime
         V lastPosition, routeTarget, approach;
         bool disposed, requested, risingStarted;
         V? dismount;
-        const string Chair="PROP_HUMAN_SEAT_CHAIR";
-        Ped operatorPed;
-        V standingPosition;
-        float standingHeading;
         bool backHeld;
         string bedId;
         V bedGate, tableExitStart;
@@ -58,10 +51,10 @@ namespace LumenSante.Runtime
             stage==Stage.LeavingTable || stage==Stage.Returning;
 
         readonly string name;
-        readonly Interface.ImagingPanel panel;
-        internal ImagingSession(HospitalPopulation hospital,string visit,Action<string> log,Interface.ImagingPanel panel)
+        readonly AstraOsRuntime computer;
+        internal ImagingSession(HospitalPopulation hospital,string visit,Action<string> log,AstraOsRuntime computer)
         {
-            this.panel=panel;
+            this.computer=computer;
             this.hospital=hospital;
             this.log=log;
             Visit=visit;
@@ -119,7 +112,7 @@ namespace LumenSante.Runtime
         internal void ResumeEscort()
         {
             if(!Complete) throw new InvalidOperationException("Scan still in progress.");
-            LeaveConsole();
+            computer.Close();
             tableExitStart=patient.Position;
             Function.Call(Hash.CLEAR_PED_TASKS,patient.Handle);
             room=null;
@@ -136,80 +129,16 @@ namespace LumenSante.Runtime
             Enter(Stage.Following);
         }
 
-        bool AtConsole(V position)
-        {
-            // Both screens face the shared control booth between the two imaging rooms.
-            var offset=position-room.Console;
-            float depth=V.Dot(offset,Across)*(room==Xray ? 1 : -1);
-            // The chair beside the MRI monitor narrows the accessible side of the desk.
-            return depth>.20f && offset.Length()<(room==Mri ? 2f : 1.65f) &&
-                offset.Length()<position.DistanceTo(room==Xray ? Mri.Console : Xray.Console);
-        }
-
-        void Sit(Ped player)
-        {
-            var seat=room.Seat;
-            foreach(var other in World.GetNearbyPeds(seat,1.3f))
-                if(other.Handle!=player.Handle && other.Position.DistanceTo2D(seat)<.5f)
-                {
-                    Notification.PostTicker("Chair occupied.",false,false);
-                    return;
-                }
-            operatorPed=player;
-            standingPosition=player.Position;
-            standingHeading=player.Heading;
-            panel.Close();
-            // Place the operator at the seat without routing through the console furniture.
-            const bool playIntro = true;
-            const bool warp = true;
-            Function.Call(Hash.TASK_START_SCENARIO_AT_POSITION,player.Handle,Chair,
-                seat.X,seat.Y,seat.Z,room.Heading,-1,playIntro,warp);
-            Enter(Stage.Seating);
-        }
-
-        void LeaveConsole()
-        {
-            var player=operatorPed;
-            operatorPed=null;
-            if(player==null || !player.Exists() || player.IsDead || player.IsInVehicle()) return;
-            if(player.Position.DistanceTo(room.Seat)>2.5f) return;
-            Function.Call(Hash.CLEAR_PED_TASKS_IMMEDIATELY,player.Handle);
-            Function.Call(Hash.SET_ENTITY_COORDS_NO_OFFSET,player.Handle,
-                standingPosition.X,standingPosition.Y,standingPosition.Z,true,true,true);
-            player.Heading=standingHeading;
-        }
-
         bool Operate(Ped player,int elapsed)
         {
-            if(operatorPed?.Handle!=player.Handle) return Cancel("Operator unavailable.");
-            Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS,0);
-            bool usingChair=Function.Call<bool>(Hash.IS_PED_USING_SCENARIO,player.Handle,Chair);
-            var pelvis=Function.Call<V>(Hash.GET_PED_BONE_COORDS,player.Handle,(int)Bone.SkelPelvis,0f,0f,0f);
-            float seatDistance=pelvis.DistanceTo(room.Seat);
-            bool seated=usingChair && seatDistance<.55f;
-            if(stage==Stage.Seating)
+            bool scanning=stage==Stage.Scanning;
+            var action=computer.Tick(player,name,scanning,scanning ? elapsed*100/room.Duration : 0);
+            if(action==DesktopAction.Exit || !computer.Open) return Cancel("Scan cancelled.");
+            if(!scanning)
             {
-                if(seated && elapsed>=450) Enter(Stage.Panel);
-                else if(elapsed>3500)
-                {
-                    log($"Imaging {Kind} seating timeout: usingChair={usingChair}, pelvisDistance={seatDistance:F3} m, elapsed={elapsed} ms");
-                    return Cancel("Could not sit in the chair.");
-                }
+                if(action==DesktopAction.Start) Enter(Stage.Scanning);
                 return true;
             }
-            if(!seated) return Cancel("You left the chair.");
-            var mode=room==Xray ? Interface.ImagingMode.Xray : Interface.ImagingMode.Mri;
-            if(panel.CancelSource != null)
-            {
-                log($"Imaging {Kind} cancelled by {panel.CancelSource} during {stage}");
-                return Cancel("Scan cancelled.");
-            }
-            if(stage==Stage.Panel)
-            {
-                if(panel.Draw(name,mode,false,0)) Enter(Stage.Scanning);
-                return true;
-            }
-            panel.Draw(name,mode,true,elapsed*100/room.Duration);
             Sweep(Math.Min(1f,elapsed/(float)room.Duration));
             if(elapsed>=room.Duration) Enter(Stage.Complete);
             return true;
@@ -302,7 +231,7 @@ namespace LumenSante.Runtime
                 Function.Call(Hash.DRAW_LINE,a.X,a.Y,a.Z,b.X,b.Y,b.Z,red,215,255,220);
             }
             Function.Call(Hash.DRAW_LIGHT_WITH_RANGE,center.X,center.Y,center.Z+.15f,red,190,255,.75f,2f);
-            var monitor=room.Console;
+            var monitor=room.Station.Monitor;
             Function.Call(Hash.DRAW_LIGHT_WITH_RANGE,monitor.X,monitor.Y,monitor.Z,red,190,255,.55f,1.3f);
         }
 
@@ -310,7 +239,7 @@ namespace LumenSante.Runtime
         {
             int now=Game.GameTime, elapsed=now-since;
             bool back=Game.IsKeyPressed(System.Windows.Forms.Keys.Back);
-            if(!phoneOpen && back && !backHeld) return Cancel("Referral cancelled.");
+            if(!phoneOpen && !computer.Open && back && !backHeld) return Cancel("Referral cancelled.");
             backHeld=back;
             if(career.Shift==null || !player.IsOnFoot || !hospital.Inside(player) ||
                 hospital.ImagingPatient(Visit,out _,out _)?.Handle!=patient.Handle ||
@@ -360,7 +289,6 @@ namespace LumenSante.Runtime
                     return true;
                 case Stage.Positioning: return Position(elapsed);
                 case Stage.Console:
-                case Stage.Seating:
                 case Stage.Panel:
                 case Stage.Scanning:
                     if(!Function.Call<bool>(Hash.IS_ENTITY_PLAYING_ANIM,patient.Handle,Dictionary,Clip,3) ||
@@ -368,7 +296,8 @@ namespace LumenSante.Runtime
                         return Cancel(name+" moved out of position.");
                     if(stage==Stage.Console)
                     {
-                        if(AtConsole(player.Position) && Prompt("Sit down • "+room.Title)) Sit(player);
+                        computer.Offer(player,room.Station);
+                        if(computer.Open) Enter(Stage.Panel);
                         return true;
                     }
                     return Operate(player,elapsed);
@@ -378,14 +307,13 @@ namespace LumenSante.Runtime
 
         public void Dispose()
         {
-            panel.Close();
             if(disposed) return;
             disposed=true;
             try
             {
                 if(stage==Stage.Resting) return;
                 if(stage!=Stage.Complete && stage!=Stage.Cancelled) Enter(Stage.Cancelled);
-                try { LeaveConsole(); }
+                try { computer.Close(); }
                 finally { hospital.ReturnFromImaging(Visit,dismount); }
             }
             finally

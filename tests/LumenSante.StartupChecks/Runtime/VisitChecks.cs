@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using LumenSante.Persistence;
+using LumenSante.Runtime;
+using LumenSante.Interface;
 using Stage = LumenSante.Persistence.VisitStage;
 
 internal static partial class Program
@@ -19,6 +21,60 @@ internal static partial class Program
         var counters=Places("Counter");
         var beds=Places("Bed");
         var offices=Places("Office");
+        var clinic=rows.Values.Where(r=>ClinicSeating.Includes(r[1])).ToArray();
+        Assert(clinic.Length==18 && clinic.All(r=>r[2]=="Seat" &&
+            !ClinicSeating.CanAssign(r[0],r[1],r[0],0)), "Clinic seats exclude player during approach");
+        var desks=clinic.Where(r=>r[1]=="Doctor").ToArray();
+        Assert(desks.Length==4 && desks.All(r=>ClinicSeating.CanAssign(r[0],r[1],null,2) &&
+            !ClinicSeating.CanAssign(r[0],r[1],null,3)), "Any three of four clinical desks may be staffed");
+        var boot=new AstraBoot();
+        Assert(boot.Begin("desk",100) && boot.LitDots(100)==1 && boot.LitDots(249)==1 &&
+            boot.LitDots(250)==2 && boot.LitDots(1600)==11,"AstraOS advances in discrete steps");
+        boot.Cancel();
+        Assert(boot.LitDots(3200)==0 && boot.Begin("desk",4000) && boot.LitDots(4000)==1,
+            "Interrupted boot restarts");
+        Assert(boot.LitDots(6999)==20 && boot.LitDots(7000)==0 && !boot.Begin("desk",8000) &&
+            boot.Begin("scanner",8100) && new AstraBoot().Begin("desk",8200),
+            "Three-second boot remembered per workstation until reload");
+        var art=new AstraArtwork();
+        using(var desktop=art.Render("MRI",null,null,null,false,null))
+            Assert(desktop.GetPixel(12,12).R<40 && art.Controls.Count(c=>c.Action=="exit")==1 &&
+                !art.Controls.Any(c=>c.Area.Contains(60,710)) && art.Glyphs.Count==2,
+                "Dark monitor with physical power button and no desktop exit button");
+        using(var panel=art.Render("X-ray","X-ray",null,null,false,null))
+            Assert(art.Glyphs.Count==4 && art.Glyphs.Last().Name=="times" &&
+                art.Controls.Single(c=>c.Action=="close").Area.Contains(art.Glyphs.Last().X,art.Glyphs.Last().Y),
+                "Window glyphs aligned with title bar controls");
+        using(var splash=art.BootScreen())
+        {
+            int row=(AstraArtwork.DotY+6)*splash.Height/AstraArtwork.Height;
+            int runs=0;
+            bool inside=false;
+            for(int x=100;x<splash.Width-100;x++)
+            {
+                bool dot=splash.GetPixel(x,row).G>50;
+                if(dot && !inside) runs++;
+                inside=dot;
+            }
+            Assert(runs==20 && art.Controls.Count==0 && art.Glyphs.Count==0,
+                "Boot has twenty separate squares and no desktop targets");
+        }
+        foreach(var iconName in new[]{"medical-house","camera","disc","times"})
+        foreach(int scale in new[]{1,2,3,5})
+        using(var image=AstraArtwork.Pixels(iconName,scale,0x006458))
+        {
+            int pad=(image.Width-24*scale)/2, filled=0;
+            bool sharp=true;
+            for(int y=0;y<24*scale;y++)
+            for(int x=0;x<24*scale;x++)
+            {
+                int alpha=image.GetPixel(pad+x,pad+y).A;
+                if(alpha==255) filled++;
+                sharp &= (alpha==0 || alpha==255) &&
+                    alpha==image.GetPixel(pad+x-x%scale,pad+y-y%scale).A;
+            }
+            Assert(sharp && filled>0 && filled<576*scale*scale,"AstraOS pixel grid "+iconName+" x"+scale);
+        }
         Assert(offices.Length==4 && offices.Select(VisitBook.DoctorPost).Distinct().Count()==4 &&
             offices.All(k=>rows[VisitBook.DoctorPost(k)][3]=="Doctor" && rows[k][12]=="82.083"),
             "Visit four separate first-floor doctor and patient pairs");

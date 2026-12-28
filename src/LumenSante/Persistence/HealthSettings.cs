@@ -90,7 +90,7 @@ namespace LumenSante.Persistence
         {
             if (id == Owner) return;
             if (id != null && (!Guid.TryParseExact(id, "N", out var guid) || guid.ToString("N") != id))
-                throw new ArgumentException("Perfil inválido.");
+                throw new ArgumentException("Invalid profile.");
             Owner = id;
             directory = null;
             warningPath = null;

@@ -31,6 +31,8 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\Assets\duty\*.txt" LogicalName="Duty.%(Filename).txt" />
     <EmbeddedResource Include="Runtime\Eclipse.tsv" LogicalName="Eclipse.tsv" />
+    <EmbeddedResource Include="..\..\Assets\astra-os\*.png" LogicalName="AstraOS.%(Filename).png" />
+    <EmbeddedResource Include="..\..\Assets\astra-os\PIXEL-ICONS.txt" LogicalName="AstraOS.PIXEL-ICONS.txt" />
     <MenuIcon Include="accessibility;account_balance_wallet;add;arrow_back;brush;check;checkroom;check_circle;
                        close;content_cut;delete;directions_walk;edit;exit_to_app;face;healing;hearing;history;
                        palette;people;person;person_add;play_arrow;style;supervisor_account;texture;tune;

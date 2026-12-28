@@ -1,47 +1,39 @@
 ---
 name: milestone-creator
-description: Define or revise Lumen Santé milestones with complete implementation scope, agent-verifiable checklists, and a separate in-game validation checklist for the user.
+description: Define or revise Lumen Santé milestones with complete scope, Codex-verifiable checklists, and a separate in-game checklist.
 ---
 
-# Lumen Santé milestone creator
+# Criar milestones do Lumen Santé
 
-For implementation, follow `../milestone-implementer/SKILL.md`: finish every implementation and agent-validation item before handing off in-game checks. Never mark an unchecked behavior done without evidence.
+Para implementar uma milestone, siga `../milestone-implementer/SKILL.md`. Conclua os itens de implementação e validação do Codex antes de entregar os testes ingame ao usuário. Não marque comportamento como concluído sem evidência.
 
-Use this skill when creating, refining, or preparing implementation of a Lumen Santé milestone. Read `Docs/README.md`, the relevant product and architecture decisions, and the current milestone before editing. Treat accepted user decisions as authoritative; identify proposals and open questions without silently promoting them to requirements.
+Use esta skill ao criar, revisar ou preparar uma milestone. Leia `Docs/README.md`, decisões relevantes de produto e arquitetura e a milestone atual. Trate decisões aceitas pelo usuário como autoritativas. Identifique propostas e perguntas abertas sem transformá-las silenciosamente em requisitos.
 
-## Required milestone structure
+## Estrutura obrigatória
 
-Every milestone document must include:
+Cada documento de milestone deve conter:
 
-- objective, scope, dependencies, and explicit exclusions;
-- observable behavior and acceptance criteria covering every user-proposed flow;
-- an implementation checklist with individually verifiable actions;
-- an agent validation checklist for all checks that can be performed without launching or operating the game;
-- an in-game checklist containing only observations and interactions that require the user's GTA installation;
-- completion criteria and a short record of build and validation evidence.
+- objetivo, escopo, dependências e exclusões explícitas;
+- comportamento observável e critérios de aceite para cada fluxo pedido pelo usuário;
+- checklist de implementação com ações verificáveis individualmente;
+- checklist de validação do Codex para verificações possíveis sem iniciar ou operar o jogo;
+- checklist ingame com observações e interações que exigem a instalação GTA do usuário;
+- critérios de conclusão e um registro curto de build e validação.
 
-Use Markdown checkboxes. Keep each item atomic: one action or one concrete outcome per checkbox. Map each acceptance criterion to at least one checklist item so no proposed behavior falls through planning. Include error paths, persistence, cleanup, and safe fallbacks when they are part of the scope.
+Use caixas de seleção Markdown. Mantenha cada item atômico. Mapeie cada critério de aceite a ao menos um item de implementação e a uma verificação do Codex ou do usuário. Inclua erros, persistência, limpeza e alternativas seguras quando fizerem parte do escopo.
 
-## Work ownership
+## Responsabilidades
 
-Codex owns the milestone implementation and all validation that can be run from the repository or development environment: code and data changes, project integration, builds, static inspection, serialization checks, and relevant automated checks when requested or required by project instructions. Continue until the implementation and these checks are complete; do not ask the user to implement project work.
+O Codex é responsável pelo código, dados, integração, builds, inspeção estática, serialização e verificações automatizadas aplicáveis. Continue até concluir os itens que podem ser executados no repositório e no ambiente de desenvolvimento. Não peça ao usuário para implementar trabalho do projeto.
 
-The user owns only in-game validation that requires their installed GTA V Enhanced environment or direct observation of gameplay. Make these checks specific and reproducible, with setup, action, and expected result. Keep them distinct from agent-verifiable checks. If the game is unavailable to Codex, report the exact in-game checks still awaiting the user; do not mark the milestone fully validated until results are returned.
+O usuário é responsável por validações que exigem sua instalação GTA V ou observação direta do jogo. Escreva passos específicos e reproduzíveis com preparação, ação e resultado esperado. Mantenha-os separados das verificações do Codex. Se o jogo não estiver disponível ao Codex, mantenha os itens ingame em aberto até o aceite do usuário ou um pedido direto de encerramento conforme `../close-milestone/SKILL.md`.
 
-## Planning and implementation
+## Planejamento e implementação
 
-1. Inspect existing code, assets, decisions, and available APIs before deciding what to reuse. Record old-project code as a reference when runtime or API compatibility is uncertain.
-2. Resolve blocking product questions from existing session decisions where possible. If a material choice remains open, define a concrete proposal and continue independent work; do not encode an unapproved proposal as a confirmed requirement.
-3. Break the complete scope into implementation and validation checkboxes. Cover primary flows, alternate entry points, persistence, failure handling, cleanup, and build/package integration when relevant.
-4. During implementation, update checkboxes as work is completed. Run the applicable build and checks. A clean build alone does not establish gameplay behavior.
-5. Report completed implementation and agent validation separately from the user-only in-game checklist. Give the user the exact steps needed for that final validation.
+1. Inspecione código, assets, decisões, dependências e APIs antes de escolher o que reutilizar. Registre o projeto antigo como referência quando a compatibilidade de runtime/API for incerta.
+2. Resolva perguntas bloqueantes com decisões já registradas quando possível. Se restar escolha de produto, apresente uma proposta concreta e continue o trabalho independente. Não implemente uma proposta sem aprovação.
+3. Divida o escopo em checklists completos para caminhos principais e alternativos, persistência, falhas, limpeza, build e empacotamento quando aplicável.
+4. Durante a implementação, atualize checklists quando houver entrega e verificação correspondentes. Execute build e verificações aplicáveis. Um build limpo não comprova comportamento no jogo.
+5. Relate separadamente implementação, validação do Codex e itens ingame aceitos ou pendentes. Dê passos reproduzíveis para os testes que ainda exigem o jogo do usuário.
 
-## Checklist language
-
-Prefer concrete checks such as:
-
-- `[ ] The last selected profile ID and its last valid position persist independently.`
-- `[ ] Release build succeeds with the configured Enhanced API reference.`
-- `[ ] In-game: with two profiles, restart after selecting each one and confirm the matching position is restored.`
-
-Avoid vague items such as “finish feature”, “test everything”, or “works correctly”. Do not add milestones or expand scope beyond the user's direction.
+Prefira itens concretos, como salvar o ID do perfil selecionado e a posição válida separadamente ou confirmar no jogo a restauração correspondente após reiniciar. Evite itens vagos como “terminar o recurso” ou “testar tudo”.

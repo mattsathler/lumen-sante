@@ -506,8 +506,9 @@ namespace LumenSante.Runtime
             foreach (var member in team)
                 if (health.Available(member.Uniform)) remaining[member.Role.ToString()]++;
             foreach (var actorInUse in actors) remaining[actorInUse.Place.Role]--;
+            int doctors=actors.Count(a=>a.Place.Zone=="Doctor");
             var candidate = places.Where(p => remaining[p.Role] > 0
-                && p.Id!="Exam-957-0" // Player workstation for X-ray
+                && ClinicSeating.CanAssign(p.Id,p.Zone,PlayerSeat,doctors) && p.Id!=Workstation.Xray.Id
                 && now >= p.Retry && player.DistanceTo(p.Start) > 2 && player.DistanceTo(p.Pose) > 1
                 && !actors.Any(a => a.Place == p || (!initial && a.Phase != Phase.Occupied &&
                     (a.Place.Start.DistanceTo(p.Start) < .8f || a.Place.Gate.DistanceTo(p.Gate) < .7f))))

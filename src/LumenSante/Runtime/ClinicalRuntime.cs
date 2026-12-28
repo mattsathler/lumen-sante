@@ -21,7 +21,7 @@ namespace LumenSante.Runtime
         string interactingVisit;
         readonly SyringeSupply syringeSupply;
 
-        readonly Interface.ImagingPanel imagingPanel;
+        internal AstraOsRuntime Computer;
         readonly Interface.MenuHost menus;
         bool MenuVisible => patientMenu.Visible || examMenu.Visible || dispensaryMenu.Visible;
         readonly NativeMenu patientMenu, examMenu, dispensaryMenu;
@@ -53,7 +53,6 @@ namespace LumenSante.Runtime
             this.log = log;
             syringeSupply = new SyringeSupply(log);
             this.menus = menus;
-            imagingPanel = new Interface.ImagingPanel(menus);
             patientMenu = menus.Register("Lumen Sante", "Care");
             examMenu = menus.Register("Lumen Sante", "Exams", "Available exams.");
             dispensaryMenu = menus.Register("Lumen Sante", "Supply room", "Ward supplies.");
@@ -113,7 +112,11 @@ namespace LumenSante.Runtime
             var exam = imaging;
             imaging = null;
             draw = null;
-            try { exam?.Dispose(); active?.Dispose(); }
+            try
+            {
+                try { Computer?.Close(); }
+                finally { exam?.Dispose(); active?.Dispose(); }
+            }
             finally
             {
                 syringeSupply.EndUse(Game.Player.Character);
@@ -163,6 +166,11 @@ namespace LumenSante.Runtime
             if(imaging!=null)
             {
                 UpdateImaging(ped,now,phoneOpen);
+                return;
+            }
+            if(Computer.Open)
+            {
+                if(Computer.Tick(ped)==DesktopAction.Exit) Computer.Close();
                 return;
             }
             bool inside = hospital.Inside(ped);
@@ -250,6 +258,7 @@ namespace LumenSante.Runtime
                     menus.Open(dispensaryMenu);
                 return;
             }
+            if(inside && ped.IsOnFoot && !MenuVisible && Computer.Offer(ped,hospital.NearbySeat(pos))) return;
             string visit=null, place=null;
             if(inside && ped.IsOnFoot)
                 visit=hospital.NearbyPatient(pos,c.Shift==null ? "Sangue" : "Imaging",null,
@@ -263,7 +272,7 @@ namespace LumenSante.Runtime
                 {
                     try
                     {
-                        imaging=new ImagingSession(hospital,visit,log,imagingPanel);
+                        imaging=new ImagingSession(hospital,visit,log,Computer);
                         Notification.PostTicker(hospital.FullName(visit)+" is following you.",false,false);
                     }
                     catch(Exception error)

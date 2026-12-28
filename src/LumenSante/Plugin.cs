@@ -76,7 +76,7 @@ namespace LumenSante
             CharacterServices.Provider = characters;
             hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health, dataDirectory);
             health.ActiveVisits=()=>hospital.ActiveVisits;
-            duty = new DutyRuntime(menus, dataDirectory, health, hospital, phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
+            duty = new DutyRuntime(menus, dataDirectory, health, hospital, uniform => characters.OpenUniform(health, uniform), phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
             devSettings.OnDuty = () => duty.Working;
             duty.Pay = characters.PayDuty;
             devSettings.EndDuty = duty.Leave;
@@ -178,8 +178,8 @@ namespace LumenSante
                     !characters.IsOpen && !devSettings.IsOpen && !university.Busy, phone.IsOpen);
             if (doctorActive && !characters.IsOpen)
                 ulsaNotifications.Update(academics, true, notifications, UniversityRuntime.Now(), university.Busy);
-            university.Update(academics, doctorActive && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
-            phone.Update(doctorActive && !menus.HasFocus && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
+            university.Update(academics, doctorActive && !duty.ComputerOpen && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
+            phone.Update(doctorActive && !duty.ComputerOpen && !menus.HasFocus && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
                 characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics, university, ride4u);
             if (characters.IsEditing && phone.IsOpen) phone.Interrupt();
             CharacterLocation vehiclePlayerPosition = null;
@@ -234,6 +234,7 @@ namespace LumenSante
         {
             // SHVDN does not dispatch Tick while the vanilla pause freezes the game.
             // Keyboard events still arrive, so refresh the header while navigating it.
+            if (duty.ComputerOpen) return;
             bool pauseMenu = Game.IsPaused || GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE);
             if (pauseMenu || args.KeyCode == Keys.Escape || args.KeyCode == Keys.P)
                 university.Cancel();

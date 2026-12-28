@@ -17,3 +17,11 @@ A [decisão ui-rework](ui-rework.md) estabelecia LemonUI fora do celular. A nova
 - O desktop terá renderer, assets e hit testing próprios, inspirados na implementação C# do celular. Não usará WebView, CEF, navegador nem uma nova biblioteca de UI.
 - A paridade de uniformes segue o app mobile atual: Nurses, Doctors, Surgeons e Reception, cada função em Male/Female. Isso inclui Reception, embora o documento histórico da milestone LSHP descreva três funções.
 - A sessão de exame continua sendo propriedade do runtime clínico; as janelas de X-ray e MRI apenas apresentam e acionam o procedimento existente.
+
+## Revisão de 28/12/2026
+
+Por solicitação do usuário, sentar e ligar o computador passam a ser ações distintas. As cadeiras da clínica são compartilhadas por função. A reserva fixa da mesa 605 dá lugar a um limite de três médicos NPCs nas quatro mesas. O monitor recebe moldura preta e ícones alinhados aos pixels da tela. O botão Esc Exit sai do desktop.
+
+## Inicialização em 28/12/2026
+
+O usuário pediu uma tela de boot na primeira abertura e sons de inicialização e clique. O acesso imediato ao desktop fica para as reaberturas. Cada estação mantém em memória o primeiro boot completo da sessão do plugin, sem alterar o perfil do médico.

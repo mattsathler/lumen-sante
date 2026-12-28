@@ -57,6 +57,8 @@ O [ciclo de pacientes do Eclipse](Docs/milestones/concluidas/patients-pilot.md) 
 
 Na Home do celular, **LSHP → Current shift** mostra o cargo, os pontos, o tempo restante ou a hora extra e as tarefas de coleta, Raio X e MRI. Em **Settings**, ajuste o limite de pacientes do Eclipse, escolha a frequência de callouts e edite uniformes da equipe. As opções são salvas por médico. Consulte o [guia da LSHP](Docs/milestones/concluidas/lshp.md) para instalação, padrões e testes no jogo.
 
+Nos computadores das clínicas e das salas de imagem do Eclipse, sente-se e pressione **E** novamente para usar o AstraOS. Abra LSHP, X-ray ou MRI conforme a estação. **Esc** retorna à cadeira; **Backspace** ou o botão direito levanta. Consulte a [milestone AstraOS](Docs/milestones/em-andamento/astra-os.md).
+
 Cada médico salva a data e a hora do GTA junto com sua sessão. Ao entrar ou trocar de médico, um timelapse de três segundos na câmera aérea leva ao horário salvo. Perfis antigos adotam a data e a hora do jogo na primeira chegada. Consulte [dados e recuperação](Docs/arquitetura/plugin-start.md).
 
 **F6** abre **Dev Settings**. Escolha **Manage doctors** para gerenciar os médicos. Sem perfis, o criador abre automaticamente depois da subida e do fade. No criador, **Character** reúne nome, modelo e aparência. **Wardrobe** reúne roupas e acessórios. Use as setas para navegar, Enter para confirmar e voltar para retornar ao item anterior. É possível criar, selecionar, editar e excluir médicos; exclusão e descarte exigem confirmação. A prévia usa a sala mugshot, com câmera aproximada nas opções faciais. O antigo teste Ctrl+F8 foi retirado.

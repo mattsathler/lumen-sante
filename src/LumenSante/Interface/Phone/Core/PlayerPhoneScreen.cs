@@ -219,7 +219,7 @@ namespace LumenSante.Interface
             if (appView == null && page == PhonePage.App && !string.IsNullOrWhiteSpace(appError))
             {
                 if (errorModal == null || errorModal.Message != appError)
-                    errorModal = new PhoneModal("Aplicativo indisponível", appError, "Voltar", null, null, false);
+                    errorModal = new PhoneModal("App unavailable", appError, "Back", null, null, false);
                 appView = new MazeBankView(doctorName, PhoneWalletSnapshot.Unavailable(appError), 0, 3);
             }
             var items = notifications.Ordered;
@@ -364,7 +364,7 @@ namespace LumenSante.Interface
             }
             catch (Exception error)
             {
-                appError = "Este aplicativo não pôde ser aberto.";
+                appError = "Could not open this app.";
                 SafeLog("Phone app " + id + " failed to open: " + error);
                 DisposeActiveApp();
             }
@@ -420,7 +420,7 @@ namespace LumenSante.Interface
             try { activeApp.Update(context); }
             catch (Exception error)
             {
-                appError = "Este aplicativo encontrou um erro.";
+                appError = "This app encountered an error.";
                 SafeLog("Phone app " + activeApp.Id + " failed to update: " + error);
                 DisposeActiveApp();
             }
@@ -439,7 +439,7 @@ namespace LumenSante.Interface
             }
             catch (Exception error)
             {
-                appError = "Este aplicativo encontrou um erro.";
+                appError = "This app encountered an error.";
                 SafeLog("Phone app " + activeApp.Id + " failed to handle input: " + error);
                 DisposeActiveApp();
             }
@@ -455,7 +455,7 @@ namespace LumenSante.Interface
             }
             catch (Exception error)
             {
-                appError = "Este aplicativo encontrou um erro.";
+                appError = "This app encountered an error.";
                 SafeLog("Phone app " + activeApp.Id + " failed to handle back navigation: " + error);
                 DisposeActiveApp();
             }
