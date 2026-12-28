@@ -26,9 +26,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 19. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.
 20. [clinical-treatment](../milestones/planejadas/clinical-treatment.md) — tratar paciente.
 
-## Em andamento sem posição na sequência
-
-- [ui-rework](../milestones/em-andamento/ui-rework.md): padronizar as interfaces do plugin com LemonUI, mantendo o celular como exceção.
+A [ui-rework](../milestones/concluidas/ui-rework.md) foi entregue em 27/12/2026 com menus LemonUI e o plantão no LSHP.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).
 

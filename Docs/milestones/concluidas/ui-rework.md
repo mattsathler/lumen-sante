@@ -1,6 +1,12 @@
 # ui-rework
 
-**Status:** aceita pelo usuário em 27/12/2026.
+**Status:** entregue em 27/12/2026.
+
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-27.
+
+O pedido de encerramento confirma o checklist em conjunto. O ambiente observado nos logs foi o GTA V Legacy. O Enhanced teve build local, sem registro de uma sessão de validação desta versão.
+
+Após o commit de implementação `742dc56`, o comando `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Legacy` gerou o pacote final em `artifacts/Legacy` com zero erros e um aviso de permissão no cache ProjectData. A DLL foi copiada para `release/LumenSante.dll` e a pasta do pacote foi compactada com `ZipFile.CreateFromDirectory` em `release/LumenSante.zip`. O ZIP contém 59 entradas, incluindo LemonUI e o manifesto. O SHA-256 da DLL de entrega é `50F8646328BFFECA56DFF57662D8C7538FD97444E8E4EB09277891E3E3CBF07A`. As evidências seguintes registram as etapas anteriores à entrega.
 
 A branch `milestone/ui-rework` partiu da `main` local em `4e7f77476b599bf61347eef06771bbceffa021e4`.
 
@@ -29,7 +35,7 @@ Fazer o Lumen Santé parecer uma extensão da interface de GTA V. Substituir HUD
 - LemonUI.SHVDN3 2.2.0, já incluída no build do plugin.
 - [Character Selection](../concluidas/character-selection.md): seleção de médicos, criador, editor, roupas, uniformes e menus F6.
 - [clinical-working](../concluidas/clinical-working.md): HUD de plantão, tarefas, progresso e carteira.
-- [xray-mri](xray-mri.md): painéis de preparação e execução dos exames.
+- [xray-mri](../em-andamento/xray-mri.md): painéis de preparação e execução dos exames.
 - [decisão ui-rework](../../decisoes/ui-rework.md): apresentação LemonUI fora do celular e idioma inglês.
 - Interfaces de ULSA, notificações, LSHP e Ride4U que usem menus ou HUD própria fora do celular.
 

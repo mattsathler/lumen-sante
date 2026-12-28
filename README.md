@@ -1,5 +1,7 @@
 # Lumen Santé
 
+Com a entrega da [ui-rework](Docs/milestones/concluidas/ui-rework.md), os menus usam LemonUI e o acompanhamento do plantão fica em **LSHP → Current shift**.
+
 Recomeço do Lumen Santé para GTA V Enhanced, sem RAGE Plugin Hook. A etapa atual integra a universidade ULSA ao celular e ao mundo aberto.
 
 A organização do planejamento está em [Docs/README.md](Docs/README.md). [Plugin Start](Docs/milestones/concluidas/plugin-start.md) e [Character Selection](Docs/milestones/concluidas/character-selection.md) foram encerradas por aceite do usuário em 13/12/2026.
