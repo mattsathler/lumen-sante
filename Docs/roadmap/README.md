@@ -29,7 +29,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 
 A [ui-rework](../milestones/concluidas/ui-rework.md) foi entregue em 27/12/2026 com menus LemonUI e o plantão no LSHP.
 
-A próxima milestone solicitada é [astra-os](../milestones/planejadas/astra-os.md), para LSHP e exames de imagem em computadores do Eclipse Hospital. Sua relação de execução com a sequência clínica numerada ainda não foi definida.
+A próxima milestone solicitada é [astra-os](../milestones/planejadas/astra-os.md), para LSHP e exames de imagem em computadores do Eclipse Hospital. Seu refino registrou a exceção de renderer próprio e está bloqueado pela pausa total do mundo ainda sem estratégia verificada que mantenha a janela interativa.
 
 O telefone sucede a etapa do veículo, mas não é requisito para sua recuperação: o F6 atende esse fluxo. Compras de carros e operações bancárias além da consulta continuam para etapas futuras. Ver [decisões confirmadas](../decisoes/veiculo-e-celular-do-jogador.md).
 

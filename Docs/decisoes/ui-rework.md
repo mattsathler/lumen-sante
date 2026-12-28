@@ -6,7 +6,7 @@
 
 As interfaces 2D próprias do Lumen Santé passam a usar LemonUI e os componentes nativos de GTA V quando adequados. Menus interativos usam os menus e itens Rockstar-like da LemonUI. HUDs contínuas usam os elementos escaláveis de texto, retângulo e textura da LemonUI, com composição enxuta e coerente com a HUD de GTA V. Textos das interfaces e diagnósticos do plugin ficam em inglês. Prompts e notificações já apresentados pelo frontend nativo do jogo permanecem nesse frontend.
 
-A migração cobre Character Selection, criador e edição de médicos, F6, painéis de exames e menus auxiliares fora do celular. O editor de uniformes continua incluído porque abre como um menu separado, embora seja acessado pela página do LSHP. O aplicativo, a moldura e as páginas do celular mantêm a implementação própria atual.
+A migração cobre Character Selection, criador e edição de médicos, F6, painéis de exames e menus auxiliares fora do celular. O editor de uniformes continua incluído porque abre como um menu separado, embora seja acessado pela página do LSHP. O app, a moldura e as páginas do celular mantêm a implementação própria atual. Por decisão posterior, o shell e as janelas do [AstraOS](astra-os.md) são uma exceção adicional e específica; outros menus seguem LemonUI.
 
 ## Revisão após uso no jogo
 
