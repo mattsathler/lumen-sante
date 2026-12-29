@@ -35,7 +35,7 @@ Fazer o Lumen Santé parecer uma extensão da interface de GTA V. Substituir HUD
 - LemonUI.SHVDN3 2.2.0, já incluída no build do plugin.
 - [Character Selection](../concluidas/character-selection.md): seleção de médicos, criador, editor, roupas, uniformes e menus F6.
 - [clinical-working](../concluidas/clinical-working.md): HUD de plantão, tarefas, progresso e carteira.
-- [xray-mri](../em-andamento/xray-mri.md): painéis de preparação e execução dos exames.
+- [xray-mri](xray-mri.md): painéis de preparação e execução dos exames.
 - [decisão ui-rework](../../decisoes/ui-rework.md): apresentação LemonUI fora do celular e idioma inglês.
 - Interfaces de ULSA, notificações, LSHP e Ride4U que usem menus ou HUD própria fora do celular.
 

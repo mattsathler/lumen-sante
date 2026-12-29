@@ -21,7 +21,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 15. [patients-diseases](../milestones/concluidas/patients-diseases.md) — entregue em 28/12/2026 com catálogo inicial de dez doenças e atendimento autônomo NPC→NPC com diagnóstico, exames e tratamento.
 16. [player-diagnostic](../milestones/concluidas/player-diagnostic.md) — entregue por aceite em 29/12/2026, com fila Clinic, exames diagnósticos, prescrição, internação e alta pelo jogador.
 17. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
-   - [xray-mri](../milestones/em-andamento/xray-mri.md) — encaminhamento e exames de imagem em andamento.
+   - [xray-mri](../milestones/concluidas/xray-mri.md) — entregue por aceite em 29/12/2026, com encaminhamento e exames de imagem.
 18. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.
 19. [clinical-records](../milestones/planejadas/clinical-records.md) — atualizar prontuário na recepção.
 20. [clinical-documents](../milestones/planejadas/clinical-documents.md) — entregar documentação clínica.

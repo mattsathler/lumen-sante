@@ -1,6 +1,10 @@
 # xray-mri
 
-**Status:** implementada em 26/12/2026, aguardando validação no jogo. As ordens seguem a pontuação de “Colher Sangue” e não produzem achados clínicos.
+**Status:** entregue por aceite do usuário em 2026-12-29. As ordens seguem a pontuação de “Colher Sangue” e não produzem achados clínicos.
+
+**Branch:** `milestone/xray-mri`. **Base main:** `bd208f74c8dff5d49840cfd46e01e6714380c756`. **Implementação original:** `4e51de7`.
+
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-29.
 
 ## Objetivo
 
@@ -109,29 +113,29 @@ O runtime já usa `World.CreatePropNoOffset` para uma peça de seringa, e o GTA 
 
 ## Validação ingame, dependente do GTA do usuário
 
-- [ ] No GTA V Enhanced com o Eclipse suportado, iniciar um plantão e, ao lado de um paciente elegível, selecionar **Encaminhar paciente**; conferir que só esse paciente acompanha o jogador.
-- [ ] Conferir que o quadro mostra **Raio X [0/1]** e **MRI [0/1]**, além da tarefa de sangue, e que nenhuma ordem altera o progresso das outras.
-- [ ] Durante o acompanhamento, cancelar antes da chegada e conferir que o paciente retoma o fluxo normal sem NPC duplicado ou reserva presa.
-- [ ] Observar o nome completo do paciente no aviso de acompanhamento antes e depois de cada exame, sem instrução de destino ou marcador de sala.
-- [ ] Aguardar a varredura sem barra ou porcentagem e conferir que o mesmo paciente se levanta e segue o jogador.
-- [ ] Em ambos os exames, conferir o cursor e o destaque dos botões. Manter o clique em **Iniciar exame** durante a transição, observar a varredura sobre o tórax no Raio X e o sinal na MRI e testar **Cancelar exame** com um novo clique.
-- [ ] Levar o paciente ao leito de origem ou a um leito livre, selecionar **Deitar paciente** e conferir a pose e a liberação da reserva.
-- [ ] Conferir que um leito ocupado permanece indisponível e que cancelar após o exame preserva a pontuação.
-- [ ] Conduzir o paciente até a sala de Raio X; conferir que ele segue a rota sem teleporte e que **Deitar paciente** aparece somente com ambos no local.
-- [ ] Correr alguns metros à frente do paciente antes e depois do exame. Confirmar que ele continua caminhando, inclusive ao chegar à mesa e ao leito.
-- [ ] Deitar o paciente e conferir que **Sentar** aparece apenas no console correto. Repetir em Raio X e MRI.
-- [ ] Pressionar E e conferir o alinhamento na cadeira, a abertura do painel e o cursor. Aguardar e clicar fora do botão para verificar que o exame só começa ao clicar em **Iniciar**.
-- [ ] Verificar se o médico permanece sentado durante a varredura e volta à posição anterior com os controles livres ao concluir. Repetir com Backspace no painel e durante a varredura.
-- [ ] No Raio X, confirmar a varredura luminosa, o alinhamento com a mesa e a folga do cabeçote fixo.
-- [ ] No MRI, confirmar que o campo luminoso avança e retorna com o paciente deitado na plataforma fixa.
-- [ ] Conferir animações em pacientes sentados e deitados antes do encaminhamento e na mesa dos exames.
-- [ ] Testar rota a partir do mesmo andar e de outro andar; confirmar que falha de navegação cancela com segurança e não teleporta o paciente.
-- [ ] Cancelar antes de deitar, depois de deitar, durante a sequência do equipamento e ao afastar-se; conferir restauração de paciente, equipamento e controles.
-- [ ] Remover ou interromper o paciente durante uma sessão; conferir liberação da reserva e ausência de NPC, prop ou equipamento preso.
-- [ ] Concluir cada exame e conferir ordem correspondente, a mesma pontuação de “Colher Sangue” e nenhum achado clínico novo.
-- [ ] Repetir o mesmo exame na mesma visita. Após concluir ambos, acomodar o paciente, selecionar **Encaminhar paciente** novamente e repetir os exames. Conferir que o progresso e os pontos permanecem iguais após recarregar.
-- [ ] Encerrar plantão e descarregar/recarregar o plugin com a sessão em cada fase; conferir limpeza e persistência das ordens concluídas.
-- [ ] Repetir no Legacy se a distribuição compartilhada continuar suportada; não usar resultado Legacy para afirmar compatibilidade visual no Enhanced.
+- [x] No GTA V Enhanced com o Eclipse suportado, iniciar um plantão e, ao lado de um paciente elegível, selecionar **Encaminhar paciente**; conferir que só esse paciente acompanha o jogador.
+- [x] Conferir que o quadro mostra **Raio X [0/1]** e **MRI [0/1]**, além da tarefa de sangue, e que nenhuma ordem altera o progresso das outras.
+- [x] Durante o acompanhamento, cancelar antes da chegada e conferir que o paciente retoma o fluxo normal sem NPC duplicado ou reserva presa.
+- [x] Observar o nome completo do paciente no aviso de acompanhamento antes e depois de cada exame, sem instrução de destino ou marcador de sala.
+- [x] Aguardar a varredura sem barra ou porcentagem e conferir que o mesmo paciente se levanta e segue o jogador.
+- [x] Em ambos os exames, conferir o cursor e o destaque dos botões. Manter o clique em **Iniciar exame** durante a transição, observar a varredura sobre o tórax no Raio X e o sinal na MRI e testar **Cancelar exame** com um novo clique.
+- [x] Levar o paciente ao leito de origem ou a um leito livre, selecionar **Deitar paciente** e conferir a pose e a liberação da reserva.
+- [x] Conferir que um leito ocupado permanece indisponível e que cancelar após o exame preserva a pontuação.
+- [x] Conduzir o paciente até a sala de Raio X; conferir que ele segue a rota sem teleporte e que **Deitar paciente** aparece somente com ambos no local.
+- [x] Correr alguns metros à frente do paciente antes e depois do exame. Confirmar que ele continua caminhando, inclusive ao chegar à mesa e ao leito.
+- [x] Deitar o paciente e conferir que **Sentar** aparece apenas no console correto. Repetir em Raio X e MRI.
+- [x] Pressionar E e conferir o alinhamento na cadeira, a abertura do painel e o cursor. Aguardar e clicar fora do botão para verificar que o exame só começa ao clicar em **Iniciar**.
+- [x] Verificar se o médico permanece sentado durante a varredura e volta à posição anterior com os controles livres ao concluir. Repetir com Backspace no painel e durante a varredura.
+- [x] No Raio X, confirmar a varredura luminosa, o alinhamento com a mesa e a folga do cabeçote fixo.
+- [x] No MRI, confirmar que o campo luminoso avança e retorna com o paciente deitado na plataforma fixa.
+- [x] Conferir animações em pacientes sentados e deitados antes do encaminhamento e na mesa dos exames.
+- [x] Testar rota a partir do mesmo andar e de outro andar; confirmar que falha de navegação cancela com segurança e não teleporta o paciente.
+- [x] Cancelar antes de deitar, depois de deitar, durante a sequência do equipamento e ao afastar-se; conferir restauração de paciente, equipamento e controles.
+- [x] Remover ou interromper o paciente durante uma sessão; conferir liberação da reserva e ausência de NPC, prop ou equipamento preso.
+- [x] Concluir cada exame e conferir ordem correspondente, a mesma pontuação de “Colher Sangue” e nenhum achado clínico novo.
+- [x] Repetir o mesmo exame na mesma visita. Após concluir ambos, acomodar o paciente, selecionar **Encaminhar paciente** novamente e repetir os exames. Conferir que o progresso e os pontos permanecem iguais após recarregar.
+- [x] Encerrar plantão e descarregar/recarregar o plugin com a sessão em cada fase; conferir limpeza e persistência das ordens concluídas.
+- [x] Repetir no Legacy se a distribuição compartilhada continuar suportada; não usar resultado Legacy para afirmar compatibilidade visual no Enhanced.
 
 ## Critério de conclusão
 
@@ -197,3 +201,14 @@ Legacy e Enhanced geraram a DLL com SHA-256 `7B6EC4FDBA75BBD75097176A8BF20D39746
 
 - [SHVDN: criação de props e entidades](https://github.com/scripthookvdotnet/scripthookvdotnet/wiki/How-Tos/dea0c9dad3c491aa32f3a0698a8fdd0bbfe4fb0d)
 - [Native reference: TASK_FOLLOW_TO_OFFSET_OF_ENTITY](https://runtime.fivem.net/doc/natives/?_0x38BAAA5DD4C9D19F=)
+
+
+## Aceite ingame e validação final
+
+Em 2026-12-29, o usuário solicitou o encerramento da milestone. Conforme a skill de encerramento, esse pedido aceita os critérios ingame e os itens do checklist foram marcados como aceitos. O usuário não informou a edição/runtime instalado nem observações específicas dos cenários.
+
+`scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram sem erros. `scripts/Validate-Startup.ps1` passou com 1.081 verificações depois da remoção da barra de progresso. A DLL Legacy tem SHA-256 `239EB71056D67DAF9894D8C3875103CEFBDAD14CC304DDBE3299A6E4BCE0EB54`. A DLL Enhanced, `debug/LumenSante.dll` e `release/LumenSante.dll` têm SHA-256 `3F40F8DAA676A1F571F06A9312D4CCAF63667999FBF5822488D0B9D95B527950`. O ZIP final `release/LumenSante.zip` tem SHA-256 `FF31BC33DFB4DCBA959122DB67DA94492DEFDE6D4CE5421A2CBE0C420EAEBD94`.
+
+O pacote foi gerado com `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Enhanced -OutputDir release`. O build terminou sem erros e registrou três avisos sobre acesso ao índice de vulnerabilidades NuGet e escrita de ProjectData do VS Code. O ZIP contém a DLL, assets, instruções e manifesto. A referência `ScriptHookVDotNet3.dll` está excluída. `GameRuntimeNotValidated=True` permanece no manifesto porque o usuário não informou edição/runtime nem observações específicas de execução.
+
+O repositório não fornece `scripts/Validate-Docs.ps1`. Os links locais dos documentos alterados serão conferidos após integrar os commits em `main`.

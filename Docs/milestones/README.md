@@ -28,7 +28,7 @@ Para encerrar uma milestone aceita e gerar o pacote final, siga [close-milestone
 - [clinical-working](concluidas/clinical-working.md): carreira de oito níveis, HUD de plantão e a tarefa geral “Colher Sangue”; encerrada por solicitação em 22/12/2026, com checklist ingame preservado sem confirmação.
 - [patients-pilot](concluidas/patients-pilot.md) — entregue em 27/12/2026. Ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
 - [blood-driver](concluidas/blood-driver.md) foi encerrada por solicitação do usuário em 26/12/2026, com coleta manual em primeira pessoa e uma agulha por amostra. A [entrega à farmácia](planejadas/clinical-lab-delivery.md) continua planejada separadamente.
-- [xray-mri](em-andamento/xray-mri.md) — encaminhamento, Raio X e MRI no Eclipse.
+- [xray-mri](concluidas/xray-mri.md) — entregue por aceite do usuário em 29/12/2026, com encaminhamento e exames de Raio X e MRI no Eclipse.
 - [ui-rework](concluidas/ui-rework.md) — menus LemonUI e plantão no LSHP, entregue em 27/12/2026.
 - [astra-os](concluidas/astra-os.md) — LSHP, X-ray e MRI nos computadores do Eclipse; entregue por aceite do usuário em 28/12/2026.
 - [patients-diseases](concluidas/patients-diseases.md) — atendimento autônomo entre NPCs com dez doenças, entregue em 28/12/2026.

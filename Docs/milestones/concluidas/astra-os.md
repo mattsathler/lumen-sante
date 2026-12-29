@@ -36,7 +36,7 @@ Permitir que o médico use os computadores do Eclipse Hospital ao sentar-se em u
 
 - [ui-rework](../concluidas/ui-rework.md): LemonUI fora do celular, idioma inglês e o plantão no LSHP.
 - [Los Santos Health Program (LSHP)](../concluidas/lshp.md): preferências, uniformes, editor e informações do plantão que o app desktop deve expor.
-- [xray-mri](../em-andamento/xray-mri.md): salas, cadeiras, paciente posicionado, ordem, persistência, cancelamento e sessão de exame existentes.
+- [xray-mri](xray-mri.md): salas, cadeiras, paciente posicionado, ordem, persistência, cancelamento e sessão de exame existentes.
 - [Hospital Anchors](../concluidas/hospital-anchors.md) e dados do MLO Eclipse 1.6: localização e disponibilidade de cadeiras, monitores e áreas de interação.
 - [player-cellphone](../concluidas/player-cellphone.md): ciclo do LSHP mobile usado como referência para a paridade de recursos e persistência.
 - ScriptHookVDotNet Enhanced API v3, LemonUI e renderização 2D do telefone já usada pelo plugin.

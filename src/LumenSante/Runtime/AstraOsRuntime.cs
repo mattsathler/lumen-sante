@@ -128,7 +128,7 @@ namespace LumenSante.Runtime
             return true;
         }
 
-        internal DesktopAction Tick(Ped ped,string patient=null,bool scanning=false,int progress=0,
+        internal DesktopAction Tick(Ped ped,string patient=null,bool scanning=false,
             bool menuVisible=false,bool openComputer=false)
         {
             if(!Open || player.Handle!=ped.Handle || !hospital.Inside(ped) || !ped.IsOnFoot)
@@ -196,7 +196,7 @@ namespace LumenSante.Runtime
                     desktop=true;
                     log("AstraOS opened "+station.Id);
                 }
-                var action=escapePressed ? DesktopAction.Disconnect : renderer.Draw(patient,scanning,progress);
+                var action=escapePressed ? DesktopAction.Disconnect : renderer.Draw(patient,scanning);
                 if(action!=DesktopAction.Disconnect) return action;
                 if(scanning) return DesktopAction.Exit;
                 renderer.Suspend();
