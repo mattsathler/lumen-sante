@@ -140,7 +140,7 @@ namespace LumenSante.Runtime
         bool Operate(Ped player,int elapsed)
         {
             bool scanning=stage==Stage.Scanning;
-            var action=computer.Tick(player,name,scanning,scanning ? elapsed*100/room.Duration : 0);
+            var action=computer.Tick(player,name,scanning);
             if(action==DesktopAction.Exit || !computer.Open) return Cancel("Scan cancelled.");
             if(!scanning)
             {

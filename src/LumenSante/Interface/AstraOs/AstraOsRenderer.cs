@@ -136,7 +136,7 @@ namespace LumenSante.Interface
             page=null;
         }
 
-        internal DesktopAction Draw(string patient,bool scanning,int progress)
+        internal DesktopAction Draw(string patient,bool scanning)
         {
             if(owner==null || owner!=settings.Owner) return DesktopAction.Exit;
             string cache=Path.Combine(root,"cache","astra-os");
@@ -255,7 +255,6 @@ namespace LumenSante.Interface
                     }
                 }
             }
-            if(window!=null && window==exam && scanning) Bar(288,399,512*Math.Min(100,progress)/100f,16);
             offsetX=offsetY=0;
 
             float mx=Function.Call<float>(Hash.GET_DISABLED_CONTROL_NORMAL,0,(int)Control.CursorX);
