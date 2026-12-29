@@ -5,7 +5,7 @@
 - [clinical-records](clinical-records.md): atualizar prontuário clínico na recepção.
 - [clinical-documents](clinical-documents.md): entregar documentação clínica durante o plantão.
 
-O escopo de `clinical-patient-assessment`, `clinical-temperature` e `clinical-treatment` foi reunido em [player-diagnostic](../em-andamento/player-diagnostic.md). As páginas anteriores ficam preservadas como propostas históricas.
+O escopo de `clinical-patient-assessment`, `clinical-temperature` e `clinical-treatment` foi entregue em [player-diagnostic](../concluidas/player-diagnostic.md). As páginas anteriores ficam preservadas como propostas históricas.
 
 - As milestones devem conter checklists obrigatórios conforme [milestone-creator](../../../Skills/milestone-creator/SKILL.md).
 Ordem histórica de execução após `player-vehicle`:

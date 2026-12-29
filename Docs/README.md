@@ -8,7 +8,7 @@ Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A d
 
 [patients-diseases](milestones/concluidas/patients-diseases.md) foi entregue em 28/12/2026 com dez doenças e atendimento autônomo entre NPCs.
 
-[player-diagnostic](milestones/em-andamento/player-diagnostic.md) implementa o ciclo clínico do jogador em plantão, da fila Clinic à alta do paciente.
+[player-diagnostic](milestones/concluidas/player-diagnostic.md) foi entregue por aceite do usuário em 29/12/2026, com o ciclo clínico do jogador em plantão, da fila Clinic à alta do paciente.
 
 | Pasta | Uso |
 |---|---|

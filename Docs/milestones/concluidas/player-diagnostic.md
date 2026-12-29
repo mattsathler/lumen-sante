@@ -1,8 +1,10 @@
 # player-diagnostic
 
-**Status:** em andamento. **Refino concluído:** 2026-12-28.
+**Status:** entregue por aceite do usuário em 2026-12-29. **Refino concluído:** 2026-12-28.
 
 **Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em 2026-12-28.
+
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-29.
 
 
 
@@ -443,8 +445,14 @@ Uma carreira com ID salvo para uma fila ausente, fechada ou expirada agora procu
 Legacy e Enhanced compilaram com zero erros e respectivamente três e dois avisos. SHA-256 das DLLs e de `debug/LumenSante.dll`: `63088219DA48EB6DD0DF805D046242EA0AB4DDA7966F1656288C665D61949FAB`. O cenário que apresentou a mensagem ainda precisa ser confirmado no GTA.
 
 
-### Aceite ingame e validação final
+### Aceite ingame e entrega
 
-Em 2026-12-29, o usuário solicitou o encerramento da milestone. O pedido aceita os critérios ingame conforme a skill de encerramento. Nenhum detalhe da instalação GTA nem observação específica dos testes foi fornecido.
+Em 2026-12-29, o usuário solicitou o encerramento da milestone. Conforme a skill de encerramento, o pedido aceita os critérios ingame. O checklist GTA V Legacy foi marcado como aceito. O usuário não informou edição/runtime instalado nem observações específicas dos cenários.
 
-A validação final de startup/persistência passou com 1.121 verificações após os builds Legacy e Enhanced. SHA-256 das duas DLLs e da cópia em debug/LumenSante.dll: BADB92D19E98DF05F9CA9D4D84736687705442A09CB63D6DC57630526A904853. Os builds registraram avisos relacionados à consulta de vulnerabilidades NuGet e aos metadados do SDK.
+A validação final de startup/persistência passou com 1.121 verificações após os builds Legacy e Enhanced. SHA-256 da DLL Legacy: `AE88BF9775F0033B157DCBAEFF6E1A40E992C232D29D8AB1569904CF03EF7959`. A DLL Enhanced, `debug/LumenSante.dll` e `release/LumenSante.dll` têm o SHA-256 `E8DF2A459628A9058D4BFC1D51278A3CBBEDD2B079F23E7984DF55ACC1B8DE2B`.
+
+O build de entrega foi `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Enhanced -OutputDir release`. Ele terminou sem erros e registrou três avisos sobre acesso ao índice de vulnerabilidades NuGet e escrita de ProjectData do VS Code.
+
+Artefatos: `release/LumenSante.dll` e `release/LumenSante.zip`. A DLL tem SHA-256 `E8DF2A459628A9058D4BFC1D51278A3CBBEDD2B079F23E7984DF55ACC1B8DE2B`; o ZIP tem SHA-256 `2A4C3EB6CC6650C6159C94541889F59364553D99A808054BA9D28BD7DC9AF5FD`. O conteúdo do ZIP foi revisado e não inclui `ScriptHookVDotNet3.dll`. `debug/LumenSante.dll` foi atualizado com a DLL Enhanced.
+
+O repositório não fornece `scripts/Validate-Docs.ps1`. Os links Markdown locais serão conferidos após integrar os commits em `main`.

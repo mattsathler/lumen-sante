@@ -19,7 +19,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 13. [clinical-working](../milestones/concluidas/clinical-working.md) — carreira médica de oito níveis, HUD e ordem geral “Colher Sangue”; encerrada por solicitação em 22/12/2026.
 14. [patients-pilot](../milestones/concluidas/patients-pilot.md) — entregue em 27/12/2026. Ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
 15. [patients-diseases](../milestones/concluidas/patients-diseases.md) — entregue em 28/12/2026 com catálogo inicial de dez doenças e atendimento autônomo NPC→NPC com diagnóstico, exames e tratamento.
-16. [player-diagnostic](../milestones/em-andamento/player-diagnostic.md) — fila Clinic, exames diagnósticos, prescrição, internação e alta pelo jogador.
+16. [player-diagnostic](../milestones/concluidas/player-diagnostic.md) — entregue por aceite em 29/12/2026, com fila Clinic, exames diagnósticos, prescrição, internação e alta pelo jogador.
 17. [blood-driver](../milestones/concluidas/blood-driver.md) — retirada na dispensa, coleta manual em primeira pessoa e consumo de uma agulha por amostra. Encerrada por solicitação do usuário em 26/12/2026.
    - [xray-mri](../milestones/em-andamento/xray-mri.md) — encaminhamento e exames de imagem em andamento.
 18. [clinical-lab-delivery](../milestones/planejadas/clinical-lab-delivery.md) — levar amostra à pharmacy interna.

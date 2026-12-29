@@ -2,7 +2,7 @@
 
 **Status:** planejada. Implementa somente a ordem de tratar paciente.
 
-**Escopo incorporado:** esta proposta foi reunida em [player-diagnostic](../em-andamento/player-diagnostic.md). A página permanece como histórico e não define uma milestone futura independente.
+**Escopo incorporado:** esta proposta foi entregue em [player-diagnostic](../concluidas/player-diagnostic.md). A página permanece como histórico e não define uma milestone futura independente.
 
 ## Objetivo
 

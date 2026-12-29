@@ -46,4 +46,4 @@ A configuração Clinic de 0–16 será aplicada por plantão regular e congelad
 - Guardar os casos e identidades agendados para cada dia da semana. Materializar uma visita por paciente na recepção no período pré-plantão e evitar regenerá-la depois de Reload.
 - Expandir âncoras físicas de espera com assentos de visitante livres e posições em pé, sem depender da ocupação total da população NPC para chamar a fila Clinic.
 
-Consulte o [plano detalhado em player-diagnostic](../milestones/em-andamento/player-diagnostic.md).
+Consulte o [plano detalhado em player-diagnostic](../milestones/concluidas/player-diagnostic.md).

@@ -10,7 +10,7 @@ O piloto [patients-pilot](../milestones/concluidas/patients-pilot.md) simula uma
 
 O sistema de diagnóstico do jogador define uma doença verdadeira por caso. O jogador investiga sintomas e recebe possibilidades diagnósticas. Exames descartam ou destacam possibilidades. Ele pode continuar a investigação até restar uma opção ou arriscar um diagnóstico antecipado, registrando sua escolha. O atendimento termina conforme as regras do caso, ainda a definir.
 
-No piloto de `player-diagnostic`, a alta compara o diagnóstico e o tratamento salvos com a doença verdadeira. Se ambos corresponderem, conclui a tarefa ativa `Tratar Paciente` e concede a recompensa de carreira uma vez. Se algum estiver incorreto, a visita termina com uma notificação de erro e sem recompensa. O jogo não exige interpretação clínica detalhada, protocolos complexos ou conhecimento especializado. Os achados de exame são abstratos, determinísticos e não usam valores médicos reais.
+No ciclo de `player-diagnostic`, a alta compara o diagnóstico e o tratamento salvos com a doença verdadeira. Se ambos corresponderem, conclui a tarefa ativa `Tratar Paciente` e concede a recompensa de carreira uma vez. Se algum estiver incorreto, a visita termina com uma notificação de erro e sem recompensa. O jogo não exige interpretação clínica detalhada, protocolos complexos ou conhecimento especializado. Os achados de exame são abstratos, determinísticos e não usam valores médicos reais.
 
 ## Exames
 
@@ -22,7 +22,7 @@ No Clinic, o jogador pode conduzir o paciente e executar exames ou solicitar à 
 
 A [decisão de doenças NPC](../decisoes/patients-diseases.md) e a milestone [patients-diseases](../milestones/concluidas/patients-diseases.md) estendem o ciclo ambiental do [patients-pilot](../milestones/concluidas/patients-pilot.md): cada visita recebe doença verdadeira, queixa e background procedural, e um médico NPC de plantão conduz exames simulados, diagnóstico correto e tratamento sem o jogador. A cena sentada existente é mantida; os passos são registrados no `startup.log`. Esta simulação clínica é independente do diagnóstico e dos exames que o jogador fará em outro fluxo.
 
-Na consulta NPC, resultados de exames podem eliminar possibilidades do diagnóstico interno do caso. A milestone [player-diagnostic](../milestones/em-andamento/player-diagnostic.md) estende essa filtragem aos diagnósticos possíveis do jogador. A lista de diagnósticos fica no seletor. A escolha preenche o tratamento automaticamente. A alta registra o resultado na aba Notifications do LSHP.
+Na consulta NPC, resultados de exames podem eliminar possibilidades do diagnóstico interno do caso. A milestone [player-diagnostic](../milestones/concluidas/player-diagnostic.md) estende essa filtragem aos diagnósticos possíveis do jogador. A lista de diagnósticos fica no seletor. A escolha preenche o tratamento automaticamente. A alta registra o resultado na aba Notifications do LSHP.
 
 ## Grafo de passivas
 
