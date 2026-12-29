@@ -44,13 +44,33 @@ namespace LumenSante.Interface
                 PhoneFrameArtwork.DrawIsland(g);
                 if (header != null) g.DrawImage(header, 95, 19, 170, 85);
                 else Label("Los Santos Health Program", 0, 35, 360, 19, Color.White, true);
-                for (int i = 0; i < 2; i++)
+                void Tab(string label,int x,int width,bool active)
                 {
-                    int x = 20 + i * 160;
-                    bool active = view.Settings == (i == 1);
-                    Label(i == 0 ? "Current shift" : "Settings", x, LshpView.TabTop - 8, 160, 16,
-                        active ? Color.White : Color.FromArgb(218, 193, 228), true);
-                    if (active) g.FillRectangle(Brushes.White, x + 16, 140, 128, 4);
+                    Label(label,x,LshpView.TabTop-8,width,15,active ? Color.White : Color.FromArgb(218,193,228),true);
+                    if(active) g.FillRectangle(Brushes.White,x+8,140,width-16,4);
+                }
+                Tab("Shift",20,88,!view.Settings && !view.Notifications);
+                Tab("Notifications",108,140,view.Notifications);
+                Tab("Settings",248,92,view.Settings);
+                if(view.Notifications)
+                {
+                    if(view.Notices.Length==0) Label("No patient notifications yet.",16,296,328,17,muted,true);
+                    int row=0;
+                    foreach(var notice in view.Notices.Skip(view.Scroll).Take(LshpView.VisibleNotices))
+                    {
+                        int y=154+row++*LshpView.NoticeHeight;
+                        Box(18,y,320,88,Color.White);
+                        Label(notice.Patient,31,y-9,294,16,ink);
+                        Label(notice.Result,31,y+16,294,15,notice.Success ? Color.SeaGreen : Color.Firebrick);
+                        Label(notice.Time,31,y+40,294,13,muted);
+                    }
+                    if(view.Notices.Length>LshpView.VisibleNotices)
+                    {
+                        int historyThumb=470*LshpView.VisibleNotices/view.Notices.Length;
+                        int y=156+view.Scroll*(470-historyThumb)/(view.Notices.Length-LshpView.VisibleNotices);
+                        using(var brush=new SolidBrush(accent)) g.FillRectangle(brush,342,y,3,historyThumb);
+                    }
+                    return bitmap;
                 }
 
                 if (!view.Settings)
@@ -59,6 +79,10 @@ namespace LumenSante.Interface
                     return bitmap;
                 }
 
+                var fixedFrame = g.Save();
+                const int height = LshpView.ContentBottom - LshpView.ContentTop;
+                g.SetClip(new Rectangle(0, LshpView.ContentTop, 360, height), CombineMode.Intersect);
+                g.TranslateTransform(0, -view.Scroll);
                 const int limit = LshpView.LimitTop;
                 Label("Patient limit", 22, limit - 54, 240, 17, ink);
                 Label("0 – 40", 274, limit - 54, 68, 14, muted, true);
@@ -66,6 +90,15 @@ namespace LumenSante.Interface
                 Label("−", 20, limit, 56, 28, view.Limit == 0 ? Color.Silver : accent, true);
                 Label(view.Limit.ToString(), 76, limit, 208, 24, ink, true);
                 Label("+", 284, limit, 56, 26, view.Limit == HealthSettings.Maximum ? Color.Silver : accent, true);
+
+                const int clinicQueue = LshpView.ClinicQueueTop;
+                Label("Clinic queue", 22, clinicQueue - 50, 240, 17, ink);
+                Label("0 – 16", 274, clinicQueue - 50, 68, 14, muted, true);
+                Box(20, clinicQueue, 320, 56, Color.White);
+                Label("−", 20, clinicQueue, 56, 28, view.ClinicQueueSize == 0 ? Color.Silver : accent, true);
+                Label(view.ClinicQueueSize.ToString(), 76, clinicQueue, 208, 24, ink, true);
+                Label("+", 284, clinicQueue, 56, 26,
+                    view.ClinicQueueSize == HealthSettings.ClinicQueueMaximum ? Color.Silver : accent, true);
 
                 const int frequency = LshpView.FrequencyTop;
                 Label("Callout frequency", 22, frequency - 56, 230, 17, ink);
@@ -96,7 +129,13 @@ namespace LumenSante.Interface
                     EditButton(LshpView.MaleLeft, "Male");
                     EditButton(LshpView.FemaleLeft, "Female");
                 }
-                Label("Settings saved per doctor", 0, 647, 360, 13, muted, true);
+                g.Restore(fixedFrame);
+                const int track = height - 20;
+                const int thumb = track * height / (height + LshpView.MaxScroll);
+                int offset = view.Scroll * (track - thumb) / LshpView.MaxScroll;
+                using (var brush = new SolidBrush(accent))
+                    g.FillRectangle(brush, 343, LshpView.ContentTop + 10 + offset, 3, thumb);
+                Label("Settings saved per doctor", 0, 633, 360, 13, muted, true);
             }
             return bitmap;
         }

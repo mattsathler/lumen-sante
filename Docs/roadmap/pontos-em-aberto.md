@@ -18,11 +18,10 @@
 
 - [patients-pilot](../milestones/concluidas/patients-pilot.md) — ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
 - [patients-diseases](../milestones/concluidas/patients-diseases.md) implementa o piloto NPC→NPC com dez doenças confirmadas, diagnóstico correto, exames e tratamentos autônomos.
+- [player-diagnostic](../milestones/em-andamento/player-diagnostic.md) implementa o ciclo do jogador durante o plantão, da fila Clinic à alta, com exames diagnósticos e internação na enfermaria.
 - Diferenciar atendimento em leito, observação e internação clínica prolongada; definir seus desfechos.
-- Permanecem futuros o catálogo por especialização, o diagnóstico e os exames do jogador, e a regra em que os exames do jogador removem doenças das opções de tratamento oferecidas ao jogador.
-- Definir destaque, descarte, falha, repetição e consequência de diagnóstico incorreto.
-- Avaliar garantias de que a doença verdadeira não seja descartada e de que o diagnóstico seja possível sem passivas.
-- A coleta manual foi entregue em [blood-driver](../milestones/concluidas/blood-driver.md). A [entrega da amostra à farmácia](../milestones/planejadas/clinical-lab-delivery.md) e o processamento laboratorial continuam para etapas futuras. Avaliação, temperatura, prontuários, documentação e tratamento do jogador também têm milestones próprias no planejamento.
+- Permanecem futuros o catálogo por especialização e a evolução de doença. `player-diagnostic` implementará a matriz abstrata de cinco resultados já documentada e verificará que nenhum resultado remova a doença verdadeira.
+- A coleta manual foi entregue em [blood-driver](../milestones/concluidas/blood-driver.md). A [entrega da amostra à farmácia](../milestones/planejadas/clinical-lab-delivery.md) e o processamento laboratorial continuam para etapas futuras. Avaliação, temperatura e tratamento do jogador estão reunidos em [player-diagnostic](../milestones/em-andamento/player-diagnostic.md). Prontuários e documentação seguem propostas separadas.
 - Definir estrutura do grafo, custos, conexões, fórmulas, passivas gerais, nós notáveis e passivas futuras por especialização.
 
 ## Experiência e técnica

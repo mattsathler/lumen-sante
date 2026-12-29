@@ -59,6 +59,8 @@ Na Home do celular, **LSHP → Current shift** mostra o cargo, os pontos, o temp
 
 Nos computadores das clínicas e das salas de imagem do Eclipse, sente-se e pressione **E** novamente para usar o AstraOS. Abra LSHP, X-ray ou MRI conforme a estação. **Esc** retorna à cadeira; **Backspace** ou o botão direito levanta. Consulte a [milestone AstraOS](Docs/milestones/concluidas/astra-os.md).
 
+Está em implementação [player-diagnostic](Docs/milestones/em-andamento/player-diagnostic.md), com fila de pacientes no Clinic, exames diagnósticos, prescrição, internação e alta pelo jogador.
+
 Cada médico salva a data e a hora do GTA junto com sua sessão. Ao entrar ou trocar de médico, um timelapse de três segundos na câmera aérea leva ao horário salvo. Perfis antigos adotam a data e a hora do jogo na primeira chegada. Consulte [dados e recuperação](Docs/arquitetura/plugin-start.md).
 
 **F6** abre **Dev Settings**. Escolha **Manage doctors** para gerenciar os médicos. Sem perfis, o criador abre automaticamente depois da subida e do fade. No criador, **Character** reúne nome, modelo e aparência. **Wardrobe** reúne roupas e acessórios. Use as setas para navegar, Enter para confirmar e voltar para retornar ao item anterior. É possível criar, selecionar, editar e excluir médicos; exclusão e descarte exigem confirmação. A prévia usa a sala mugshot, com câmera aproximada nas opções faciais. O antigo teste Ctrl+F8 foi retirado.

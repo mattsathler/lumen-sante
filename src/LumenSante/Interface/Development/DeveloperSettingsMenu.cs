@@ -28,8 +28,6 @@ namespace LumenSante.Interface
         private int selectedHour, selectedMinute;
 
         internal bool IsOpen { get; private set; }
-        internal Func<bool> OnDuty { get; set; }
-        internal Action EndDuty { get; set; }
 
         internal DeveloperSettingsMenu(MenuHost host, Action<string> log, Func<DateTime> currentTime,
             Func<int, bool> shiftDay, Func<int, int, bool> setTime, Action openCharacterManager,
@@ -112,11 +110,6 @@ namespace LumenSante.Interface
             };
             if (!string.IsNullOrWhiteSpace(waypointStatus))
                 rows.Insert(5, new CharacterMenu.Row { Icon = "directions_walk", Label = waypointStatus });
-            if (OnDuty?.Invoke() == true)
-                rows.Insert(rows.Count - 1, new CharacterMenu.Row {
-                    Icon = "exit_to_app", Tone = MenuTone.Destructive, Label = "End shift",
-                    Select = () => { Close(); EndDuty(); }
-                });
             return rows;
         }
 

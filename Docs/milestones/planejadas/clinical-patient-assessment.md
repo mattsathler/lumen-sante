@@ -2,6 +2,8 @@
 
 **Status:** planejada. Implementa uma ordem clínica específica sem incluir as demais tarefas hospitalares.
 
+**Escopo incorporado:** esta proposta foi reunida em [player-diagnostic](../em-andamento/player-diagnostic.md). A página permanece como histórico e não define uma milestone futura independente.
+
 ## Objetivo
 
 Adicionar ao plantão a tarefa geral “Analisar Paciente no Leito”, usando a carreira, pontuação, persistência e HUD de clinical-working.

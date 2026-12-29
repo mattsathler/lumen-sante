@@ -25,8 +25,8 @@ internal static partial class Program
         Assert(clinic.Length==18 && clinic.All(r=>r[2]=="Seat" &&
             !ClinicSeating.CanAssign(r[0],r[1],r[0],0)), "Clinic seats exclude player during approach");
         var desks=clinic.Where(r=>r[1]=="Doctor").ToArray();
-        Assert(desks.Length==4 && desks.All(r=>ClinicSeating.CanAssign(r[0],r[1],null,2) &&
-            !ClinicSeating.CanAssign(r[0],r[1],null,3)), "Any three of four clinical desks may be staffed");
+        Assert(desks.Length==4 && desks.All(r=>ClinicSeating.CanAssign(r[0],r[1],null,1) &&
+            !ClinicSeating.CanAssign(r[0],r[1],null,2)), "Any two of four clinical desks may be staffed");
         var boot=new AstraBoot();
         Assert(boot.Begin("desk",100) && boot.LitDots(100)==1 && boot.LitDots(249)==1 &&
             boot.LitDots(250)==2 && boot.LitDots(1600)==11,"AstraOS advances in discrete steps");
@@ -37,11 +37,11 @@ internal static partial class Program
             boot.Begin("scanner",8100) && new AstraBoot().Begin("desk",8200),
             "Three-second boot remembered per workstation until reload");
         var art=new AstraArtwork();
-        using(var desktop=art.Render("MRI",null,null,null,false,null))
+        using(var desktop=art.Render("MRI","MRI",null,null,null,false,null,null))
             Assert(desktop.GetPixel(12,12).R<40 && art.Controls.Count(c=>c.Action=="exit")==1 &&
                 !art.Controls.Any(c=>c.Area.Contains(60,710)) && art.Glyphs.Count==2,
                 "Dark monitor with physical power button and no desktop exit button");
-        using(var panel=art.Render("X-ray","X-ray",null,null,false,null))
+        using(var panel=art.Render("X-ray","X-ray","X-ray",null,null,false,null,null))
             Assert(art.Glyphs.Count==4 && art.Glyphs.Last().Name=="times" &&
                 art.Controls.Single(c=>c.Action=="close").Area.Contains(art.Glyphs.Last().X,art.Glyphs.Last().Y),
                 "Window glyphs aligned with title bar controls");
@@ -80,7 +80,10 @@ internal static partial class Program
             "Visit four separate first-floor doctor and patient pairs");
         Assert(chairs.Length==8 && chairs.All(k=>rows[k][12]=="82.083" && rows[k][2]=="Seat") &&
             counters.Length==3 && counters.All(k=>rows.ContainsKey(k.Replace("Counter","FrontDesk"))) &&
-            seats.Length==16 && beds.Length==27,"Visit catalog has first-floor seats, desks and beds");
+            seats.Length==24 && seats.Count(k=>rows[k][3]=="Patient")==16 &&
+            seats.Count(k=>rows[k][3]=="Visitor")==8 && beds.Length==27,
+            "Visit catalog has patient seats, visitor overflow, desks and beds");
+        ClinicWindowChecks(Kind,seats[0],seats[1],offices[0]);
         VisitBook Load() => new VisitBook(file,Kind,new[]{"model"},Console.WriteLine);
         var book=Load();
         var a=book.Admit(2,seats[0]);
@@ -188,8 +191,9 @@ internal static partial class Program
         var raw=File.ReadAllText(file);
         File.WriteAllText(file,"{");
         Assert(Load().Active.Single().Id==b.Id,"Visit corrupt primary restores backup");
-        File.WriteAllText(file,"{\"Version\":4}");
-        Assert(Load().Blocked && !Load().Save() && File.ReadAllText(file)=="{\"Version\":4}","Visit future data untouched");
+        const string future="{\"Version\":6}";
+        File.WriteAllText(file,future);
+        Assert(Load().Blocked && !Load().Save() && File.ReadAllText(file)==future,"Visit future data untouched");
         File.WriteAllText(file,raw.Replace(b.Anchor,doctor));
         File.WriteAllText(file+".bak","invalid");
         Assert(Load().Blocked,"Visit invalid role and corrupt backup block admission");

@@ -51,7 +51,7 @@ O usuário confirmou os dez nomes e estes mapeamentos genéricos. Os exames e tr
 
 - Diagnóstico, exames, queixa clínica, prontuário ou tratamento realizados pelo jogador.
 - Interface do jogador para sintomas, background, lista de possibilidades, resultados, diagnóstico ou escolha de tratamento.
-- Regra futura de usar exames do jogador para remover doenças das opções de tratamento oferecidas ao jogador.
+- Integração dos exames do jogador ao catálogo diagnóstico em [player-diagnostic](../em-andamento/player-diagnostic.md).
 - Expansão por especialização, passivas, níveis de carreira, XP, remuneração ou efeitos em carteira.
 - Medicamentos ou doses específicos, internação, cirurgia, progressão de doença e prognóstico de longo prazo.
 - Conversa por voz ou integração com modelo de linguagem.

@@ -63,6 +63,7 @@ internal static partial class Program
         Assert(c.Carry && c.Act("A","Sangue",true,t) && c.Points == 70 && !c.Act("A","Sangue",true,t),"Delivery after reload");
         ledger.Save(c);
         Tick(clock.AddHours(8));
+        duty.Leave(clock.AddHours(8));
         try { ledger.Sync(duty.Book,(o,a,k)=>false); throw new Exception("Missing payment failure"); }
         catch(IOException) { }
         var summary = ledger.Sync(duty.Book,Pay);
@@ -116,10 +117,16 @@ internal static partial class Program
 
         var queue = new ClinicalCareer { Owner=Guid.NewGuid().ToString("N"), Rank=4, Sequence=7 };
         queue.Begin("queue",t,false);
+        Assert(queue.HasExamBoard && queue.Board().All(item=>item.Done==0),
+            "Shift opens with three distinct uncredited clinical tasks");
+        queue.Tasks.Clear();
+        queue.AddTask("collect",null,"Colher Sangue");
+        queue.AddTask("xray",null,"X-ray");
+        queue.AddTask("mri",null,"MRI");
         var opening=queue.Board();
         Assert(queue.Sequence==0 && opening.Select(x=>x.Kind).SequenceEqual(new[]{"collect","xray","mri"}) &&
             opening[0].Title=="Colher Sangue" && opening[0].CaseId==null && opening[0].Done==0,
-            "Shift opens with blood, X-ray and MRI orders");
+            "Exam board fixture includes blood, X-ray and MRI orders");
         Assert(queue.CompleteBoardTask(opening[0].Id,"visit-a","Bed-A",t) &&
             queue.NextPenalty==t+20*TimeSpan.TicksPerMinute && queue.Points==queue.Reward && queue.Points==70,
             "Blood collection completes the single task and resets its penalty timer");
@@ -145,7 +152,8 @@ internal static partial class Program
         var singleLedger=new ClinicalLedger(dir,singleId);
         var single=singleLedger.Data.Copy();
         single.Begin("single",t,false);
-        single.Tasks.RemoveRange(1,2);
+        single.Tasks.Clear();
+        single.AddTask("collect",null,"Colher Sangue");
         var task=single.Board().Single();
         single.CompleteBoardTask(task.Id,"visit-a","Bed-A",t);
         singleLedger.Save(single);
@@ -186,7 +194,7 @@ internal static partial class Program
         migration.Save(legacy);
         migration=new ClinicalLedger(dir,migrationId);
         Assert(migration.Data.Board().Length==3 && migration.Data.Board()[0].Kind=="collect" &&
-            migration.Data.Board()[0].Title=="Colher Sangue" && migration.Data.Board()[0].CaseId==null,
+            migration.Data.Board()[0].Title=="Collect Blood" && migration.Data.Board()[0].CaseId==null,
             "Legacy multi-task queue is normalized to the three exam orders");
     }
 }

@@ -3,6 +3,6 @@ https://pixeliconlibrary.com/
 Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
 
-Regular 48px icons for light mode: medical-house, camera, disc, times.
+Regular 48px icons for light mode: heart, clipboard, medical-house, camera, disc, times.
 Source PNG files are unchanged. AstraOS scales and tints them at render time.
 https://github.com/hackernoon/pixel-icon-library/tree/5fe05c9c81a3eb43448e820b4521307102c248e7/icons/PNG/for-light-mode/48px/regular

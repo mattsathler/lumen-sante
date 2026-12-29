@@ -29,7 +29,7 @@ namespace LumenSante.Runtime
         internal bool Reachable(V position)
         {
             var delta=position-Monitor;
-            if(App==null) return position.DistanceTo(Seat)<1.45f && Math.Abs(position.Z-Seat.Z)<1 &&
+            if(this!=Xray && this!=Mri) return position.DistanceTo(Seat)<1.45f && Math.Abs(position.Z-Seat.Z)<1 &&
                 (!HasComputer || V.Dot(delta,Seat-Monitor)>0);
             var across=new V(.996195f,-.087156f,0);
             return V.Dot(delta,across)*(this==Xray ? 1 : -1)>.20f &&
@@ -50,7 +50,7 @@ namespace LumenSante.Runtime
             foreach(var p in places)
             {
                 float range=position.DistanceTo(p.Pose);
-                if(range>=distance || !ClinicSeating.Includes(p.Zone) || Assigned(p.Id)) continue;
+                if(range>=distance || !ClinicSeating.Includes(p.Zone) || (p.Zone!="Doctor" && Assigned(p.Id))) continue;
                 V monitor;
                 switch(p.Id)
                 {
@@ -60,7 +60,7 @@ namespace LumenSante.Runtime
                     case "Doctor-605-0": monitor=new V(-696.607f,338.058f,83.187f); break;
                     default: monitor=V.Zero; break;
                 }
-                var station=new Workstation(p.Id,p.Pose,p.Heading,monitor);
+                var station=new Workstation(p.Id,p.Pose,p.Heading,monitor,monitor==V.Zero ? null : AstraOsAppRegistry.Clinic);
                 if(!station.Reachable(position)) continue;
                 closest=station;
                 distance=range;
@@ -72,7 +72,7 @@ namespace LumenSante.Runtime
         internal bool Assigned(string id) => visits.Taken(id) || actors.Any(a=>a.Place.Id==id || a.Departing?.Id==id);
     }
 
-    internal enum DesktopAction { None, Start, Disconnect, Exit }
+    internal enum DesktopAction { None, Start, Disconnect, Exit, ChairMenu }
 
     internal sealed class AstraOsRuntime
     {
@@ -87,18 +87,25 @@ namespace LumenSante.Runtime
         bool seated, desktop, escapeHeld, backspaceHeld;
         Workstation station;
         internal bool Open => station!=null;
+        internal string StationId => station?.Id;
 
         internal AstraOsRuntime(HospitalPopulation hospital,string root,HealthSettings settings,
-            Func<LshpShift> shift,Action<StaffUniform> edit,Action<string> log)
+            Func<LshpShift> shift,Action<StaffUniform> edit,Action<string> log,
+            Func<ClinicView> clinicView,Func<string,DesktopAction> clinicAction)
         {
             this.hospital=hospital;
             this.log=log;
-            renderer=new AstraOsRenderer(root,settings,shift,u=>{ Close(); edit(u); });
+            renderer=new AstraOsRenderer(root,settings,shift,u=>{ Close(); edit(u); },clinicView,clinicAction);
         }
 
         internal bool Offer(Ped ped,Workstation target)
         {
             if(target==null || !target.Reachable(ped.Position)) return false;
+            if(target.App==AstraOsAppRegistry.Clinic && hospital.Assigned(target.Id))
+            {
+                Screen.ShowHelpTextThisFrame("A doctor is using this chair.");
+                return true;
+            }
             Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ Sit down");
             if(!Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED,0,(int)Control.Context)) return true;
             if(hospital.Assigned(target.Id) || World.GetNearbyPeds(target.Seat,1.3f)
@@ -108,6 +115,7 @@ namespace LumenSante.Runtime
                 return true;
             }
             origin=ped.Position;
+            if(target.App==AstraOsAppRegistry.Clinic) hospital.ReleasePatient();
             heading=ped.Heading;
             player=ped;
             station=target;
@@ -120,12 +128,17 @@ namespace LumenSante.Runtime
             return true;
         }
 
-        internal DesktopAction Tick(Ped ped,string patient=null,bool scanning=false,int progress=0)
+        internal DesktopAction Tick(Ped ped,string patient=null,bool scanning=false,int progress=0,
+            bool menuVisible=false,bool openComputer=false)
         {
             if(!Open || player.Handle!=ped.Handle || !hospital.Inside(ped) || !ped.IsOnFoot)
                 return DesktopAction.Exit;
-            Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS,0);
-            Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS,2);
+            bool clinic=station.App==AstraOsAppRegistry.Clinic;
+            if(!menuVisible)
+            {
+                Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS,0);
+                Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS,2);
+            }
             bool escape=Game.IsKeyPressed(System.Windows.Forms.Keys.Escape);
             bool escapePressed=escape && !escapeHeld;
             escapeHeld=escape;
@@ -142,7 +155,7 @@ namespace LumenSante.Runtime
                 if(aligned && elapsed>=450)
                 {
                     seated=true;
-                    return DesktopAction.None;
+                    return clinic ? DesktopAction.ChairMenu : DesktopAction.None;
                 }
                 else if(elapsed>3500)
                 {
@@ -153,6 +166,8 @@ namespace LumenSante.Runtime
                 else return DesktopAction.None;
             }
             if(!aligned) return DesktopAction.Exit;
+            Function.Call(Hash.INVALIDATE_IDLE_CAM);
+            if(menuVisible && !openComputer) return DesktopAction.None;
             try
             {
                 if(!desktop)
@@ -160,14 +175,18 @@ namespace LumenSante.Runtime
                     Function.Call(Hash.ENABLE_CONTROL_ACTION,0,(int)Control.LookLeftRight,true);
                     Function.Call(Hash.ENABLE_CONTROL_ACTION,0,(int)Control.LookUpDown,true);
                     const string standUp="[Backspace] Stand up";
-                    Screen.ShowHelpTextThisFrame(station.HasComputer
+                    Screen.ShowHelpTextThisFrame(clinic ? "~INPUT_CONTEXT~ Office menu~n~"+standUp : station.HasComputer
                         ? "~INPUT_CONTEXT~ Use computer~n~"+standUp : standUp);
                     if(backspacePressed ||
                         Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED,0,(int)Control.CursorCancel) ||
                         Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED,2,(int)Control.CursorCancel))
                         return DesktopAction.Exit;
-                    if(!station.HasComputer || !Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED,0,(int)Control.Context))
-                        return DesktopAction.None;
+                    if(!openComputer)
+                    {
+                        if(!station.HasComputer || !Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED,0,(int)Control.Context))
+                            return DesktopAction.None;
+                        if(clinic) return DesktopAction.ChairMenu;
+                    }
                     if(!Function.Call<bool>(Hash.IS_MODEL_IN_CDIMAGE,0xE228B050u))
                     {
                         Notification.PostTicker("Monitor unavailable.",false,false);
@@ -180,9 +199,9 @@ namespace LumenSante.Runtime
                 var action=escapePressed ? DesktopAction.Disconnect : renderer.Draw(patient,scanning,progress);
                 if(action!=DesktopAction.Disconnect) return action;
                 if(scanning) return DesktopAction.Exit;
-                renderer.Close();
+                renderer.Suspend();
                 desktop=false;
-                return DesktopAction.None;
+                return clinic ? DesktopAction.ChairMenu : DesktopAction.None;
             }
             catch(Exception error)
             {
@@ -199,7 +218,7 @@ namespace LumenSante.Runtime
             station=null;
             seated=desktop=escapeHeld=backspaceHeld=false;
             hospital.PlayerSeat=null;
-            renderer.Close();
+            renderer.Suspend();
             var ped=player;
             player=null;
             if(!ped.Exists() || ped.IsDead || ped.IsInVehicle() || ped.Position.DistanceTo(seat)>2.5f) return;

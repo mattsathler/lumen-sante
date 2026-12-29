@@ -19,7 +19,7 @@ namespace LumenSante.Interface
                 case "Eventos": return Color.FromArgb(117, 74, 183);
                 case "Provas": return Color.FromArgb(193, 58, 76);
                 case "Oficina": return Color.FromArgb(175, 85, 16);
-                case "Plantões": return Color.FromArgb(0, 125, 103);
+                case "Shifts": return Color.FromArgb(0, 125, 103);
                 default: return Blue;
             }
         }

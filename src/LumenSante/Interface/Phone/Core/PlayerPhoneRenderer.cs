@@ -334,7 +334,7 @@ namespace LumenSante.Interface
             if (appView is LshpView health)
             {
                 DrawLiveText(healthPage, layout.Left, layout.Top, layout.Width, layout.Height, alpha);
-                if (!health.Settings && health.Shift?.End is DateTime end)
+                if (!health.Settings && !health.Notifications && health.Shift?.End is DateTime end)
                 {
                     // Reuse clock glyphs instead of allocating a new phone texture each second.
                     var left = end - LumenSante.Runtime.UniversityRuntime.Now();
