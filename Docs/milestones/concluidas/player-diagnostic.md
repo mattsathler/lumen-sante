@@ -32,7 +32,7 @@ Permitir que o médico jogador assuma pacientes durante um plantão, investigue 
 - [patients-diseases](../concluidas/patients-diseases.md): catálogo de dez doenças, queixas, background e ações genéricas de tratamento.
 - [AstraOS](../concluidas/astra-os.md): sessão do computador e instalação dos apps.
 - [blood-driver](../concluidas/blood-driver.md): coleta física de sangue, reserva e recuperação da sessão.
-- [xray-mri](../em-andamento/xray-mri.md): acompanhamento, mesas, sessão de exame e consoles. Esta milestone acrescenta resultados diagnósticos às sessões.
+- [xray-mri](xray-mri.md): acompanhamento, mesas, sessão de exame e consoles. Esta milestone acrescenta resultados diagnósticos às sessões.
 - [clinical-working](../concluidas/clinical-working.md) e [medical-duty](../concluidas/medical-duty.md): plantão, tarefas, pontuação e carreira.
 - [Hospital Anchors](../concluidas/hospital-anchors.md) e [Eclipse Hospital Navigation](../concluidas/eclipse-hospital-navigation.md): consultórios, leitos, enfermaria e navegação.
 

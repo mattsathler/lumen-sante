@@ -4,6 +4,8 @@
 
 **Branch:** `milestone/xray-mri`. **Base main:** `bd208f74c8dff5d49840cfd46e01e6714380c756`. **Implementação original:** `4e51de7`.
 
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-29.
+
 ## Objetivo
 
 Implementar os exames de Raio X e MRI nas respectivas salas do Eclipse Hospital. O jogador encaminha um paciente, conduz o NPC até uma das salas, posiciona-o na mesa e inicia o exame no computador da sala.
@@ -205,4 +207,8 @@ Legacy e Enhanced geraram a DLL com SHA-256 `7B6EC4FDBA75BBD75097176A8BF20D39746
 
 Em 2026-12-29, o usuário solicitou o encerramento da milestone. Conforme a skill de encerramento, esse pedido aceita os critérios ingame e os itens do checklist foram marcados como aceitos. O usuário não informou a edição/runtime instalado nem observações específicas dos cenários.
 
-`scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram sem erros. `scripts/Validate-Startup.ps1` passou com 1.081 verificações depois da remoção da barra de progresso. As DLLs Legacy, Enhanced e `debug/LumenSante.dll` têm SHA-256 `239EB71056D67DAF9894D8C3875103CEFBDAD14CC304DDBE3299A6E4BCE0EB54`. A implementação de origem está no commit `4e51de7`, já incorporado na base `main` registrada acima. O pacote final específico será registrado após o build de entrega.
+`scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram sem erros. `scripts/Validate-Startup.ps1` passou com 1.081 verificações depois da remoção da barra de progresso. A DLL Legacy tem SHA-256 `239EB71056D67DAF9894D8C3875103CEFBDAD14CC304DDBE3299A6E4BCE0EB54`. A DLL Enhanced, `debug/LumenSante.dll` e `release/LumenSante.dll` têm SHA-256 `3F40F8DAA676A1F571F06A9312D4CCAF63667999FBF5822488D0B9D95B527950`. O ZIP final `release/LumenSante.zip` tem SHA-256 `FF31BC33DFB4DCBA959122DB67DA94492DEFDE6D4CE5421A2CBE0C420EAEBD94`.
+
+O pacote foi gerado com `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Enhanced -OutputDir release`. O build terminou sem erros e registrou três avisos sobre acesso ao índice de vulnerabilidades NuGet e escrita de ProjectData do VS Code. O ZIP contém a DLL, assets, instruções e manifesto. A referência `ScriptHookVDotNet3.dll` está excluída. `GameRuntimeNotValidated=True` permanece no manifesto porque o usuário não informou edição/runtime nem observações específicas de execução.
+
+O repositório não fornece `scripts/Validate-Docs.ps1`. Os links locais dos documentos alterados serão conferidos após integrar os commits em `main`.

@@ -27,7 +27,7 @@ A [decisão revisada](../../decisoes/recepcao-e-leitos.md) substitui a chamada m
 
 - [Hospital Anchors](hospital-anchors.md) e interior Eclipse com a malha e o mobiliário do catálogo.
 - [LSHP](lshp.md) para teto global e uniformes, [medical-duty](medical-duty.md) para equipe e escala.
-- As tarefas de [clinical-working](clinical-working.md), [blood-driver](blood-driver.md) e [xray-mri](../em-andamento/xray-mri.md) permanecem separadas do ciclo ambiental.
+- As tarefas de [clinical-working](clinical-working.md), [blood-driver](blood-driver.md) e [xray-mri](xray-mri.md) permanecem separadas do ciclo ambiental.
 
 ## Critérios de aceite
 

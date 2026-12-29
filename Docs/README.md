@@ -10,6 +10,8 @@ Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A d
 
 [player-diagnostic](milestones/concluidas/player-diagnostic.md) foi entregue por aceite do usuário em 29/12/2026, com o ciclo clínico do jogador em plantão, da fila Clinic à alta do paciente.
 
+[xray-mri](milestones/concluidas/xray-mri.md) foi entregue por aceite do usuário em 29/12/2026, com encaminhamento e exames de imagem no Eclipse Hospital.
+
 | Pasta | Uso |
 |---|---|
 | `produto/` | Visão do jogo, princípios e escopo acordado |
