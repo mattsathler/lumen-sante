@@ -17,7 +17,7 @@ namespace LumenSante.Apps
             Rank = ClinicalCareer.Titles[career.Rank];
             Points = career.Points;
             Goal = Math.Max(ClinicalCareer.ScoreGoal, career.PeakPoints);
-            if (!career.Extra)
+            if (!career.Extra && !career.RegularPoints.HasValue)
                 End = book.Days.First(day => day.In == career.Started).End;
             Tasks = career.Board().Select(task => task.Copy()).ToArray();
         }
@@ -29,6 +29,7 @@ namespace LumenSante.Apps
                 case "collect": return "Collect blood";
                 case "xray": return "X-ray";
                 case "mri": return "MRI";
+                case "treat": return "Treat a patient";
                 default: return task.Title;
             }
         }

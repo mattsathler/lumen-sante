@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using LumenSante.Apps;
 using LumenSante.Interface;
 using LumenSante.Persistence;
@@ -105,13 +106,24 @@ internal static partial class Program
             page.Save(Path.Combine(folder, "preview.png"), System.Drawing.Imaging.ImageFormat.Png);
         }
         bool Click(int x, int y) => app.HandleInput(new PhoneAppInput(x, y, 0));
+        var visitId=Guid.NewGuid().ToString("N");
+        Assert(settings.RecordDischarge(id,visitId,"Morgan Bell",true,DateTime.Today) &&
+            settings.RecordDischarge(id,visitId,"Morgan Bell",true,DateTime.Today) &&
+            settings.RecordDischarge(id,Guid.NewGuid().ToString("N"),"Jamie Walker",false,DateTime.Today) &&
+            Load().Notices.Select(n=>n.Success).SequenceEqual(new[]{false,true}),
+            "LSHP reload preserves both discharge outcomes without duplicates");
+        app.Update(context);
+        Assert(Click(175,LshpView.TabTop+20) && ((LshpView)app.View).Notifications &&
+            ((LshpView)app.View).Notices.Length==2,"LSHP notifications remain available off duty");
         Click(260, LshpView.TabTop + 20);
-        Assert(!Click(315, 220) && Click(40, 220) && reader.PatientLimit == 39 && Click(40, 340)
+        Assert(!Click(315, 220) && Click(40, 220) && reader.PatientLimit == 39 && Click(40, LshpView.FrequencyTop + 20)
             && reader.Frequency == CalloutFrequency.None, "LSHP controls update live consumers independently");
         Assert(settings.SetLimit(0) && !Click(40, 220) && Load().PatientLimit == 0, "LSHP accepts zero and prevents underflow");
+        app.HandleInput(new PhoneAppInput(180, 400, 1));
+        app.HandleInput(new PhoneAppInput(180, 400, 1));
         foreach (StaffRole role in Enum.GetValues(typeof(StaffRole)))
         {
-            int y = LshpView.UniformTop + 18 + (int)role * LshpView.Pitch;
+            int y = LshpView.UniformTop + 18 + (int)role * LshpView.Pitch - ((LshpView)app.View).Scroll;
             Assert(Click(170, y) && opened?.Role == role && !opened.Value.Female, "Male editor for " + role);
             Assert(Click(280, y) && opened?.Role == role && opened.Value.Female, "Female editor for " + role);
         }

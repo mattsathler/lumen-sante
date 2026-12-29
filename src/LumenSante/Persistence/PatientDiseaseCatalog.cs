@@ -114,6 +114,11 @@ namespace LumenSante.Persistence
         internal static IReadOnlyList<string> AgeBands => ageBands;
         internal static IReadOnlyList<string> Routines => routines;
         internal static IReadOnlyList<string> Ids => definitions.Select(x => x.Id).ToArray();
+        internal static IReadOnlyList<string> TreatmentIds => definitions.Select(x => x.TreatmentId)
+            .Distinct(StringComparer.Ordinal).ToArray();
+
+        internal static bool HasTreatment(string id) => id != null &&
+            definitions.Any(x => x.TreatmentId == id);
 
         internal static bool TryGet(string id, out PatientDiseaseDefinition definition)
         {

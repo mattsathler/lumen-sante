@@ -22,6 +22,8 @@ A [decisão ui-rework](ui-rework.md) estabelecia LemonUI fora do celular. A nova
 
 Por solicitação do usuário, sentar e ligar o computador passam a ser ações distintas. As cadeiras da clínica são compartilhadas por função. A reserva fixa da mesa 605 dá lugar a um limite de três médicos NPCs nas quatro mesas. O monitor recebe moldura preta e ícones alinhados aos pixels da tela. O botão Esc Exit sai do desktop.
 
+Durante `player-diagnostic`, o usuário reduziu esse limite para dois médicos NPCs nas quatro mesas. Ao se aproximar de uma cadeira reservada por um médico, o jogador vê um aviso.
+
 ## Inicialização em 28/12/2026
 
 O usuário pediu uma tela de boot na primeira abertura e sons de inicialização e clique. O acesso imediato ao desktop fica para as reaberturas. Cada estação mantém em memória o primeiro boot completo da sessão do plugin, sem alterar o perfil do médico.

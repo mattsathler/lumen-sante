@@ -28,16 +28,28 @@ namespace LumenSante.Persistence
     {
         string Owner { get; }
         int PatientLimit { get; }
+        int ClinicQueueSize { get; }
         CalloutFrequency Frequency { get; }
         int? CalloutIntervalMinutes { get; }
         CharacterAppearance Uniform(StaffUniform uniform);
         bool Available(StaffUniform uniform);
     }
 
+    internal sealed class DischargeNotice
+    {
+        public string VisitId, Patient;
+        public PatientExamRecord[] Exams;
+        public long Ticks;
+        public bool Success;
+        internal string Result => Success ? "Treatment successful" : "Treatment failed";
+        internal string Time => new DateTime(Ticks).ToString("dd MMM yyyy  HH:mm",System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     internal sealed class HealthSettings : IHealthSettings
     {
         internal const int Maximum = 40;
-        private readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 32768 };
+        internal const int ClinicQueueMaximum = 16;
+        private readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 262144 };
         private readonly string defaults;
         private readonly string profiles;
         private readonly string presetWarning;
@@ -51,7 +63,23 @@ namespace LumenSante.Persistence
         private string directory;
         public string Owner { get; private set; }
         internal string Warning { get; private set; }
+        internal DischargeNotice[] Notices { get; private set; }=Array.Empty<DischargeNotice>();
+        const int NoticeLimit=100;
+
+        internal bool RecordDischarge(string owner,string visit,string name,bool success,DateTime now,
+            IEnumerable<PatientExamRecord> exams=null)
+        {
+            if(Owner==null || Owner!=owner || !Guid.TryParseExact(visit,"N",out _) || string.IsNullOrWhiteSpace(name)) return false;
+            if(Notices.Any(n=>n.VisitId==visit)) return true;
+            var item=new DischargeNotice { VisitId=visit, Patient=name, Success=success, Ticks=now.Ticks };
+            item.Exams=exams?.Select(e=>e.Clone()).ToArray();
+            var updated=new[]{item}.Concat(Notices).Take(NoticeLimit).ToArray();
+            if(!Write("notifications",new { Version=1, Items=updated })) return false;
+            Notices=updated;
+            return true;
+        }
         public int PatientLimit { get; private set; } = 20;
+        public int ClinicQueueSize { get; private set; } = 3;
         public CalloutFrequency Frequency { get; private set; } = CalloutFrequency.Medium;
 
         public int? CalloutIntervalMinutes
@@ -93,20 +121,36 @@ namespace LumenSante.Persistence
                 throw new ArgumentException("Invalid profile.");
             Owner = id;
             directory = null;
+            Notices=Array.Empty<DischargeNotice>();
             warningPath = null;
             Warning = presetWarning;
             blocked.Clear();
             uniforms.Clear();
             customized.Clear();
             PatientLimit = 20;
+            ClinicQueueSize = 3;
             Frequency = CalloutFrequency.Medium;
             if (id == null) return;
             directory = Path.Combine(profiles, id);
+            Notices=Read(FileFor("notifications"),data=>
+            {
+                var items=json.ConvertToType<DischargeNotice[]>(data["Items"]);
+                if(items==null || items.Length>NoticeLimit || items.Any(n=>n==null ||
+                    !Guid.TryParseExact(n.VisitId,"N",out _) || string.IsNullOrWhiteSpace(n.Patient) ||
+                    n.Ticks<0 || n.Ticks>DateTime.MaxValue.Ticks)) throw new InvalidDataException();
+                return items;
+            },Notices);
             PatientLimit = Read(FileFor("patients"), data =>
             {
                 if (!(data["Value"] is int value) || value < 0 || value > Maximum) throw new InvalidDataException();
                 return value;
             }, 20);
+            ClinicQueueSize = Read(FileFor("clinic-queue"), data =>
+            {
+                if (!(data["Value"] is int value) || value < 0 || value > ClinicQueueMaximum)
+                    throw new InvalidDataException();
+                return value;
+            }, 3);
             Frequency = Read(FileFor("callouts"), data =>
             {
                 string name = data["Value"] as string;
@@ -179,12 +223,18 @@ namespace LumenSante.Persistence
             Copy(uniforms.TryGetValue(uniform, out var value) ? value : presets[uniform]);
         internal CharacterAppearance Preset(StaffUniform uniform) => Copy(presets[uniform]);
 
-        internal Func<int> ActiveVisits { get; set; }
-
         internal bool SetLimit(int value)
         {
-            if (value < (ActiveVisits?.Invoke() ?? 0) || value > Maximum || !Write("patients", new { Version = 1, Value = value })) return false;
+            if (value < 0 || value > Maximum || !Write("patients", new { Version = 1, Value = value })) return false;
             PatientLimit = value;
+            return true;
+        }
+
+        internal bool SetClinicQueueSize(int value)
+        {
+            if (value < 0 || value > ClinicQueueMaximum ||
+                !Write("clinic-queue", new { Version = 1, Value = value })) return false;
+            ClinicQueueSize = value;
             return true;
         }
 

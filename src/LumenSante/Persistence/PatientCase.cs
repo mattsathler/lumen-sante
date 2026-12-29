@@ -14,7 +14,11 @@ namespace LumenSante.Persistence
         public string ExamId;
         public string ResultId;
 
-        internal PatientExamRecord Clone() => new PatientExamRecord { ExamId = ExamId, ResultId = ResultId };
+        public bool ByNurse;
+        public string PerformedBy;
+        public long CompletedTicks;
+
+        internal PatientExamRecord Clone() => (PatientExamRecord)MemberwiseClone();
     }
 
     internal sealed class PatientCase

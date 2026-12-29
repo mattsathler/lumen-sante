@@ -8,12 +8,15 @@ Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A d
 
 [patients-diseases](milestones/concluidas/patients-diseases.md) foi entregue em 28/12/2026 com dez doenças e atendimento autônomo entre NPCs.
 
+[player-diagnostic](milestones/concluidas/player-diagnostic.md) foi entregue por aceite do usuário em 29/12/2026, com o ciclo clínico do jogador em plantão, da fila Clinic à alta do paciente.
+
 | Pasta | Uso |
 |---|---|
 | `produto/` | Visão do jogo, princípios e escopo acordado |
 | `arquitetura/` | Decisões técnicas, integrações e limites da plataforma |
 | `roadmap/` | Sequência de etapas e critérios gerais de avanço |
 | `milestones/planejadas/` | Uma página por milestone aprovada para implementação |
+| `milestones/em-andamento/` | Milestones com implementação ativa |
 | `milestones/em-andamento/` | Milestones em execução |
 | `milestones/concluidas/` | Milestones encerradas, com resultado e validação |
 | `decisoes/` | Registro de decisões que alterem direção ou escopo |

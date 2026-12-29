@@ -2,6 +2,8 @@
 
 **Status:** planejada. Implementa somente a ordem de medição de temperatura.
 
+**Escopo incorporado:** esta proposta foi entregue em [player-diagnostic](../concluidas/player-diagnostic.md). A página permanece como histórico e não define uma milestone futura independente.
+
 ## Objetivo
 
 Adicionar “Medir Temperatura” como uma tarefa clínica geral durante o plantão.

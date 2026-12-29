@@ -2,6 +2,8 @@
 
 **Status:** planejada. Implementa somente a ordem de tratar paciente.
 
+**Escopo incorporado:** esta proposta foi entregue em [player-diagnostic](../concluidas/player-diagnostic.md). A página permanece como histórico e não define uma milestone futura independente.
+
 ## Objetivo
 
 Adicionar “Tratar Paciente” como tarefa clínica própria, apoiada por estado clínico válido e persistente.

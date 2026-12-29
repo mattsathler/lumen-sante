@@ -4,10 +4,12 @@ using System.Drawing;
 using System.Drawing.Text;
 using System.Linq;
 using LumenSante.Apps;
+using LumenSante.Persistence;
+using LumenSante.Runtime;
 
 namespace LumenSante.Interface
 {
-    internal sealed class AstraArtwork
+    internal sealed partial class AstraArtwork
     {
         internal readonly List<(RectangleF Area,string Action)> Controls = new List<(RectangleF,string)>();
         const int Ink=0x152d2b, Teal=0x006458, Face=0xc8ccc5, White=0xf7f9ed, Dark=0x565e59;
@@ -120,7 +122,23 @@ namespace LumenSante.Interface
             return result;
         }
 
-        internal Bitmap Render(string exam,string window,string patient,string error,bool scanning,LshpView view)
+        internal static int ShellOffset(string app,bool paired) => !paired ? 0 :
+            app==AstraOsAppRegistry.Health ? 78 : -65;
+        internal static Rectangle ShellBounds(string app,bool paired) =>
+            new Rectangle(AppX+180,AppY+82+ShellOffset(app,paired),698,512);
+
+        readonly Dictionary<string,Point> positions=new Dictionary<string,Point>();
+        internal Rectangle AppBounds(string app,bool paired)
+        {
+            var bounds=ShellBounds(app,paired);
+            if(positions.TryGetValue(app,out var location)) bounds.Location=location;
+            return bounds;
+        }
+        internal void MoveApp(string app,Point location)=>positions[app]=location;
+        internal void ResetPositions()=>positions.Clear();
+
+        internal Bitmap Render(string exam,string stationApp,string window,string patient,string error,bool scanning,
+            LshpView view,ClinicView clinicView,ClinicDesktop desktop=null,string behind=null)
         {
             Controls.Clear();
             Glyphs.Clear();
@@ -140,46 +158,95 @@ namespace LumenSante.Interface
                 Text("ECLIPSE HOSPITAL",1070,699,214,18,Teal);
                 Fill(Teal,1070,678,197,2);
                 string scanner=exam=="MRI" ? "disc" : "camera";
-                Icon("LSHP","LSHP",67,"medical-house");
-                if(exam!=null) Icon("exam",exam.ToUpperInvariant(),185,scanner);
-                if(window!=null) Controls.Clear(); // Close the active window before launching another app.
+                Icon("LSHP","LSHP",67,"heart");
+                if(stationApp==AstraOsAppRegistry.Clinic) Icon(AstraOsAppRegistry.Clinic,"Clinic",185,"clipboard");
+                else if(exam!=null) Icon("exam",exam.ToUpperInvariant(),185,scanner);
                 Controls.Add((new RectangleF(1258,771,44,29),"exit"));
-                if(window!=null)
+                void DrawApp(string app,bool front)
                 {
+                    if(app==null) return;
+                    if(app==AstraOsAppRegistry.Clinic)
+                    {
+                        if(desktop!=null) DrawClinic(desktop,clinicView);
+                        return;
+                    }
+                    var bounds=AppBounds(app,behind!=null);
+                    Glyphs.RemoveAll(icon=>bounds.Contains(icon.X,icon.Y));
                     int firstControl=Controls.Count;
-                    g.TranslateTransform(AppX,AppY);
+                    int firstGlyph=Glyphs.Count;
+                    int offsetX=bounds.X-AppX-180,offsetY=bounds.Y-AppY-82;
+                    var state=g.Save();
+                    g.TranslateTransform(AppX+offsetX,AppY+offsetY);
                     Fill(Ink,184,86,694,508);
                     Box(180,82,694,508);
-                    Fill(Teal,185,87,684,38);
-                    Glyph(window=="LSHP" ? "medical-house" : scanner,AppX+198,AppY+94,24,White);
-                    Text(window=="LSHP" ? "LSHP  /  LOS SANTOS HEALTH PROGRAM" : window.ToUpperInvariant()+"  /  IMAGING CONSOLE",232,106,560,18,White);
+                    Fill(front ? Teal : 0x546a66,185,87,684,38);
+                    Glyph(app=="LSHP" ? "heart" : scanner,AppX+198,AppY+94,24,White);
+                    Text(app=="LSHP" ? "LSHP  /  LOS SANTOS HEALTH PROGRAM" :
+                        app.ToUpperInvariant()+"  /  IMAGING CONSOLE",232,106,560,18,White);
                     Button("close","X",830,92,32,28);
-                    if(window=="LSHP") Health(view);
+                    if(app=="LSHP") Health(view);
                     else Imaging(exam,patient,scanning);
                     Box(192,542,670,36,Face,true);
                     Text(error ?? (scanning ? "Scanner active" : "Eclipse Hospital  /  Connected"),202,560,650,16,error==null ? Ink : 0x92241c);
+                    g.Restore(state);
+                    for(int i=firstGlyph;i<Glyphs.Count;i++)
+                    {
+                        var glyph=Glyphs[i];
+                        glyph.X+=offsetX;
+                        glyph.Y+=offsetY;
+                        Glyphs[i]=glyph;
+                    }
+                    if(!front) Controls.RemoveRange(firstControl,Controls.Count-firstControl);
                     for(int i=firstControl;i<Controls.Count;i++)
                     {
                         var control=Controls[i];
-                        control.Area.Offset(AppX,AppY);
+                        control.Area.Offset(AppX+offsetX,AppY+offsetY);
                         Controls[i]=control;
                     }
                 }
+                DrawApp(behind,false);
+                DrawApp(window,true);
             }
             return result;
         }
 
+
+
         void Health(LshpView view)
         {
-            Button("shift","Current shift",201,144,178,40,!view.Settings);
-            Button("settings","Settings",381,144,144,40,view.Settings);
+            Button("shift","Current shift",201,144,178,40,!view.Settings && !view.Notifications);
+            Button("notifications","Notifications",381,144,190,40,view.Notifications);
+            Button("settings","Settings",573,144,144,40,view.Settings);
             Box(201,185,651,343,0xe4e7dd,true);
+            if(view.Notifications)
+            {
+                if(view.Notices.Length==0) Text("No patient notifications yet.",213,343,624,18,Dark,true);
+                int row=0;
+                foreach(var notice in view.Notices.Skip(view.Scroll).Take(LshpView.VisibleNotices))
+                {
+                    int y=200+row++*54;
+                    Box(216,y,621,50,White,true);
+                    Text(notice.Patient,230,y+25,195,16);
+                    Text(notice.Result,430,y+25,215,16,notice.Success ? Teal : 0x92241c);
+                    Text(notice.Time,645,y+25,181,14,Dark);
+                }
+                if(view.Notices.Length>LshpView.VisibleNotices)
+                {
+                    Button(view.Scroll>0 ? "newer" : null,"Newer",557,479,136,34);
+                    Button(view.Scroll+LshpView.VisibleNotices<view.Notices.Length ? "older" : null,"Older",701,479,136,34);
+                }
+                return;
+            }
             if(view.Settings)
             {
-                Text("Patient limit",222,220,212);
-                Button(view.Limit>0 ? "less" : null,"-",635,201,48,38);
-                Text(view.Limit.ToString(),684,220,90,21,Teal,true);
-                Button(view.Limit<40 ? "more" : null,"+",775,201,48,38);
+                Text("Patient limit",222,220,146,17);
+                Button(view.Limit>0 ? "less" : null,"-",370,201,40,38);
+                Text(view.Limit.ToString(),410,220,54,21,Teal,true);
+                Button(view.Limit<40 ? "more" : null,"+",464,201,40,38);
+                Text("Clinic queue",534,220,146,17);
+                Button(view.ClinicQueueSize>0 ? "queue-less" : null,"-",689,201,40,38);
+                Text(view.ClinicQueueSize.ToString(),729,220,54,21,Teal,true);
+                Button(view.ClinicQueueSize<HealthSettings.ClinicQueueMaximum ? "queue-more" : null,"+",783,201,40,38);
                 Text("Callout frequency",222,270,190);
                 Text(view.Interval.HasValue ? view.Interval+" min" : "Off",222,292,160,14,Teal);
                 string[] values={"None","Low","Medium","High"};

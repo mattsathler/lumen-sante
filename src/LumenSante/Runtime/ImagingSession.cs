@@ -9,7 +9,7 @@ namespace LumenSante.Runtime
     internal sealed class ImagingSession : IDisposable
     {
         enum Stage { Rising, Following, Ready, Approaching, Positioning, Console, Panel, Scanning, Complete, LeavingTable, Returning, Resting, Cancelled }
-        sealed class Room
+        internal sealed class Room
         {
             internal readonly string Kind, Title;
             internal readonly V Table, Gate;
@@ -26,7 +26,8 @@ namespace LumenSante.Runtime
             new V(-670.85f,336.189f,87.01f),Workstation.Xray,5200);
         static readonly Room Mri=new Room("mri","MRI",new V(-661.332f,336.141f,87.95f),
             new V(-660.332f,336.141f,87.01f),Workstation.Mri,8000);
-        static readonly Room[] Rooms={Xray,Mri};
+        internal static readonly Room[] Rooms={Xray,Mri};
+        internal string OccupiedRoom => room?.Kind;
         static readonly V Axis=new V(.087156f,.996195f,0);
         static readonly V Across=V.Cross(Axis,V.WorldUp);
         const string Dictionary=HospitalPopulation.LyingDictionary, Clip="body_search";
@@ -36,28 +37,34 @@ namespace LumenSante.Runtime
         readonly V origin, exit;
         readonly bool bed;
         internal readonly string Visit;
+        readonly string requestedKind;
+        readonly bool allowImaging;
         Room room;
         Stage stage;
         int since, movedAt, nextRoute;
         V lastPosition, routeTarget, approach;
-        bool disposed, requested, risingStarted;
+        bool disposed, requested, risingStarted, requestedExamComplete;
         V? dismount;
         bool backHeld;
         string bedId;
         V bedGate, tableExitStart;
         internal string Kind => room?.Kind;
         internal bool Complete => stage==Stage.Complete;
+        internal bool Resting => stage==Stage.Resting;
         internal bool Escorting => stage==Stage.Rising || stage==Stage.Following || stage==Stage.Ready ||
             stage==Stage.LeavingTable || stage==Stage.Returning;
 
         readonly string name;
         readonly AstraOsRuntime computer;
-        internal ImagingSession(HospitalPopulation hospital,string visit,Action<string> log,AstraOsRuntime computer)
+        internal ImagingSession(HospitalPopulation hospital,string visit,Action<string> log,AstraOsRuntime computer,
+            string requestedKind=null,bool allowImaging=true)
         {
             this.computer=computer;
             this.hospital=hospital;
             this.log=log;
             Visit=visit;
+            this.requestedKind=requestedKind;
+            this.allowImaging=allowImaging;
             name=hospital.FullName(visit);
             patient=hospital.ImagingPatient(visit,out var gate,out bed);
             if(patient==null) throw new InvalidOperationException(name+" unavailable.");
@@ -105,13 +112,14 @@ namespace LumenSante.Runtime
 
         static bool Prompt(string text)
         {
-            Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ "+text+"~n~Backspace to cancel");
+            Screen.ShowHelpTextThisFrame("~INPUT_CONTEXT~ "+text);
             return Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED,0,(int)Control.Context);
         }
 
         internal void ResumeEscort()
         {
             if(!Complete) throw new InvalidOperationException("Scan still in progress.");
+            requestedExamComplete=true;
             computer.Close();
             tableExitStart=patient.Position;
             Function.Call(Hash.CLEAR_PED_TASKS,patient.Handle);
@@ -160,9 +168,9 @@ namespace LumenSante.Runtime
 
             // The phone owns input, but the escort still needs navigation and patient checks.
             if(phoneOpen) return true;
-            if(hospital.FindReturnBed(Visit,pos,out bedId,out bedGate))
+            if((requestedKind==null || requestedExamComplete) && hospital.FindReturnBed(Visit,pos,out bedId,out bedGate,out bool couch))
             {
-                if(Prompt("Lay "+name+" in bed"))
+                if(Prompt(couch ? "Seat "+name+" on the exam couch" : "Lay "+name+" in bed"))
                 {
                     log($"Imaging {Visit} bed={bedId} patientDistance={p.DistanceTo(bedGate+V.WorldUp):F2}");
                     Walk(bedGate,.22f);
@@ -173,14 +181,17 @@ namespace LumenSante.Runtime
             Room near=null;
             foreach(var candidate in Rooms)
             {
-                if(!career.CanImage(candidate.Kind,Visit)) continue;
+                if(hospital.NurseUsingRoom(candidate.Kind) || !allowImaging ||
+                    !requestedExamComplete && requestedKind!=null && candidate.Kind!=requestedKind ||
+                    !career.CanImage(candidate.Kind,Visit)) continue;
                 var gate=candidate.Gate+V.WorldUp;
                 if(pos.DistanceTo(gate)<1.85f && p.DistanceTo(gate)<2.45f && gap<2.6f) near=candidate;
             }
             if(near==null)
             {
                 if(stage==Stage.Ready) Enter(Stage.Following);
-                Screen.ShowHelpTextThisFrame("Lead "+name+" to a free bed or an exam room.");
+                Screen.ShowHelpTextThisFrame(requestedKind==null && !allowImaging ?
+                    "Lead "+name+" to an exam couch or bed." : "Lead "+name+" to a couch, bed or exam room.");
                 return true;
             }
             if(stage!=Stage.Ready) Enter(Stage.Ready);
@@ -238,9 +249,11 @@ namespace LumenSante.Runtime
         internal bool Update(Ped player,ClinicalCareer career,bool phoneOpen)
         {
             int now=Game.GameTime, elapsed=now-since;
-            bool back=Game.IsKeyPressed(System.Windows.Forms.Keys.Back);
-            if(!phoneOpen && !computer.Open && back && !backHeld) return Cancel("Referral cancelled.");
+            bool back=Game.IsKeyPressed(System.Windows.Forms.Keys.K) ||
+                (!phoneOpen && Game.IsKeyPressed(System.Windows.Forms.Keys.Back));
+            if(back && !backHeld) return Cancel("Referral cancelled. Returning to the previous place.");
             backHeld=back;
+            Screen.ShowSubtitle("[K] Cancel referral",100);
             if(career.Shift==null || !player.IsOnFoot || !hospital.Inside(player) ||
                 hospital.ImagingPatient(Visit,out _,out _)?.Handle!=patient.Handle ||
                 player.Position.DistanceTo(patient.Position)>24f || patient.IsInVehicle() || patient.IsRagdoll)
@@ -253,12 +266,22 @@ namespace LumenSante.Runtime
                 case Stage.Rising:
                     if(!risingStarted)
                     {
+                        if(!bed) patient.IsPositionFrozen=false;
                         Function.Call(Hash.CLEAR_PED_TASKS,patient.Handle);
                         risingStarted=true;
                     }
-                    if(bed) Move(origin+(exit-origin)*Ease(elapsed/1200f));
-                    if(elapsed<1200) return true;
+                    if(bed)
+                    {
+                        Move(origin+(exit-origin)*Ease(elapsed/1200f));
+                        if(elapsed<1200) return true;
+                    }
+                    else
+                    {
+                        if(hospital.LeavingReferralSeat(Visit,elapsed)) return true;
+                        if(elapsed>=8000) return Cancel("Chair access blocked.");
+                    }
                     StartFollowing(now);
+                    if(!bed) Walk(exit-V.WorldUp,.22f);
                     return true;
                 case Stage.LeavingTable:
                     Move(tableExitStart+(approach-tableExitStart)*Ease(elapsed/1100f));
@@ -275,7 +298,7 @@ namespace LumenSante.Runtime
                 case Stage.Ready:
                     return Follow(player,career,now,phoneOpen);
                 case Stage.Approaching:
-                    Screen.ShowHelpTextThisFrame("Keep clear of the table for "+room.Title+".~n~Backspace to cancel");
+                    Screen.ShowHelpTextThisFrame("Keep clear of the table for "+room.Title+".");
                     if(!Function.Call<bool>(Hash.HAS_ANIM_DICT_LOADED,Dictionary))
                         return elapsed<5000 || Cancel("Could not load scan animation.");
                     if(elapsed>14000) return Cancel(name+" could not reach the table.");

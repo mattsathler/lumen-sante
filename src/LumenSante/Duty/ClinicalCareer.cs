@@ -39,11 +39,12 @@ namespace LumenSante
         public string Owner;
         public int Rank, Xp, Points, Sequence, Completed, Reviews;
         public long[] Promotions = new long[8];
-        public string Shift, LastShift, Patient, Result, ResultPatient;
+        public string Shift, LastShift, Patient, Result, ResultPatient, ClinicQueueId;
         public long Started, Assigned, Delivered;
         public bool Extra, Carry, FirstDelivered, Assessed, Reviewed, Priority, Rejected;
         public string Finding, ResultFinding, ResultId, PatientId, ResultPatientId;
         public int Hours;
+        public int? RegularPoints;
         public long Collected;
         public long NextPenalty;
         public int PeakPoints;
@@ -66,8 +67,10 @@ namespace LumenSante
         public List<ClinicalResult> History = new List<ClinicalResult>();
         public List<ClinicalCase> Cases = new List<ClinicalCase>();
         public List<ClinicalBoardTask> Tasks = new List<ClinicalBoardTask>();
+        public List<string> TreatmentVisits = new List<string>();
         public bool RecordsDone, DocumentsDone;
         public int LastPay, LastXp;
+        static readonly Random BoardRandom = new Random();
         internal ClinicalCareer Copy()
         {
             var next = (ClinicalCareer)MemberwiseClone();
@@ -77,6 +80,7 @@ namespace LumenSante
             next.History = new List<ClinicalResult>(History);
             next.Cases = Cases.Select(c => c.Copy()).ToList();
             next.Tasks = Tasks.Select(c => c.Copy()).ToList();
+            next.TreatmentVisits = TreatmentVisits == null ? new List<string>() : new List<string>(TreatmentVisits);
             return next;
         }
         bool TasksValid()
@@ -97,13 +101,16 @@ namespace LumenSante
                         if(task.CaseId!=null) return false;
                         continue;
                     case "collect":
-                        if(task.CaseId==null && task.Title=="Colher Sangue") continue;
+                        if(task.CaseId==null && (task.Title=="Collect Blood" || task.Title=="Colher Sangue")) continue;
                         stage=0;
+                        break;
+                    case "treat":
+                        if(task.CaseId==null && task.Title=="Treat a patient") continue;
+                        stage=4;
                         break;
                     case "deliver": stage=1; break;
                     case "records": stage=2; break;
                     case "documents": stage=3; break;
-                    case "treat": stage=4; break;
                     default: return false;
                 }
                 var item=Cases.FirstOrDefault(x=>x.Id==task.CaseId);
@@ -111,10 +118,13 @@ namespace LumenSante
             }
             return true;
         }
-        internal bool HasExamBoard => Tasks.Count==3 && Tasks[0].Kind=="collect" &&
-            Tasks[0].CaseId==null && Tasks[1].Kind=="xray" && Tasks[2].Kind=="mri";
+        internal bool HasExamBoard => Tasks != null && Tasks.Count == 3 &&
+            Tasks.All(task => task.CaseId == null &&
+                (task.Kind == "collect" || task.Kind == "xray" || task.Kind == "mri" || task.Kind == "treat")) &&
+            Tasks.Select(task => task.Kind).Distinct(StringComparer.Ordinal).Count() == 3;
         internal bool Valid(string id) => Version == 1 && Owner == id && Rank >= 0 && Rank < 8 &&
             Xp >= Threshold[Rank] && Points >= 0 && Sequence >= 0 && Promotions?.Length == 8 &&
+            (ClinicQueueId == null || ClinicQueueId.Length <= 96) &&
             (!Carry || (Patient != null && Assessed)) && (Patient == null || Shift != null) &&
             (Shift == null || (Started > 0 && (Hours == 6 || Hours == 8))) &&
             History != null && History.Count <= 100 && History.All(r => r != null && r.Id != null) &&
@@ -127,6 +137,9 @@ namespace LumenSante
                 (key.StartsWith("xray/") || key.StartsWith("mri/")) &&
                 Guid.TryParseExact(key.Substring(key.IndexOf('/')+1),"N",out _)) &&
             ImagingVisits.Distinct().Count()==ImagingVisits.Count &&
+            (TreatmentVisits == null || TreatmentVisits.Count <= 10000 &&
+                TreatmentVisits.All(key => Guid.TryParseExact(key,"N",out _)) &&
+                TreatmentVisits.Distinct(StringComparer.Ordinal).Count() == TreatmentVisits.Count) &&
             TasksValid() &&
             (PatientId == null || Guid.TryParseExact(PatientId,"N",out _)) &&
             (ResultPatientId == null || Guid.TryParseExact(ResultPatientId,"N",out _)) &&
@@ -142,8 +155,10 @@ namespace LumenSante
         internal void Begin(string key, long start, bool extra, int hours = 0)
         {
             Shift = key;
+            ClinicQueueId = null;
             Started = start;
             Extra = extra;
+            RegularPoints=null;
             Hours = hours == 0 ? (Rank >= 6 ? 6 : 8) : hours;
             Priority = false;
             Points = PeakPoints = Completed = Reviews = 0;
@@ -229,18 +244,20 @@ namespace LumenSante
             if (History.Count > 100) History.RemoveAt(0);
         }
 
-        internal void Finish(long end)
+        internal void Finish(long end,long scheduledEnd=0)
         {
             if (Shift == null) return;
             Decay(end);
             var hours = Math.Max(0,(end-Started)/(decimal)TimeSpan.TicksPerHour);
-            LastPay = (int)Math.Min(int.MaxValue,decimal.Round(Salary[Rank] * hours * (Extra ? 1.5m : 1m) /
+            decimal overtime=Extra ? hours : scheduledEnd>0 ? Math.Max(0,end-scheduledEnd)/(decimal)TimeSpan.TicksPerHour : 0;
+            LastPay = (int)Math.Min(int.MaxValue,decimal.Round(Salary[Rank] * (hours+overtime*.5m) /
                 Hours,0,MidpointRounding.AwayFromZero));
-            LastXp = Points + (Extra ? Points / 2 : 0);
+            LastXp = Points + (Extra ? Points : Math.Max(0,Points-(RegularPoints ?? Points))) / 2;
             Xp = checked(Xp + LastXp);
             if (LastXp > 0 && Rank < 7 && Xp >= Threshold[Rank+1]) Promotions[++Rank] = end;
             LastShift = Shift;
             Shift = null;
+            ClinicQueueId = null;
             ResetOrder();
             Reviewed = true;
         }
@@ -267,19 +284,38 @@ namespace LumenSante
         {
             if(Shift==null) return;
             var previous=Tasks;
-            Tasks=new List<ClinicalBoardTask>();
-            void Ensure(string kind,string title)
+            string[] kinds={"collect","xray","mri","treat"};
+            if(previous!=null && previous.Count==3 && previous.All(task=>task!=null && task.CaseId==null &&
+                kinds.Contains(task.Kind,StringComparer.Ordinal)) &&
+                previous.Select(task=>task.Kind).Distinct(StringComparer.Ordinal).Count()==3)
             {
-                var existing=previous.FirstOrDefault(t=>t.Kind==kind && t.CaseId==null);
-                if(existing!=null) Tasks.Add(existing);
-                else AddTask(kind,null,title);
+                Tasks=previous;
+                return;
             }
-            Ensure("collect","Colher Sangue");
-            Ensure("xray","Raio X");
-            Ensure("mri","MRI");
+            Tasks=new List<ClinicalBoardTask>();
+            // Only new shifts draw a board. Repair must keep existing credit and task IDs.
+            var chosen=previous==null || previous.Count==0
+                ? kinds.OrderBy(_=>BoardRandom.Next()).Take(3).ToArray()
+                : previous.Where(task=>task!=null && task.CaseId==null && kinds.Contains(task.Kind))
+                    .OrderByDescending(task=>task.Done).Select(task=>task.Kind)
+                    .Concat(kinds).Distinct().Take(3).ToArray();
+            foreach(var kind in chosen)
+            {
+                var existing=previous?.FirstOrDefault(task=>task.Kind==kind && task.CaseId==null);
+                if(existing!=null) Tasks.Add(existing);
+                else AddTask(kind,null,kind=="collect" ? "Collect Blood" : kind=="xray" ? "X-ray" :
+                    kind=="mri" ? "MRI" : "Treat a patient");
+            }
         }
 
         internal bool CanRefer(string visit) => Shift!=null && Guid.TryParseExact(visit,"N",out _);
+
+        internal bool BindClinicQueue(string queueId)
+        {
+            if(Shift==null || string.IsNullOrWhiteSpace(queueId) || queueId.Length>96) return false;
+            ClinicQueueId=queueId;
+            return true;
+        }
 
         internal bool CanImage(string kind,string visit) =>
             CanRefer(visit) && (kind=="xray" || kind=="mri");
@@ -287,11 +323,31 @@ namespace LumenSante
         internal bool RecordImaging(string kind,string visit,long now)
         {
             if(now<Started || !CanImage(kind,visit)) return false;
-            var task=Tasks.FirstOrDefault(t=>t.Kind==kind);
-            if(task==null) return false;
             var key=kind+"/"+visit;
-            if(!ImagingVisits.Contains(key)) ImagingVisits.Add(key);
-            if(task.Done<task.Total) Credit(task,now);
+            if(ImagingVisits.Contains(key)) return true;
+            ImagingVisits.Add(key);
+            var task=Tasks.FirstOrDefault(t=>t.Kind==kind && t.CaseId==null);
+            if(task!=null && task.Done<task.Total) Credit(task,now);
+            return true;
+        }
+
+        internal bool HasTreatmentVisit(string visit) => TreatmentVisits?.Contains(visit,StringComparer.Ordinal) == true;
+
+        internal bool SettleTreatmentVisit(string visit,long now)
+        {
+            if(Shift==null || now<Started || !Guid.TryParseExact(visit,"N",out _)) return false;
+            if(TreatmentVisits==null) TreatmentVisits=new List<string>();
+            if(TreatmentVisits.Contains(visit,StringComparer.Ordinal)) return true;
+            var task=Tasks.FirstOrDefault(item=>item.Kind=="treat" && item.CaseId==null && item.Done<item.Total);
+            if(task!=null) Credit(task,now);
+            else
+            {
+                Points+=Reward;
+                Completed++;
+                PeakPoints=Math.Max(PeakPoints,Points);
+                MarkProgress(now);
+            }
+            TreatmentVisits.Add(visit);
             return true;
         }
 
@@ -300,6 +356,8 @@ namespace LumenSante
             if(taskId!=null) return CompleteBoardTask(taskId,visit,place,now);
             return AddBloodSample(Guid.NewGuid().ToString("N"),visit,place,now,now);
         }
+
+        internal bool HasBloodSample(string visit) => BloodSamples?.Any(sample=>sample.Patient==visit) == true;
 
         bool AddBloodSample(string id,string visit,string place,long created,long now)
         {
@@ -421,6 +479,12 @@ namespace LumenSante
                 repaired.RebuildBoardTasks(repaired.Started);
                 store.Save(repaired);
             }
+            if(store.Data.TreatmentVisits==null)
+            {
+                var repaired=store.Data.Copy();
+                repaired.TreatmentVisits=new List<string>();
+                store.Save(repaired);
+            }
         }
         internal void Save(ClinicalCareer c) => store.Save(c);
         internal string Sync(DutyBook book,Func<string,int,string,bool> credit)
@@ -430,11 +494,18 @@ namespace LumenSante
             string summary = null;
             if (c.Shift != null)
             {
-                long end = c.Extra ? book.Extras[int.Parse(c.Shift.Substring(1))].Out :
-                    book.Days.Single(d => d.In == c.Started).Out;
+                var regular=c.Extra ? null : book.Days.Single(d=>d.In==c.Started);
+                long end = regular?.Out ?? book.Extras[int.Parse(c.Shift.Substring(1))].Out;
+                if(regular?.Overtime==true && !c.RegularPoints.HasValue)
+                {
+                    c.Decay(regular.End.Ticks);
+                    c.RegularPoints=c.Points;
+                    Save(c);
+                    c=Data.Copy();
+                }
                 if (end == 0) return null;
                 var title = ClinicalCareer.Titles[c.Rank];
-                c.Finish(end);
+                c.Finish(end,regular?.End.Ticks ?? 0);
                 if (c.LastPay > 0 && !credit(c.Owner,c.LastPay,"clinical/"+c.Owner+"/"+c.LastShift))
                     throw new IOException("Payment pending");
                 summary = $"{title} · {c.Points} pts · +{c.LastXp} XP · ${c.LastPay}" +

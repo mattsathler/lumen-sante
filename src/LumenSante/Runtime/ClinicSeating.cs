@@ -6,6 +6,6 @@ namespace LumenSante.Runtime
             zone=="Doctor" || zone=="Office" || zone=="Clinic" || zone=="ClinicDesk";
 
         internal static bool CanAssign(string id,string zone,string playerSeat,int doctors) =>
-            id!=playerSeat && (zone!="Doctor" || doctors<3);
+            id!=playerSeat && (zone!="Doctor" || doctors<2);
     }
 }

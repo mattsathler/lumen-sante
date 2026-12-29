@@ -75,11 +75,9 @@ namespace LumenSante
                     "Adjustment declined", message, "statement"));
             CharacterServices.Provider = characters;
             hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health, dataDirectory);
-            health.ActiveVisits=()=>hospital.ActiveVisits;
             duty = new DutyRuntime(menus, dataDirectory, health, hospital, uniform => characters.OpenUniform(health, uniform), phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
-            devSettings.OnDuty = () => duty.Working;
+            hospital.DoctorName = () => characters.ActiveName;
             duty.Pay = characters.PayDuty;
-            devSettings.EndDuty = duty.Leave;
             characters.DoctorChanged = id =>
             {
                 if (health.Owner != id) duty.Stop();
@@ -209,7 +207,7 @@ namespace LumenSante
             hospital.SaveVisits();
             devSettings.Close();
             menus.HideAll();
-            duty.Stop();
+            duty.Stop(unloading:true);
             hospital.Clear();
             clockRate.Dispose();
             university.Dispose();

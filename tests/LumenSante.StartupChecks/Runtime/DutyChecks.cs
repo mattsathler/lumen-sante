@@ -95,7 +95,7 @@ internal static partial class Program
         schedule.Enter(prep,true);
         Assert(schedule.Extra && schedule.Working,"Early locker entry is overtime");
         schedule.Leave(prep.AddMinutes(10));
-        Assert(!schedule.Working && schedule.Events(a,prep.AddMinutes(10)).Single(e => e.Title == "Hora Extra").End == prep.AddMinutes(10),
+        Assert(!schedule.Working && schedule.Events(a,prep.AddMinutes(10)).Single(e => e.Title == "Overtime").End == prep.AddMinutes(10),
             "Manual overtime exit recorded");
         Tick(startTime);
         schedule.Enter(startTime,false);
@@ -170,6 +170,11 @@ internal static partial class Program
         schedule.Select(null);
         schedule.Select(legacy);
         Assert(schedule.Extra && File.ReadAllText(oldFile).Contains("\"Version\":2"),"V1 upgrade and pending overtime reload");
+        var clockOut=boundary.AddMinutes(15);
+        Assert(schedule.Working && schedule.Current(delayed).Out==0,"Scheduled end keeps duty open until locker exit");
+        schedule.Leave(clockOut);
+        Assert(!schedule.Working && schedule.Current(delayed).Out==clockOut.Ticks,"Locker exit records actual overtime");
+        schedule.Enter(clockOut.AddMinutes(1),true);
         Tick(startTime.AddDays(1));
         Assert(!schedule.Extra && schedule.Working,"Overtime ends when regular duty starts");
         var exit = startTime.AddDays(1).AddHours(2);

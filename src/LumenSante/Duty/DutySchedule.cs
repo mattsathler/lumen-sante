@@ -10,7 +10,7 @@ namespace LumenSante
     internal sealed class DutyDay
     {
         public long Day, In, Out;
-        public bool BeforeEnrollment;
+        public bool BeforeEnrollment, Overtime;
         public int Hour, Notices, Rank;
         internal DateTime Start => new DateTime(Day).AddHours(Hour);
         internal DateTime End => Start.AddHours(Rank >= 6 ? 6 : 8);
@@ -19,7 +19,9 @@ namespace LumenSante
             Day % TimeSpan.TicksPerDay == 0 && (Hour == 0 || Hour == 6 || Hour == 14 || Hour == 22) &&
             Notices >= 0 && Notices <= 3 && (!BeforeEnrollment || (In == 0 && Notices == 0)) &&
             (Hour != 0 || (In == 0 && Out == 0 && Notices == 0)) &&
-            (In == 0 ? Out == 0 : In >= Start.Ticks && In < End.Ticks && (Out == 0 || (Out >= In && Out <= End.Ticks)));
+            (!Overtime || In>0 && (Out==0 || Out>=End.Ticks)) &&
+            (In == 0 ? Out == 0 : In >= Start.Ticks && In < End.Ticks &&
+                (Out == 0 || (Out >= In && Out<DateTime.MaxValue.Ticks && (Overtime || Out<=End.Ticks))));
     }
 
     internal sealed class ExtraDuty
@@ -143,9 +145,9 @@ namespace LumenSante
             }
             foreach (var day in days.Values.Where(d => d.Hour != 0 && !d.BeforeEnrollment))
             {
-                if (day.In != 0 && day.Out == 0 && now >= day.End)
+                if (day.In != 0 && day.Out == 0 && !day.Overtime && now >= day.End)
                 {
-                    day.Out = day.End.Ticks;
+                    day.Overtime = true;
                     changed = true;
                 }
                 if (day.In != 0 || phone?.DoctorId != Owner) continue;
@@ -153,8 +155,8 @@ namespace LumenSante
                 int bit = elapsed >= -30 && elapsed < -29 ? 1 : elapsed >= 0 && elapsed < 1 ? 2 : 0;
                 if (bit == 0 || (day.Notices & bit) != 0) continue;
                 if (phone.Publish(new PhoneNotification("duty/" + Owner + "/" + day.Start.Ticks + "/" + bit,
-                    "phone-agenda", "Eclipse", bit == 1 ? "Plantão em 30 minutos" : "Seu plantão começou",
-                    $"Plantão das {day.Start:HH:mm} às {day.End:HH:mm}. Vista o uniforme no armário do 3º andar.",
+                    "phone-agenda", "Eclipse", bit == 1 ? "Shift starts in 30 minutes" : "Your shift has started",
+                    $"Shift runs from {day.Start:HH:mm} to {day.End:HH:mm}. Put on your uniform in the third-floor locker room.",
                     now, PhoneNotificationCategory.Hospital, PhoneNotificationPriority.High, null)))
                 {
                     day.Notices |= bit;
@@ -168,8 +170,11 @@ namespace LumenSante
             Version = 2, Owner = Owner, Extras = extras ?? store.Data.Extras,
             Days = days.OrderBy(d => d.Day).ToList() });
         internal DutyDay Current(DateTime now) => store?.Data.Days.FirstOrDefault(d => !d.BeforeEnrollment && d.Hour != 0 && d.Start <= now && d.End > now);
-        internal bool Extra => store?.Data.Extras.Any(e => e.Out == 0) == true;
+        internal bool Extra => store?.Data.Extras.Any(e => e.Out == 0) == true ||
+            store?.Data.Days.Any(d=>d.Overtime && d.Out==0)==true;
         internal bool Working => Extra || store?.Data.Days.Any(d => d.In > 0 && d.Out == 0) == true;
+        internal DutyDay LastRegularStart(long ticks) => Book.Days.LastOrDefault(day =>
+            !day.BeforeEnrollment && day.Hour != 0 && day.Start.Ticks <= ticks);
         internal bool IsRegular(DateTime now)
         {
             var day = Current(now);
@@ -184,58 +189,68 @@ namespace LumenSante
             {
                 var closed = new ExtraDuty { In = extra.In, Out = Math.Max(now.Ticks,extra.In) };
                 Save(book.Days,book.Extras.Select(e => e == extra ? closed : e).ToList());
-                return "Hora Extra encerrada.";
+                return "Overtime ended.";
             }
             var day = book.Days.FirstOrDefault(d => d.In != 0 && d.Out == 0);
-            if (day == null) return "Nenhum plantão ativo.";
+            if (day == null) return "No active shift.";
             var copy = day.Copy();
-            copy.Out = Math.Max(day.In,Math.Min(day.End.Ticks,now.Ticks));
+            copy.Out = Math.Max(day.In,now.Ticks);
+            copy.Overtime=copy.Out>=day.End.Ticks;
             Save(book.Days.Select(d => d == day ? copy : d));
-            return "Plantão encerrado.";
+            return "Shift ended.";
         }
 
         internal string Enter(DateTime now, bool dressed)
         {
-            if (Working) return "Entrada já registrada.";
-            if (!dressed) return "Vista o uniforme de médico no vestiário do 3º andar.";
+            if (Working) return "Already clocked in.";
+            if (!dressed) return "Put on your uniform in the third-floor locker room.";
             if (!IsRegular(now))
             {
                 var extras = new List<ExtraDuty>(store.Data.Extras) { new ExtraDuty { In = now.Ticks } };
                 Save(store.Data.Days,extras);
-                return "Hora Extra iniciada. Encerre pelo F6 ou no armário.";
+                return "Overtime started. Clock out in the locker room.";
             }
             var day = Current(now);
             var copy = day.Copy();
             copy.In = now.Ticks;
             Save(store.Data.Days.Select(d => d == day ? copy : d));
             return now > day.Start.AddMinutes(30)
-                ? $"Entrada com atraso. Saída às {day.End:HH:mm}."
-                : $"Entrada registrada. Saída às {day.End:HH:mm}.";
+                ? $"Late clock-in. Overtime starts at {day.End:HH:mm}."
+                : $"Clocked in. Overtime starts at {day.End:HH:mm}.";
         }
 
         internal IEnumerable<AgendaEvent> Events(string id, DateTime now)
         {
-            if (Owner == null) throw new InvalidOperationException("Escala indisponível");
+            if (Owner == null) throw new InvalidOperationException("Schedule unavailable.");
             if (id != Owner) yield break;
             int index = 0;
             foreach (var extra in store.Data.Extras)
             {
                 var start = new DateTime(extra.In);
                 var end = extra.Out == 0 ? now : new DateTime(extra.Out);
-                yield return new AgendaEvent(id,"career",id + "/extra/" + index++, "Plantões","Hora Extra",
+                yield return new AgendaEvent(id,"career",id + "/extra/" + index++, "Shifts","Overtime",
                     start,end <= start ? start.AddSeconds(1) : end,"Eclipse Hospital",
-                    extra.Out == 0 ? "Encerre pelo F6 ou no armário do 3º andar." : $"Saída às {end:HH:mm}.",
+                    extra.Out == 0 ? "Clock out in the locker room on the third floor." : $"Clocked out at {end:HH:mm}.",
                     extra.Out == 0 ? AgendaStatus.Started : AgendaStatus.Completed,AgendaTarget.Hospital);
             }
             foreach (var day in store.Data.Days.Where(d => !d.BeforeEnrollment && d.Hour != 0 && d.Start < now.Date.AddDays(28)))
             {
-                var status = day.Out != 0 ? AgendaStatus.Completed : day.In != 0 ? AgendaStatus.Started :
+                if(day.Overtime)
+                {
+                    var stop=day.Out==0 ? now : new DateTime(day.Out);
+                    yield return new AgendaEvent(id,"career",id+"/overtime/"+day.Day,"Shifts","Overtime",
+                        day.End,stop<=day.End ? day.End.AddSeconds(1) : stop,"Eclipse Hospital",
+                        day.Out==0 ? "Clock out in the locker room." : $"Clocked out at {stop:HH:mm}.",
+                        day.Out==0 ? AgendaStatus.Started : AgendaStatus.Completed,AgendaTarget.Hospital);
+                }
+                var status = day.Out != 0 || day.Overtime ? AgendaStatus.Completed : day.In != 0 ? AgendaStatus.Started :
                     now >= day.End ? AgendaStatus.Missed : AgendaStatus.Scheduled;
-                yield return new AgendaEvent(id,"career", id + "/" + day.Start.Ticks,"Plantões","Plantão médico",
-                    day.Start,day.Out == 0 ? day.End : new DateTime(Math.Max(day.Out,day.Start.Ticks + 1)),"Eclipse Hospital",
-                    day.Out != 0 ? $"Entrada às {new DateTime(day.In):HH:mm}. Saída às {new DateTime(day.Out):HH:mm}." :
-                    day.In != 0 ? "Encerre pelo F6 ou no armário." : now >= day.End ? "Plantão encerrado sem entrada." :
-                    "Vista o uniforme no armário do 3º andar durante o plantão. Após 30 minutos, a entrada conta como atraso.",
+                yield return new AgendaEvent(id,"career", id + "/" + day.Start.Ticks,"Shifts","Medical shift",
+                    day.Start,day.Out == 0 || day.Overtime ? day.End : new DateTime(Math.Max(day.Out,day.Start.Ticks + 1)),"Eclipse Hospital",
+                    day.Overtime ? $"Overtime from {day.End:HH:mm}." :
+                    day.Out != 0 ? $"Clocked in at {new DateTime(day.In):HH:mm}. Clocked out at {new DateTime(day.Out):HH:mm}." :
+                    day.In != 0 ? "Clock out in the locker room." : now >= day.End ? "Missed shift." :
+                    "Put on your uniform in the third-floor locker room during your shift. Arrivals more than 30 minutes late count as late clock-ins.",
                     status,AgendaTarget.Hospital);
             }
         }

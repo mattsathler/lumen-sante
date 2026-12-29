@@ -1,12 +1,11 @@
 # Planejadas
 
 - [LS Real Estate](ls-real-estate.md): compra/venda e gestão de residências com interiores e interações no jogo.
-- [clinical-patient-assessment](clinical-patient-assessment.md): ordem geral para analisar paciente no leito.
-- [clinical-temperature](clinical-temperature.md): ordem geral para medir temperatura do paciente.
 - [clinical-lab-delivery](clinical-lab-delivery.md): levar uma amostra de sangue à pharmacy interna do hospital.
 - [clinical-records](clinical-records.md): atualizar prontuário clínico na recepção.
 - [clinical-documents](clinical-documents.md): entregar documentação clínica durante o plantão.
-- [clinical-treatment](clinical-treatment.md): tratar o paciente como uma ordem clínica independente.
+
+O escopo de `clinical-patient-assessment`, `clinical-temperature` e `clinical-treatment` foi entregue em [player-diagnostic](../concluidas/player-diagnostic.md). As páginas anteriores ficam preservadas como propostas históricas.
 
 - As milestones devem conter checklists obrigatórios conforme [milestone-creator](../../../Skills/milestone-creator/SKILL.md).
 Ordem histórica de execução após `player-vehicle`:

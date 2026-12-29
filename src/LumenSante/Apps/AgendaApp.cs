@@ -64,7 +64,7 @@ namespace LumenSante.Apps
         internal AgendaView Copy() => (AgendaView)MemberwiseClone();
         internal int Days => Mode == AgendaMode.Week ? 7 : Mode == AgendaMode.Three ? 3 : 1;
         internal DateTime First => Mode == AgendaMode.Week ? Date.AddDays(-(int)Date.DayOfWeek) : Date;
-        internal string[] Categories => new[] { "Aulas", "Provas", "Eventos", "Oficina", "Plantões" }
+        internal string[] Categories => new[] { "Aulas", "Provas", "Eventos", "Oficina", "Shifts" }
             .Concat(All.Select(e => e.Category)).Distinct().ToArray();
         internal IEnumerable<AgendaEvent> Matches => All.Where(e => (Category == null || Category == e.Category) && (Query.Length == 0 ||
             Pt.CompareInfo.IndexOf(e.Title + " " + e.Location + " " + e.Description + " " + e.Category + " " + e.Producer,
