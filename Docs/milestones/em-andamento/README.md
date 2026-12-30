@@ -1,3 +1,3 @@
 # Em andamento
 
-- [LS Real Estate](ls-real-estate.md)
+Nenhuma milestone em andamento.

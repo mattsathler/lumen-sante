@@ -52,6 +52,6 @@ A posse é reconstruída dos lançamentos imobiliários ordenados do Maze Bank p
 
 ## Limites
 
-O código RPH não é fonte de implementação nem evidência de compatibilidade. Endereços, interiores, colisão, teleport, cena, blips, relógio e captura de imagem dependem de validação no GTA V Enhanced. A decisão e o plano completo ficam na [milestone LS Real Estate](../milestones/em-andamento/ls-real-estate.md).
+O código RPH não é fonte de implementação nem evidência de compatibilidade. Endereços, interiores, colisão, teleport, cena, blips, relógio e captura de imagem dependem de validação no GTA V Enhanced. A decisão e o plano completo ficam na [milestone LS Real Estate](../milestones/concluidas/ls-real-estate.md).
 
 Em 30/12/2026 o usuário pediu marcadores de venda para imóveis publicados que o médico ainda não possui. A regra anterior de mostrar só o portfólio foi substituída. O mapa principal distingue oferta e propriedade, o minimapa continua com as residências próprias e só o proprietário pode entrar pela rua. Usar as duas imagens fornecidas pelo usuário no atalho e no cabeçalho.

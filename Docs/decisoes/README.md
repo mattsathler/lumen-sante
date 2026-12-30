@@ -19,5 +19,7 @@ Registre decisões de produto e arquitetura com data, contexto, escolha e conseq
 - [ULSA Events](ulsa-events.md)
 - [Ride4U](ride4u.md)
 - [LS Real Estate](ls-real-estate.md)
+- [LS Real Estate — alto padrão](ls-real-estate-high-end.md)
+- [LS Real Estate — Wild Oats](ls-real-estate-wild-oats.md)
 - [Time Adjustments](time-adjustments.md)
 - [phone-agenda](phone-agenda.md)

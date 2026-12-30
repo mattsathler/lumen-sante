@@ -14,7 +14,7 @@ Este espaço organiza a ordem de execução. Plugin Start, Character Selection, 
 8. [Time Adjustments](../milestones/concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com a duração do dia e da noite multiplicada por quatro.
 9. [Los Santos Health Program (LSHP)](../milestones/concluidas/lshp.md) foi concluída em 21/12/2026 com as configurações de hospital e saúde no telefone.
 10. [Hospital Anchors](../milestones/concluidas/hospital-anchors.md): anchors e cenas para povoar o hospital, reposicionar cadeiras de consultório e validar acesso pela navmesh.
-11. [phone-agenda](../milestones/concluidas/phone-agenda.md) reúne ULSA, oficina Ride4U e a escala oficial de plantões por médico. [LS Real Estate](../milestones/em-andamento/ls-real-estate.md) usa o despertar durante o sono sem criar compromisso futuro.
+11. [phone-agenda](../milestones/concluidas/phone-agenda.md) reúne ULSA, oficina Ride4U e a escala oficial de plantões por médico. [LS Real Estate](../milestones/concluidas/ls-real-estate.md) usa o despertar durante o sono sem criar compromisso futuro.
 12. [medical-duty](../milestones/concluidas/medical-duty.md) — escala da equipe e do jogador, entrada no vestiário, Hora Extra, saída manual, avisos e agenda.
 13. [clinical-working](../milestones/concluidas/clinical-working.md) — carreira médica de oito níveis, HUD e ordem geral “Colher Sangue”; encerrada por solicitação em 22/12/2026.
 14. [patients-pilot](../milestones/concluidas/patients-pilot.md) — entregue em 27/12/2026. Ciclo autônomo e persistente de recepção, espera na Clínica, consulta com médico NPC e saída.
