@@ -34,11 +34,12 @@ namespace LumenSante.Runtime
             set => GameClock.Now = GameClockDateTime.FromSystemDateTime(value);
         }
         public bool CanSaveClock => PlayerAlive && !Interrupted && !Switching;
-        public bool Ready => PlayerAlive && !Interrupted && !Game.IsPaused && !Switching && Visible &&
+        public bool Ready => ReadyExceptCollision && CollisionReady;
+        public bool ReadyExceptCollision => PlayerAlive && !Interrupted && !Game.IsPaused && !Switching && Visible &&
             Player.IsOnFoot && !Function.Call<bool>(Hash.GET_IS_LOADING_SCREEN_ACTIVE) &&
             !Function.Call<bool>(Hash.IS_PAUSE_MENU_ACTIVE) &&
             Function.Call<bool>(Hash.IS_PLAYER_PLAYING, Game.Player.Handle) &&
-            Function.Call<bool>(Hash.IS_PLAYER_CONTROL_ON, Game.Player.Handle) && CollisionReady;
+            Function.Call<bool>(Hash.IS_PLAYER_CONTROL_ON, Game.Player.Handle);
 
         internal static bool TryClearWantedLevel()
         {

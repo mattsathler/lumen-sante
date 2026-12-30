@@ -20,7 +20,7 @@ namespace LumenSante.Interface
         private readonly Action openCharacterManager;
         private readonly Func<int?> currentBalance;
         private readonly Func<int, bool> adjustBalance;
-        private readonly Func<string> teleportToWaypoint;
+        private readonly Runtime.WaypointTeleporter waypoint;
         private readonly Func<string, bool> reportBankError;
         private string bankError;
         private string waypointStatus;
@@ -31,7 +31,7 @@ namespace LumenSante.Interface
 
         internal DeveloperSettingsMenu(MenuHost host, Action<string> log, Func<DateTime> currentTime,
             Func<int, bool> shiftDay, Func<int, int, bool> setTime, Action openCharacterManager,
-            Func<int?> currentBalance, Func<int, bool> adjustBalance, Func<string> teleportToWaypoint,
+            Func<int?> currentBalance, Func<int, bool> adjustBalance,
             Func<string, bool> reportBankError)
         {
             menu = new CharacterMenu(host, "Developer");
@@ -42,7 +42,7 @@ namespace LumenSante.Interface
             this.openCharacterManager = openCharacterManager;
             this.currentBalance = currentBalance;
             this.adjustBalance = adjustBalance;
-            this.teleportToWaypoint = teleportToWaypoint;
+            waypoint = new Runtime.WaypointTeleporter(log);
             this.reportBankError = reportBankError;
         }
 
@@ -58,6 +58,7 @@ namespace LumenSante.Interface
         internal void Close()
         {
             if (!IsOpen) return;
+            waypoint.Cancel();
             IsOpen = false;
             menu.Release();
         }
@@ -69,6 +70,19 @@ namespace LumenSante.Interface
             {
                 menu.HandleInput(Back);
                 if (!IsOpen) return;
+                if (waypoint.Busy)
+                {
+                    var result = waypoint.Update();
+                    if (result == null)
+                    {
+                        menu.Show("Loading waypoint...", new List<CharacterMenu.Row> {
+                            new CharacterMenu.Row { Icon = "close", Label = "Cancel teleport", Select = CancelTeleport }
+                        });
+                        return;
+                    }
+                    waypointStatus = result;
+                    menu.Reset(4);
+                }
                 switch (page)
                 {
                     case Page.Time: menu.Show("Set time", TimeRows()); break;
@@ -115,8 +129,15 @@ namespace LumenSante.Interface
 
         private void TeleportToWaypoint()
         {
-            waypointStatus = teleportToWaypoint?.Invoke() ?? "Teleport unavailable.";
-            menu.Reset();
+            waypointStatus = waypoint.Teleport();
+            menu.Reset(waypoint.Busy ? 0 : 4);
+        }
+
+        private void CancelTeleport()
+        {
+            waypoint.Cancel();
+            waypointStatus = "Teleport cancelled.";
+            menu.Reset(4);
         }
 
         private List<CharacterMenu.Row> MoneyRows()

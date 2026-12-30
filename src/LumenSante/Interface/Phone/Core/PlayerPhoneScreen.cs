@@ -47,6 +47,8 @@ namespace LumenSante.Interface
         private IRide4uService ride4uSource;
         private PhoneRide4u appRide4u;
         private AgendaFeed agenda;
+        internal Persistence.EstateService Estates { get; set; }
+        private PhoneEstates appEstates;
         internal DutySchedule Duty;
         internal Func<string, LshpShift> CurrentShift;
         private string doctorId;
@@ -396,7 +398,7 @@ namespace LumenSante.Interface
             if (appUlsaEvents == null && ulsaEventSource != null) appUlsaEvents = new PhoneUlsaEvents(ulsaEventSource);
             if (appId == "ride4u" && appRide4u == null && ride4uSource != null) appRide4u = new PhoneRide4u(ride4uSource);
             PhoneWalletSnapshot wallet = null;
-            if (appId == MazeBankApp.AppId || appId == "ride4u")
+            if (appId == MazeBankApp.AppId || appId == "ride4u" || appId == "ls-real-estate")
             {
                 try { wallet = walletReader == null ? null : walletReader(); }
                 catch (Exception error)
@@ -406,6 +408,8 @@ namespace LumenSante.Interface
                     wallet = PhoneWalletSnapshot.Unavailable(appError);
                 }
             }
+            if (appId == "ls-real-estate")
+                return new PhoneAppContext(doctorId, doctorName, wallet, estates: appEstates ??= new PhoneEstates(Estates, doctorId));
             if (appId != MazeBankApp.AppId)
             {
                 return new PhoneAppContext(doctorId, doctorName, wallet, createdUtc, appAcademics, notifications,
@@ -464,6 +468,8 @@ namespace LumenSante.Interface
 
         private void DisposeActiveApp()
         {
+            appEstates?.Revoke();
+            appEstates = null;
             agenda?.Revoke();
             agenda = null;
             appAcademics?.Revoke();

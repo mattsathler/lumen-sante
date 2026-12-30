@@ -1,6 +1,6 @@
 # Planejadas
 
-- [LS Real Estate](ls-real-estate.md): compra/venda e gestão de residências com interiores e interações no jogo.
+
 - [clinical-lab-delivery](clinical-lab-delivery.md): levar uma amostra de sangue à pharmacy interna do hospital.
 - [clinical-records](clinical-records.md): atualizar prontuário clínico na recepção.
 - [clinical-documents](clinical-documents.md): entregar documentação clínica durante o plantão.

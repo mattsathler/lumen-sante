@@ -119,6 +119,7 @@ namespace LumenSante.Interface
         private CustomSprite ride4uBorder, ride4uFetch, ride4uUse;
         private readonly Dictionary<string, Image> ride4uIcons = new Dictionary<string, Image>();
         private Bitmap ulsaHeader;
+        private Bitmap estateHeader;
         private Bitmap ulsaCampus;
         private CustomSprite statusArtwork;
         private CustomSprite homeClockArtwork;
@@ -148,6 +149,8 @@ namespace LumenSante.Interface
         internal void ResetAppTransition()
         {
             agendaView = null;
+            estateView = null;
+            estatePage = null;
             agendaPage = null;
             renderedModal = null;
             modalArtwork = null;
@@ -161,6 +164,8 @@ namespace LumenSante.Interface
         }
 
         private AgendaView agendaView;
+        private EstateView estateView;
+        private CustomSprite estatePage;
         private CustomSprite agendaPage;
         private readonly Dictionary<int, CustomSprite> agendaNeedles = new Dictionary<int, CustomSprite>();
         private CustomSprite healthPage;
@@ -171,6 +176,7 @@ namespace LumenSante.Interface
         {
             healthHeader?.Dispose();
             ulsaHeader?.Dispose();
+            estateHeader?.Dispose();
             ulsaCampus?.Dispose();
             ride4uHeader?.Dispose();
             foreach (Image icon in ride4uIcons.Values) icon.Dispose();
@@ -197,6 +203,11 @@ namespace LumenSante.Interface
             if (appView is Ride4uView rideView && ride4uRenderKey != rideView.RenderKey)
                 PrepareRide4u(rideView);
 
+            if (appView is EstateView estate && estate != estateView)
+            {
+                using (var bitmap = EstateArtwork.Render(estate,estateHeader)) estatePage = CreateArtwork(bitmap);
+                estateView = estate;
+            }
             if (appView is AgendaView calendar && calendar != agendaView)
             {
                 using (var bitmap = AgendaArtwork.Render(calendar)) agendaPage = CreateArtwork(bitmap);
@@ -247,7 +258,7 @@ namespace LumenSante.Interface
                 pageAnimating && previousPage == PhonePage.Notifications ? 1f - pageProgress : 0f;
             if (shade > 0)
                 DrawLiveText(notificationBackdrop, layout.Left, layout.Top, layout.Width, layout.Height, shade);
-            if (page == PhonePage.App && !(appView is UlsaView) && !(appView is Ride4uView) && !(appView is LshpView) && !(appView is AgendaView))
+            if (page == PhonePage.App && !(appView is EstateView) && !(appView is UlsaView) && !(appView is Ride4uView) && !(appView is LshpView) && !(appView is AgendaView))
                 DrawDevice(appWallpaper, layout);
 
             float homeAlpha = pageProgress;
@@ -258,7 +269,7 @@ namespace LumenSante.Interface
                         112f * layout.UnitX, 112f * layout.UnitY, homeAlpha);
             }
 
-            bool fullScreenApp = appView is AgendaView || appView is LshpView || appView is UlsaView || appView is Ride4uView;
+            bool fullScreenApp = appView is EstateView || appView is AgendaView || appView is LshpView || appView is UlsaView || appView is Ride4uView;
             if (!fullScreenApp) DrawStatus(layout);
 
             if (page != PhonePage.Home)
@@ -316,6 +327,11 @@ namespace LumenSante.Interface
             if (appView is UlsaView)
             {
                 DrawUniversity(layout, alpha);
+                return;
+            }
+            if (appView is EstateView)
+            {
+                DrawLiveText(estatePage, layout.Left, layout.Top, layout.Width, layout.Height, alpha);
                 return;
             }
             if (appView is AgendaView calendar)
@@ -508,6 +524,12 @@ namespace LumenSante.Interface
         {
             try
             {
+                using (var header = Image.FromFile(Path.Combine(assetDirectory, "phone", "estate_header.png")))
+                    estateHeader = new Bitmap(header, 756, 252);
+            }
+            catch (Exception error) { log?.Invoke("LS Real Estate header unavailable: " + error.Message); }
+            try
+            {
                 using (var header = Image.FromFile(Path.Combine(assetDirectory, "phone", "ulsa_header.png")))
                     ulsaHeader = new Bitmap(header, 756, 252);
             }
@@ -532,7 +554,7 @@ namespace LumenSante.Interface
                     using (var bitmap = new Bitmap(128, 128, PixelFormat.Format32bppArgb))
                     {
                         using (var graphics = Graphics.FromImage(bitmap))
-                        using (var logoImage = Image.FromFile(source))
+                        using (var logoImage = app.Id == "ls-real-estate" && !File.Exists(source) ? EstateArtwork.Icon() : Image.FromFile(source))
                         using (var shadow = new SolidBrush(Color.FromArgb(72, 9, 12, 28)))
                         using (var tile = new SolidBrush(Color.White))
                         using (var border = new Pen(Color.FromArgb(224, 255, 255, 255), 1f))

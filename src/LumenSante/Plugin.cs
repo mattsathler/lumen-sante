@@ -16,6 +16,9 @@ namespace LumenSante
     public sealed class Plugin : Script
     {
         private readonly PluginStart pluginStart;
+        private readonly MapStartup mapStartup;
+        private readonly NativeStartupWorld mapWorld = new NativeStartupWorld();
+        private bool mapsReady;
         private readonly GameClockRate clockRate;
         private readonly HospitalPopulation hospital;
         private readonly DutyRuntime duty;
@@ -23,7 +26,6 @@ namespace LumenSante
         private bool startupWantedCleared;
         private readonly CharacterCapabilitiesProbe characterProbe;
         private readonly CharacterProvider characters;
-        private readonly WaypointTeleporter waypointTeleporter;
         private readonly DeveloperSettingsMenu devSettings;
         private readonly MenuHost menus;
         private bool removedOldPreviews;
@@ -34,6 +36,7 @@ namespace LumenSante
         private Ride4uWorkshopBlips workshopBlips;
         private readonly PlayerPhoneScreen phone;
         private readonly UniversityRuntime university;
+        private readonly ResidenceRuntime residences;
         private readonly PhoneNotificationService notifications = new PhoneNotificationService(UniversityRuntime.Now);
         private readonly PhoneNotificationCatalog notificationCatalog;
         private readonly UlsaNotificationProducer ulsaNotifications = new UlsaNotificationProducer();
@@ -62,18 +65,26 @@ namespace LumenSante
                 LogRuntime(dataDirectory, "Plugin disabled: requires SHVDNE 1.1.0.6 or newer (ASI file version 3.9.0.6+) and API v3.9+. No game natives were called.");
                 return;
             }
+            mapStartup=new MapStartup(message=>LogRuntime(dataDirectory,message));
             menus = new MenuHost(dataDirectory, message => LogRuntime(dataDirectory, message));
             workshopBlips = new Ride4uWorkshopBlips(storyBlips, LogVehicle);
-            waypointTeleporter = new WaypointTeleporter(message => LogRuntime(dataDirectory, message));
             characters = new CharacterProvider(menus, dataDirectory);
             university = new UniversityRuntime(storyBlips, message => LogRuntime(dataDirectory, message), notifications,
                 characters.TryDebitUlsaEvent, characters.TryRefundUlsaEvent);
             devSettings = new DeveloperSettingsMenu(menus,
                 message => LogRuntime(dataDirectory, message), UniversityRuntime.Now, university.ShiftTestDay,
                 university.SetTestTime, characters.OpenManager, () => characters.ActiveBalance,
-                characters.TryAdjustTestBalance, waypointTeleporter.Teleport, message => notifications.Push(characters.ActiveId, "maze-bank",
+                characters.TryAdjustTestBalance, message => notifications.Push(characters.ActiveId, "maze-bank",
                     "Adjustment declined", message, "statement"));
             CharacterServices.Provider = characters;
+            try
+            {
+                var catalog = EstateCatalog.Load(Path.Combine(dataDirectory,"assets","real-estate"));
+                phone.Estates = new EstateService(catalog, characters.EstateWallet, characters.IsCurrent);
+                residences = new ResidenceRuntime(phone.Estates, storyBlips, menus, dataDirectory,
+                    university.ShowLocation, message => LogRuntime(dataDirectory,message));
+            }
+            catch (Exception error) { LogRuntime(dataDirectory,"Real estate unavailable: "+error); }
             hospital = new HospitalPopulation(message => LogRuntime(dataDirectory, message), health, dataDirectory);
             duty = new DutyRuntime(menus, dataDirectory, health, hospital, uniform => characters.OpenUniform(health, uniform), phone, notifications, storyBlips, message => LogRuntime(dataDirectory,message));
             hospital.DoctorName = () => characters.ActiveName;
@@ -83,7 +94,9 @@ namespace LumenSante
                 if (health.Owner != id) duty.Stop();
                 health.Select(id);
             };
-            pluginStart = new PluginStart(dataDirectory, hospital.PrepareArrival);
+            characters.InResidence = () => residences?.Inside == true;
+            pluginStart = new PluginStart(dataDirectory, hospital.PrepareArrival,
+                (id,point) => residences?.Exterior(id,point) ?? phone.Estates?.Exterior(id,point));
             characters.ForgetSession = pluginStart.ForgetCharacter;
             try
             {
@@ -123,6 +136,13 @@ namespace LumenSante
 
         private void OnTick(object sender, EventArgs args)
         {
+            if (!mapsReady)
+            {
+                if (!mapWorld.PlayerAlive || mapWorld.Interrupted || mapWorld.Switching ||
+                    mapWorld.Paused || !mapWorld.Visible) return;
+                if (!mapStartup.CanContinue(Environment.TickCount, request=>MapStartupScript.Pending=request)) return;
+                mapsReady=true;
+            }
             if (!startupWantedCleared)
                 startupWantedCleared = NativeStartupWorld.TryClearWantedLevel();
             if (!clockStarted)
@@ -170,14 +190,17 @@ namespace LumenSante
             if (notifications.BeginSession(doctorActive ? vehicleOwner : null) && doctorActive)
                 notificationCatalog.Publish(notifications, UniversityRuntime.Now());
             university.PrepareDoctorChange(doctorActive ? vehicleOwner : null);
+            residences?.Update(vehicleOwner, doctorActive, !characters.IsOpen && !phone.IsOpen &&
+                !devSettings.IsOpen && !university.Busy && !duty.ComputerOpen, duty.Working);
+            bool housingBusy = residences?.Busy == true;
             var academics = characters.Academics.Select(doctorActive ? vehicleOwner : null, UniversityRuntime.Now);
             if (!Game.IsPaused)
                 duty.Update(doctorActive ? vehicleOwner : null, academics,
-                    !characters.IsOpen && !devSettings.IsOpen && !university.Busy, phone.IsOpen);
+                    !housingBusy && !characters.IsOpen && !devSettings.IsOpen && !university.Busy, phone.IsOpen);
             if (doctorActive && !characters.IsOpen)
                 ulsaNotifications.Update(academics, true, notifications, UniversityRuntime.Now(), university.Busy);
-            university.Update(academics, doctorActive && !duty.ComputerOpen && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
-            phone.Update(doctorActive && !duty.ComputerOpen && !menus.HasFocus && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
+            university.Update(academics, doctorActive && !housingBusy && !duty.ComputerOpen && !characters.IsOpen && !phone.IsOpen && !devSettings.IsOpen);
+            phone.Update(doctorActive && !housingBusy && !duty.ComputerOpen && !menus.HasFocus && !characters.IsOpen && !university.Busy && !devSettings.IsOpen, characters.ActiveId,
                 characters.ActiveName, characters.ActiveCreatedUtc, () => characters.ActivePhoneWallet, academics, university, ride4u);
             if (characters.IsEditing && phone.IsOpen) phone.Interrupt();
             CharacterLocation vehiclePlayerPosition = null;
@@ -204,8 +227,10 @@ namespace LumenSante
 
         private void OnAborted(object sender, EventArgs args)
         {
+            if (MapStartupScript.Pending==mapStartup) MapStartupScript.Pending=null;
             hospital.SaveVisits();
             devSettings.Close();
+            residences?.Dispose();
             menus.HideAll();
             duty.Stop(unloading:true);
             hospital.Clear();
@@ -235,7 +260,11 @@ namespace LumenSante
             if (duty.ComputerOpen) return;
             bool pauseMenu = Game.IsPaused || GTA.Native.Function.Call<bool>(GTA.Native.Hash.IS_PAUSE_MENU_ACTIVE);
             if (pauseMenu || args.KeyCode == Keys.Escape || args.KeyCode == Keys.P)
+            {
                 university.Cancel();
+                residences?.Cancel();
+            }
+            if (residences?.Busy == true && args.KeyCode != Keys.F7) return;
             if (pauseMenu)
             {
                 phone.Interrupt();
@@ -261,8 +290,11 @@ namespace LumenSante
             {
                 if (locationHeld) return;
                 locationHeld = true;
-                if (!Game.IsPaused && !characters.IsOpen && !phone.IsOpen)
-                    university.ShowLocation();
+                if (!pauseMenu && !characters.IsOpen && !phone.IsOpen && !university.Busy && pluginStart.SessionReady)
+                {
+                    if (residences == null) university.ShowLocation();
+                    else residences.Developer();
+                }
                 return;
             }
             if (args.KeyCode == Keys.F8 && args.Control && args.Shift && !args.Alt)

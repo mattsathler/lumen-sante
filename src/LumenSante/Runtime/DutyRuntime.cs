@@ -254,7 +254,7 @@ namespace LumenSante.Runtime
         internal bool WornBy(Ped ped) => outfit.Equipped && actor.Exists() && actor.Handle == ped.Handle &&
             (uint)ped.Model.Hash == NativeCharacterAppearance.Model(saved.Female);
 
-        static CharacterAppearance Capture(int id, bool female)
+        internal static CharacterAppearance Capture(int id, bool female)
         {
             var result = CharacterAppearance.Create(female);
             foreach (var i in Slots)
@@ -271,7 +271,7 @@ namespace LumenSante.Runtime
             return result;
         }
 
-        static void Apply(int id, CharacterAppearance outfit)
+        internal static void Apply(int id, CharacterAppearance outfit)
         {
             foreach (var i in Slots)
                 Function.Call(Hash.SET_PED_COMPONENT_VARIATION,id,i,outfit.Clothing[i],outfit.Textures[i],outfit.Palettes[i]);

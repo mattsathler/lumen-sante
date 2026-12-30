@@ -5,7 +5,7 @@ namespace LumenSante.Startup
 {
     internal sealed class StartupFlow : IDisposable
     {
-        internal enum Phase { Waiting, Ascending, Darkening, Creating, Preparing, Streaming, Timelapse, Descending, Finished }
+        internal enum Phase { Waiting, LeavingResidence, Ascending, Darkening, Creating, Preparing, Streaming, Timelapse, Descending, Finished }
         private readonly IStartupWorld world;
         private readonly CharacterSessionStore store;
         private readonly Func<ICharacterProvider> resolveProvider;
@@ -27,6 +27,7 @@ namespace LumenSante.Startup
         private bool directArrival;
         private readonly bool restoreCharacter;
         private readonly Func<CharacterLocation, bool, bool> prepareArrival;
+        private readonly Func<string,CharacterLocation,CharacterLocation> exterior;
         private long populationFade = -1;
         private bool returnViewPrepared;
         internal Phase State { get; private set; }
@@ -34,8 +35,10 @@ namespace LumenSante.Startup
         internal StartupFlow(IStartupWorld world, CharacterSessionStore store,
             Func<ICharacterProvider> resolveProvider, Action<string> log, string requestedId = null,
             bool returnFromEditor = false, bool restoreCharacter = true,
-            Func<CharacterLocation, bool, bool> prepareArrival = null)
+            Func<CharacterLocation, bool, bool> prepareArrival = null,
+            Func<string,CharacterLocation,CharacterLocation> exterior = null)
         {
+            this.exterior=exterior;
             this.prepareArrival = prepareArrival;
             this.world = world;
             this.store = store;
@@ -78,7 +81,10 @@ namespace LumenSante.Startup
                 }
                 if (State == Phase.Waiting)
                 {
-                    if (!world.Ready) { readySince = -1; return; }
+                    // A restored apartment may have no collision until its interior is enabled.
+                    if (!world.Ready && !(world.ReadyExceptCollision &&
+                        exterior?.Invoke(store.LastCharacterId,world.Capture())!=null))
+                    { readySince = -1; return; }
                     if (readySince < 0) readySince = now;
                     if (!directArrival && now - readySince < 1500) return;
                     origin = world.Capture();
@@ -87,6 +93,15 @@ namespace LumenSante.Startup
                     characterId = directArrival ? requestedId : requestedId ?? store.LastCharacterId;
                     if (string.IsNullOrWhiteSpace(characterId) || provider == null || !provider.Contains(characterId)) characterId = null;
                     ownsTransition = true;
+                    // The live visit belongs to the departing doctor, even when another one was selected.
+                    var door=exterior?.Invoke(store.LastCharacterId ?? characterId,origin);
+                    if (door!=null)
+                    {
+                        origin=door;
+                        world.FadeOut();
+                        Enter(Phase.LeavingResidence,now);
+                        return;
+                    }
                     if (directArrival)
                     {
                         if (characterId != null) RestoreAndStream(now);
@@ -103,6 +118,30 @@ namespace LumenSante.Startup
 
                 switch (State)
                 {
+                    case Phase.LeavingResidence:
+                        if (now-entered>15000) { Fail("Residence exterior did not load."); break; }
+                        if (!world.Dark) break;
+                        world.RequestCollision(origin);
+                        if (!moved)
+                        {
+                            moved=true;
+                            world.Move(origin);
+                            break;
+                        }
+                        if (!world.CollisionReady) break;
+                        var placed=world.Capture();
+                        if (Math.Abs(placed.X-origin.X)>2f || Math.Abs(placed.Y-origin.Y)>2f ||
+                            Math.Abs(placed.Z-origin.Z)>2f) break;
+                        log("Residence exterior ready before character restore.");
+                        if (characterId==null)
+                        {
+                            if (directArrival) ReturnWithoutProfile(now);
+                            else Enter(Phase.Darkening,now);
+                            break;
+                        }
+                        directArrival=true;
+                        RestoreAndStream(now);
+                        break;
                     case Phase.Ascending:
                         if (world.AtAltitude)
                         {
@@ -180,7 +219,7 @@ namespace LumenSante.Startup
                             if (!fallback && safe != null && safe.IsValid)
                             {
                                 fallback = true;
-                                destination = safe.Copy();
+                                destination = exterior?.Invoke(characterId,safe) ?? safe.Copy();
                                 world.Move(destination);
                                 entered = now;
                                 world.Notify("Lumen Santé: usando o ponto seguro do médico.");
@@ -220,7 +259,7 @@ namespace LumenSante.Startup
                                     { Fail("Game clock did not accept the saved date and time."); break; }
                                 }
                                 DateTime arrived = targetTime ?? world.GameTime;
-                                if (!store.SelectCharacter(characterId, world.Capture(), arrived))
+                                if (!store.SelectCharacter(characterId, SessionPosition(), arrived))
                                 { Fail("Could not persist character selection."); break; }
                                 log($"Session clock ready: {arrived:yyyy-MM-dd HH:mm:ss}.");
                                 originalTime = null;
@@ -238,10 +277,16 @@ namespace LumenSante.Startup
             catch (Exception error) { Fail(error.ToString()); }
         }
 
+        private CharacterLocation SessionPosition()
+        {
+            var position=world.Capture();
+            return exterior?.Invoke(characterId,position) ?? position;
+        }
+
         private void SaveSession()
         {
             if (!canSave || world.PlayerHandle != handle || provider == null || !provider.IsCurrent(characterId)) return;
-            if (world.Ready) store.SavePosition(characterId, world.Capture(), world.GameTime);
+            if (world.Ready) store.SavePosition(characterId, SessionPosition(), world.GameTime);
             else if (world.CanSaveClock) store.SaveGameTime(characterId, world.GameTime);
         }
 
@@ -301,7 +346,9 @@ namespace LumenSante.Startup
             log("Startup: character restored; preparing return position.");
             destination = store.GetLastPosition(characterId) ?? provider.GetSafeLocation(characterId);
             if (destination == null || !destination.IsValid) throw new InvalidOperationException("No valid return/safe location for character.");
-            destination = destination.Copy();
+            var door=exterior?.Invoke(characterId,destination);
+            if (door!=null) log("Redirecting saved residence interior to exterior door.");
+            destination = door ?? destination.Copy();
             moved = true;
             world.Move(destination);
             world.RequestCollision(destination);

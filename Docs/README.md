@@ -12,6 +12,10 @@ Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A d
 
 [xray-mri](milestones/concluidas/xray-mri.md) foi entregue por aceite do usuário em 29/12/2026, com encaminhamento e exames de imagem no Eclipse Hospital.
 
+[LS Real Estate](milestones/em-andamento/ls-real-estate.md) está implementada e aguarda validação no jogo.
+
+O [apartamento de alto padrão](milestones/em-andamento/ls-real-estate-high-end.md) de 4 Integrity Way está no catálogo. Também está à venda [3655 Wild Oats Drive](milestones/em-andamento/ls-real-estate-wild-oats.md).
+
 | Pasta | Uso |
 |---|---|
 | `produto/` | Visão do jogo, princípios e escopo acordado |
