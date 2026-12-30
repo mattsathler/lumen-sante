@@ -14,7 +14,7 @@ Esta pasta organiza as decisões e o planejamento da nova versão do plugin. A d
 
 [LS Real Estate](milestones/em-andamento/ls-real-estate.md) foi entregue em 30/12/2026.
 
-O [apartamento de alto padrão](milestones/em-andamento/ls-real-estate-high-end.md) de 4 Integrity Way está no catálogo. Também está à venda [3655 Wild Oats Drive](milestones/concluidas/ls-real-estate-wild-oats.md).
+O [apartamento de alto padrão](milestones/concluidas/ls-real-estate-high-end.md) de 4 Integrity Way está no catálogo. Também está à venda [3655 Wild Oats Drive](milestones/concluidas/ls-real-estate-wild-oats.md).
 
 | Pasta | Uso |
 |---|---|
