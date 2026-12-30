@@ -20,9 +20,54 @@ Abra o app ULSA, toque em **Cursos**, selecione um curso e confirme a matrícula
 
 A barra de navegação também fica disponível dentro de cada curso. O app abre no **Início** da ULSA, com comunicados, atalhos e informações do campus. Com matrícula ativa, **Meu curso** leva diretamente ao resumo. Toque no cartão da próxima aula ou em **Agenda** para consultar as datas previstas. A aba **Habilidades** mostra as aquisições de todos os cursos. Em **Matrícula**, você pode trancar, retomar ou desistir após confirmar. Trancar preserva as presenças e libera outra matrícula. Desistir zera o progresso apenas daquele curso e mantém as habilidades. Use **Perfil** para consultar matrículas trancadas e cursos concluídos. Voltar navega dentro do app. A barra inferior do aparelho retorna ao celular.
 
-**F7** — Com os menus fechados, fique a pé na posição desejada para a porta da ULSA e pressione F7. A notificação mostra X, Y, Z e a orientação H em graus. A última linha com `ULSA F7` em `scripts/LumenSante/startup.log` contém os mesmos valores para copiar. O marcador permanece onde está.
+**F7** abre o menu de desenvolvimento. Selecione **Show coordinates** para exibir posição e orientação e gravá-las em `scripts/LumenSante/startup.log`.
 
 **Atalho de teste da ULSA** — Com matrícula ativa e menus fechados, pressione **Ctrl+Shift+F8** para avançar o relógio do jogo até o próximo horário disponível em um dia sem presença (08h ou 13h). O atalho pula fins de semana e pode mudar a data. Use **E** na entrada para assistir à aula normalmente.
+
+## LS Real Estate
+
+Instale a DLL e a pasta `LumenSante/assets` da mesma edição. Abra **LS Real Estate** no telefone. Na barra inferior, selecione **For sale** e use as setas da imagem ou a roda do mouse para escolher um imóvel. Toque em **Buy property**, confira o endereço e o valor e confirme em **Buy**. Em **Portfolio**, marque a casa principal ou use **Sell property** fora dela para receber 80% do valor pago. A principal não muda o ponto inicial. Os lançamentos em `doctor-wallets.json` preservam a propriedade por médico.
+
+O mapa principal mostra os imóveis à venda com o marcador **For sale**. Após a compra, o ícone muda para residência e também aparece no minimapa. A revenda restaura o marcador de venda. Cada médico tem seu próprio portfólio.
+
+Vá a pé ao blip da casa e pressione **E** junto à porta. Use a mesma ação perto da saída ou ao lado da cama. Fora do plantão, escolha hora e minuto em **Choose wake time** e confirme em **Sleep until**. A tela escurece e o médico acorda no mesmo lugar. Um horário igual ou anterior passa para amanhã. Use **Esc** para interromper. A posição da cama em cada interior aguarda confirmação no jogo.
+
+A privacidade residencial atua na entrada e a cada segundo durante a visita, inclusive na prévia do F7. O plugin remove pedestres ambientes e de cenário no mesmo interior. Preserva jogadores, personagens persistentes ou sob controle de scripts, grupos e ocupantes de veículos. Se aparecer alguém, procure `Residence privacy` em `scripts/LumenSante/startup.log` para conferir modelo, população e resultado da verificação.
+
+Se você salvar dentro de casa ou abrir o editor de personagem durante uma visita, o retorno ocorre na porta externa. Saves antigos que contêm apenas coordenadas internas usam a residência principal do mesmo interior ou, na ausência dela, a compra mais recente desse interior.
+
+No banheiro, aproxime-se da porta do box e pressione **E** para tomar banho. Durante o banho, pressione **E** de novo para sair ou aguarde 12 segundos. **Esc** cancela e restaura a roupa. Em 4 Integrity Way, entre no box para ativar a opção. Nos demais imóveis ela depende da porta carregada. Consulte os [detalhes do banho](Docs/arquitetura/banho-residencial.md).
+
+Para calibrar o banho, ligue **Num Lock** e pressione **0 no teclado numérico** durante a animação. A saída automática fica suspensa. Use **4/6** para esquerda/direita, **8/2** para afastar da câmera ou aproximar, **7/9** para descer/subir. Cada toque move 1 cm. Segure para repetir. **0** restaura a posição inicial e **5** registra a posição sem sair. **E** encerra. Cada registro fica em `scripts/LumenSante/real-estate/exports/shower-positions.txt` e em `startup.log`. O ajuste é temporário e não é aplicado automaticamente no próximo banho.
+
+Para testar no Legacy, use **F6 → Manage money** para adicionar saldo. A compra dos nove imóveis custa GTA$ 2.000.000. Reinicie o plugin e confira o portfólio e o extrato. Visite Sandy Shores, Grapeseed, as duas casas de Rancho e o apartamento de Hawick para verificar que cada saída retorna à porta correta. Repita em Paleto Bay, na marina, em Pillbox Hill e em Vinewood Hills. Consulte as linhas `Residence` de `startup.log` se uma transição falhar.
+
+Em **F7**, informe **Name**, grave **Record door and heading** na porta, selecione **Interior** e use **Photograph facade**. Posicione a câmera com o jogo em primeiro plano, pressione **E** e confirme **Export**. Se a captura falhar, tente o modo janela sem bordas. O pacote fica em `scripts/LumenSante/real-estate/exports/<id>/`.
+
+Para publicar após revisão, adicione o `Id` e o objeto `Home` de `home.json` a uma oferta em `Assets/real-estate/catalog.json`. Complete `Region`, `Description`, `Type`, `Price` e `Published`. Copie a pasta `facades` para o diretório do catálogo, preservando o caminho relativo. O próximo build inclui o material. Preserve os IDs publicados nas atualizações.
+
+**4 Integrity Way, Apt 30** está à venda em Pillbox Hill por GTA$ 350.000. A fachada é uma ilustração provisória. A compra usa os pontos do catálogo, inclusive cama e chuveiro no andar inferior.
+
+### Prévia de alto padrão
+
+Com um médico ativo, vá a pé para a rua e use **F7 → Preview high apartment**. A prévia gratuita de **4 Integrity Way, Apt 30** seleciona o interior `high` no editor. Não exige compra. A rua de partida é o destino da volta. Durante o carregamento, **Esc** cancela.
+
+Ao iniciar, o Lumen Santé solicita automaticamente os mapas do Online no modo história se o mapa da Wild Oats estiver inativo. A mudança atinge a cidade inteira e permanece durante a sessão, inclusive ao sair da casa. O carregamento pode pausar o jogo por alguns segundos. Consulte as linhas `MP map` de `scripts/LumenSante/startup.log` em caso de falha.
+
+**3655 Wild Oats Drive** está à venda por GTA$ 800.000 em Vinewood Hills. A ilustração da fachada é provisória. A compra usa os pontos do catálogo, incluindo cama e box no andar inferior. A prévia gratuita continua disponível em **F7 → Preview Wild Oats**. A gravação de ajustes da prévia fica em `scripts/LumenSante/real-estate/wild-oats.json`. Na rua, **Reset Wild Oats points** apaga apenas os pontos dessa casa.
+
+Dentro de qualquer prévia, pressione **F7** para abrir as ações.
+
+| Ação | Uso |
+| --- | --- |
+| **Return to street** | Voltar ao ponto de partida de qualquer cômodo. |
+| **Show coordinates** | Consultar a posição e a orientação atuais. |
+| **Record arrival** | Ficar em um ponto livre próximo à porta, olhar para dentro e gravar a chegada da próxima visita. |
+| **Record exit** | Gravar onde **E** deve oferecer a saída. Até a gravação vale a chegada. |
+| **Record bedside** | Ficar ao lado da cama e gravar o ponto de sono se o jogo não detectar o móvel ou o aviso estiver deslocado. Testar com **E** fora do plantão. |
+| **Record shower and facing** | Ficar no box voltado para o chuveiro e gravar o ponto de banho se a detecção automática falhar ou precisar de ajuste. Testar com **E**. |
+
+As medições de 4 Integrity Way ficam em `scripts/LumenSante/real-estate/high-apartment.json` e são independentes dos nove imóveis à venda. Se precisar recuperar a posição original, use **F7 → Reset high apartment points** na rua. As medidas locais não acompanham a fachada exportada. O pacote F7 usa apenas o ID lógico do interior.
 
 ## Estrutura e build
 

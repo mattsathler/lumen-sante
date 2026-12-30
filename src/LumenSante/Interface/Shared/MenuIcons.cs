@@ -39,6 +39,11 @@ namespace LumenSante.Interface
             colors.BadgeLeftHovered = colors.TitleHovered;
             colors.BadgeLeftDisabled = colors.TitleDisabled;
             item.Colors = colors;
+            if (string.IsNullOrWhiteSpace(icon))
+            {
+                item.LeftBadge = null;
+                return;
+            }
             if (!sprites.TryGetValue(icon, out var sprite))
             {
                 try { sprite = Load(icon); }

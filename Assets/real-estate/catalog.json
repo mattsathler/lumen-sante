@@ -1,0 +1,197 @@
+{
+  "Version": 1,
+  "Layouts": [
+    {
+      "Id": "low",
+      "Entry": [
+        265.13,
+        -1000.95,
+        -99.01,
+        0
+      ],
+      "Bed": [
+        262.55,
+        -1004.15,
+        -99.01,
+        90
+      ]
+    },
+    {
+      "Id": "mid",
+      "Entry": [
+        346.505,
+        -1002.47,
+        -99.196,
+        0
+      ],
+      "Bed": [
+        349.65,
+        -996.95,
+        -99.196,
+        90
+      ]
+    },
+    {
+      "Id": "high",
+      "Entry": [-17.702, -588.524, 90.114, 70],
+      "Exit": [-18.3062019, -591.18335, 90.11483, 337.2017],
+      "Bed": [-37.04754, -577.8873, 83.90754, 354.2472],
+      "Shower": [-32.0702934, -587.6255, 83.99154, 116.649963]
+    },
+    {
+      "Id": "stilt",
+      "Entry": [-174.40593, 497.524963, 137.666779, 194.00853],
+      "Exit": [-173.982, 496.9964, 137.6666, 14.00853],
+      "Bed": [-164.204086, 484.860535, 133.869553, 208.92511],
+      "Shower": [-168.109344, 489.940552, 133.872208, 93.66028]
+    }
+  ],
+  "Offers": [
+    {
+      "Id": "sandy",
+      "Region": "Sandy Shores",
+      "Price": 50000,
+      "Published": true,
+      "Type": "Starter home",
+      "Description": "A compact home near the desert.",
+      "Home": {
+        "Name": "140 Zancudo Avenue",
+        "Door": [
+          1900.172,
+          3772.921,
+          31.874,
+          210
+        ],
+        "InteriorId": "low",
+        "Photo": "facades/sandy.png"
+      }
+    },
+    {
+      "Id": "grape",
+      "Region": "Grapeseed",
+      "Price": 80000,
+      "Published": true,
+      "Type": "Starter home",
+      "Description": "A quiet retreat in farm country.",
+      "Home": {
+        "Name": "1893 Grapeseed Avenue",
+        "Door": [
+          1662.783,
+          4776.241,
+          41.008,
+          280
+        ],
+        "InteriorId": "low",
+        "Photo": "facades/grape.png"
+      }
+    },
+    {
+      "Id": "ea3ec8b63d6049aebbec1de1f78e237b",
+      "Region": "Rancho",
+      "Price": 90000,
+      "Published": true,
+      "Type": "Starter home",
+      "Description": "A shaded front yard with a mature tree and a garden path.",
+      "Home": {
+        "Name": "Rancho Garden House",
+        "Door": [289.098022, -1792.55627, 28.0890541, 64.37142],
+        "InteriorId": "low",
+        "Photo": "facades/ea3ec8b63d6049aebbec1de1f78e237b.png"
+      }
+    },
+    {
+      "Id": "cd2461d255984bdc9994485be9555465",
+      "Region": "Rancho",
+      "Price": 100000,
+      "Published": true,
+      "Type": "Starter home",
+      "Description": "A corner bungalow with a sheltered porch and palm-lined entry.",
+      "Home": {
+        "Name": "Rancho Corner House",
+        "Door": [332.493, -1740.99329, 29.730545, 38.0873222],
+        "InteriorId": "low",
+        "Photo": "facades/cd2461d255984bdc9994485be9555465.png"
+      }
+    },
+    {
+      "Id": "paleto",
+      "Region": "Paleto Bay",
+      "Price": 120000,
+      "Published": true,
+      "Type": "Apartment",
+      "Description": "A northern coastal residence.",
+      "Home": {
+        "Name": "4401 Procopio Drive",
+        "Door": [
+          -302.469,
+          6327.228,
+          31.892,
+          40
+        ],
+        "InteriorId": "mid",
+        "Photo": "facades/paleto.png"
+      }
+    },
+    {
+      "Id": "9b570c406ba64a148789e389c689ea74",
+      "Region": "Hawick",
+      "Price": 160000,
+      "Published": true,
+      "Type": "Apartment",
+      "Description": "A hillside apartment in a wood-clad building with balconies.",
+      "Home": {
+        "Name": "1143 Hawick Heights",
+        "Door": [38.60453, -71.5790253, 63.9310226, 274.72644],
+        "InteriorId": "low",
+        "Photo": "facades/9b570c406ba64a148789e389c689ea74.png"
+      }
+    },
+    {
+      "Id": "bay",
+      "Region": "Los Santos",
+      "Price": 250000,
+      "Published": true,
+      "Type": "Apartment",
+      "Description": "City living near the marina.",
+      "Home": {
+        "Name": "0115 Bay City Avenue",
+        "Door": [
+          -969.992,
+          -1431.375,
+          6.679,
+          100
+        ],
+        "InteriorId": "mid",
+        "Photo": "facades/bay.png"
+      }
+    },
+    {
+      "Id": "integrity30",
+      "Region": "Pillbox Hill",
+      "Price": 350000,
+      "Published": true,
+      "Type": "High-end apartment",
+      "Description": "A split-level apartment in the heart of downtown Los Santos.",
+      "Home": {
+        "Name": "4 Integrity Way, Apt 30",
+        "Door": [-47.3145, -585.9766, 37.9593, 70],
+        "InteriorId": "high",
+        "Photo": "facades/integrity30.png"
+      }
+    },
+    {
+      "Id": "wildoats",
+      "Region": "Vinewood Hills",
+      "Price": 800000,
+      "Published": true,
+      "Type": "Stilt house",
+      "Description": "A hillside retreat with a terracotta roof and views over Los Santos.",
+      "Home": {
+        "Name": "3655 Wild Oats Drive",
+        "Door": [-175.45, 502.35, 137.42, 101],
+        "InteriorId": "stilt",
+        "Photo": "facades/wildoats.png"
+      }
+    }
+  ]
+}

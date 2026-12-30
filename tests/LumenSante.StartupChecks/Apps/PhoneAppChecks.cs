@@ -9,10 +9,10 @@ internal static partial class Program
     private static void PhoneAppChecks()
     {
         var registry = new PhoneAppRegistry();
-        Assert(registry.Apps.Count == 5 && registry.Apps[0].Id == MazeBankApp.AppId &&
+        Assert(registry.Apps.Count == 6 && registry.Apps[0].Id == MazeBankApp.AppId &&
             registry.Apps[1].Id == "ulsa" && registry.Apps[2].Id == "ride4u" && registry.Apps[3].Id == "lshp" &&
-            registry.Apps[4].Id == "phone-agenda",
-            "production phone catalog contains Maze Bank, ULSA, Ride4U, LSHP and Agenda");
+            registry.Apps[4].Id == "phone-agenda" && registry.Apps[5].Id == "ls-real-estate",
+            "production phone catalog contains Maze Bank, ULSA, Ride4U, LSHP, Agenda and LS Real Estate");
 
         var fixture = new PhoneAppFixtureState();
         int factoryCalls = 0;

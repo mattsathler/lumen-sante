@@ -1,18 +1,22 @@
 # Pontos em aberto
 
+- Substituir a ilustração de [3655 Wild Oats Drive](../milestones/concluidas/ls-real-estate-wild-oats.md) quando houver uma captura do jogo.
+
+- Validar o [piloto de alto padrão](../milestones/em-andamento/ls-real-estate-high-end.md) e a entrada comercial em Pillbox Hill. Substituir a ilustração provisória quando houver uma captura da fachada.
+
 **Origem:** [LUMEN_SANTE_V2.md](../fontes/LUMEN_SANTE_V2.md), seções 4–6. Nenhum item desta página é requisito aprovado.
 
 ## Regras de carreira e mundo aberto
 
-- Definir compras/trocas de carros e residências, garagens e compartilhamento de endereços por médico, além do comportamento ao trocar de personagem durante a sessão. A implementação local da concessão do Blista inicial e recuperação pelo F6 está na [player-vehicle](../milestones/concluidas/player-vehicle.md); falta validação no Enhanced.
-- Validar endereços e interiores do protótipo antigo no GTA V Enhanced; a milestone player-vehicle documenta sua âncora de busca do ponto fixo e aguarda confirmar vaga/heading no jogo.
+- Definir compras/trocas de carros, garagens, compartilhamento de endereços e comportamento ao trocar de personagem durante a sessão. Compra, venda e portfólio de residências estão detalhados na [milestone LS Real Estate](../milestones/em-andamento/ls-real-estate.md). A implementação local da concessão do Blista inicial e recuperação pelo F6 está na [player-vehicle](../milestones/concluidas/player-vehicle.md); falta validação no Enhanced.
+- Qualificar no GTA V Enhanced os endereços e interiores candidatos descritos em [LS Real Estate](../milestones/em-andamento/ls-real-estate.md). A milestone [player-vehicle](../milestones/concluidas/player-vehicle.md) documenta separadamente a âncora de busca do ponto fixo e aguarda confirmar vaga/heading no jogo.
 - Definir seleção e troca entre médicos, limites de perfis, persistência por personagem e comportamento de plantões ou missões ativos durante a troca.
 - Definir atributos editáveis e regras de exclusão de médicos com carreira, agenda ou histórico existentes.
 - Definir estado inicial e aquisição/progressão das especializações de carreira, independente da matrícula acadêmica na ULSA.
 - A carreira de oito níveis, XP, salários e jornadas está registrada em [clinical-working](../milestones/concluidas/clinical-working.md), encerrada por solicitação do usuário em 22/12/2026. Os cenários ingame ainda aguardam validação. A ULSA não concede XP nem altera a carreira; consulte [decisão ULSA](../decisoes/universidade-ulsa.md).
 - Decidir se callouts de níveis anteriores continuam disponíveis e se o jogador pode ocupar várias chefias.
 - Definir seleção, concorrência, aceitação e recusa de callouts. A milestone [LSHP](../milestones/concluidas/lshp.md) oferece Nenhuma, Baixa, Média e Alta com intervalos de 60, 30 e 15 minutos de jogo para os três níveis ativos.
-- Decidir escopo de perfil persistente, residência, veículo e histórico de carreira.
+- Definir persistência de veículos e histórico de carreira, além do comportamento ao trocar de médico. A residência usa portfólio separado associado ao ID persistente do médico, conforme a [decisão LS Real Estate](../decisoes/ls-real-estate.md).
 
 ## Atendimento e build
 

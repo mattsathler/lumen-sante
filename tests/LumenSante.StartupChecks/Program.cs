@@ -35,6 +35,7 @@ internal static partial class Program
             CharacterProfiles();
             DoctorWalletChecks();
             PhoneAppChecks();
+            EstateChecks();
             HealthChecks();
             DutyChecks();
             ClinicalChecks();

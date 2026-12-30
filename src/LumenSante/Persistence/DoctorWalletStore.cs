@@ -44,6 +44,7 @@ namespace LumenSante.Persistence
         private sealed class Document
         {
             public int Version { get; set; } = 2;
+            public Dictionary<string, string> Primary { get; set; } = new Dictionary<string, string>();
             public Dictionary<string, int> Balances { get; set; } = new Dictionary<string, int>();
             public Dictionary<string, List<LedgerRecord>> Ledger { get; set; } = new Dictionary<string, List<LedgerRecord>>();
         }
@@ -184,6 +185,7 @@ namespace LumenSante.Persistence
             if (!data.Balances.ContainsKey(id ?? string.Empty)) return true;
             var next = Copy();
             next.Balances.Remove(id);
+            next.Primary.Remove(id);
             next.Ledger.Remove(id);
             return Commit(next);
         }
@@ -219,9 +221,22 @@ namespace LumenSante.Persistence
             return Commit(next);
         }
 
+        internal string Primary(string id) => data.Primary.TryGetValue(id, out var key) ? key : null;
+
+        internal bool MarkHome(string id, string acquisition)
+        {
+            if (!data.Ledger.TryGetValue(id, out var entries) ||
+                (acquisition != null && !entries.Any(e => e.Id == acquisition && e.Origin.StartsWith("estate/") && e.Amount < 0))) return false;
+            var next = Copy();
+            if (acquisition == null) next.Primary.Remove(id);
+            else next.Primary[id] = acquisition;
+            return Commit(next);
+        }
+
         private Document Copy()
         {
             var copy = new Document { Version = CurrentVersion, Balances = new Dictionary<string, int>(data.Balances) };
+            copy.Primary = new Dictionary<string, string>(data.Primary);
             foreach (var item in data.Ledger)
                 copy.Ledger.Add(item.Key, item.Value.Select(record => record.Copy()).ToList());
             return copy;
@@ -288,6 +303,7 @@ namespace LumenSante.Persistence
         private static bool ValidDocument(Document value)
         {
             if (value == null || value.Version != CurrentVersion || value.Balances == null || value.Ledger == null) return false;
+            if (value.Primary == null || value.Primary.Any(p => !value.Balances.ContainsKey(p.Key) || !ValidId(p.Value))) return false;
             if (value.Balances.Any(item => !ValidId(item.Key) || item.Value < 0)) return false;
             if (value.Ledger.Any(item => !ValidId(item.Key) || !value.Balances.ContainsKey(item.Key) || item.Value == null)) return false;
             if (value.Balances.Keys.Any(id => !value.Ledger.ContainsKey(id))) return false;

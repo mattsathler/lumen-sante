@@ -23,6 +23,7 @@ internal static partial class Program
     private sealed class FakeWorld : IStartupWorld, IEditorReturnWorld
     {
         public bool Ready { get; set; } = true;
+        public bool ReadyExceptCollision { get; set; }
         public bool CanSaveClock => !Interrupted && !Switching;
         private DateTime gameTime = new DateTime(2013, 12, 20, 8, 0, 0);
         internal bool IgnoreClockWrites;

@@ -12,7 +12,7 @@ namespace LumenSante.Characters
         private const float X = 409.02f, Y = -1000.8f, Z = -100f;
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private int preview, camera, originalPlayer;
-        private readonly MugshotInterior interior;
+        private readonly StreamedInterior interior;
         private bool wasFrozen, wasVisible, focus, rendering, applied, closeup;
         private bool? female;
         private bool defaults;
@@ -20,7 +20,7 @@ namespace LumenSante.Characters
         internal bool Ready => preview != 0 && applied;
         internal int PedHandle => preview;
         internal CharacterEditorScene(Action<string> log)
-        { interior = new MugshotInterior(new NativeMugshotStreaming(), log); }
+        { interior = new StreamedInterior(new NativeInteriorStreaming(), log); }
 
         internal static int RemoveOrphanedPreviews()
         {

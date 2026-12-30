@@ -39,7 +39,7 @@ Copy-Item -LiteralPath (Join-Path $workspace 'Dependencies\LemonUI.LICENSE.txt')
 Copy-Item -LiteralPath (Join-Path $workspace 'Assets\astra-os\PIXEL-ICONS.txt') -Destination $package -Force
 $packageAssets = Join-Path $package 'LumenSante\assets'
 New-Item -ItemType Directory -Path $packageAssets -Force | Out-Null
-foreach ($folder in 'phone', 'lshp', 'material-icons') {
+foreach ($folder in 'phone', 'lshp', 'material-icons', 'real-estate') {
     Copy-Item -LiteralPath (Join-Path $assetSource $folder) -Destination $packageAssets -Recurse -Force
 }
 # Incremental builds may still contain artwork from the previous HUD.

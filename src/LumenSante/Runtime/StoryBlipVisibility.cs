@@ -37,11 +37,21 @@ namespace LumenSante.Runtime
         {
             if (!doctorActive) { Restore(); return; }
             int playerBlip = Function.Call<int>(Hash.GET_MAIN_PLAYER_BLIP_ID);
+            int waypoint = WaypointTeleporter.ActiveWaypoint();
             var existing = new HashSet<int>();
             foreach (var blip in World.GetAllBlips())
             {
                 if (!blip.Exists()) continue;
                 existing.Add(blip.Handle);
+                if (blip.Handle == waypoint)
+                {
+                    if (hidden.TryGetValue(waypoint, out var original))
+                    {
+                        Function.Call(Hash.SET_BLIP_DISPLAY, waypoint, original.Display);
+                        hidden.Remove(waypoint);
+                    }
+                    continue;
+                }
                 if (blip.Handle == playerBlip || owned.Contains(blip.Handle)) continue;
                 if (!hidden.TryGetValue(blip.Handle, out var previous))
                 {

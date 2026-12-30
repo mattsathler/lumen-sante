@@ -19,9 +19,10 @@ namespace LumenSante.Interface
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                 g.FillPath(shade, screen);
-                var ink = Color.FromArgb(15, 36, 57);
+                bool estate = appName == "LS Real Estate";
+                var ink = estate ? EstateArtwork.Ink : Color.FromArgb(15, 36, 57);
                 var accent = modal.Destructive || appName == "Maze Bank" ? Color.FromArgb(174, 32, 49) :
-                    appName == "Ride4U" ? Color.FromArgb(175, 66, 5) : Color.FromArgb(24, 73, 111);
+                    estate ? EstateArtwork.Teal : appName == "Ride4U" ? Color.FromArgb(175, 66, 5) : Color.FromArgb(24, 73, 111);
 
                 void Box(int x, int y, int width, int height, int radius, Color color)
                 {
@@ -47,7 +48,7 @@ namespace LumenSante.Interface
                     Text(text, 16, new RectangleF(left, PhoneModal.ButtonTop, right - left, PhoneModal.ButtonHeight), foreground, true, true);
                 }
                 if (modal.Confirm != null)
-                    Button("Cancelar", PhoneModal.Left, 180 - PhoneModal.Gap, Color.FromArgb(233, 239, 244), ink);
+                    Button(estate ? "Cancel" : "Cancelar", PhoneModal.Left, 180 - PhoneModal.Gap, Color.FromArgb(233, 239, 244), ink);
                 Button(modal.Button, modal.Confirm == null ? PhoneModal.Left : 180 + PhoneModal.Gap,
                     PhoneModal.Right, accent, Color.White);
             }

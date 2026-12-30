@@ -16,6 +16,7 @@ namespace LumenSante.Characters
         private enum Page { Closed, List, Profile, Editor, Character, Wardrobe, Heritage, Features, Appearance, Clothing, Props, Delete, Discard }
         private readonly CharacterProfileStore store;
         private readonly DoctorWalletStore wallets;
+        internal DoctorWalletStore EstateWallet => wallets;
         internal AcademicStore Academics { get; }
         private readonly CharacterMenu menu;
         private readonly Action<string> log;
@@ -117,6 +118,7 @@ namespace LumenSante.Characters
             }
         }
         internal Func<string, bool> ForgetSession { get; set; }
+        internal Func<bool> InResidence { get; set; }
         internal Func<string, bool> ForgetVehicle { get; set; }
         internal Func<string, bool> RestoreVehicle { get; set; }
 
@@ -388,7 +390,14 @@ namespace LumenSante.Characters
             if (!store.Writable) throw new InvalidOperationException(store.Error);
             draft = store.Copy(profile);
             editResetClothing = resetClothing;
-            if (!resetClothing)
+            if (!resetClothing && InResidence?.Invoke()==true)
+            {
+                // Never start a native sky switch from a streamed apartment.
+                Function.Call(Hash.DO_SCREEN_FADE_OUT,250);
+                editTransition=4;
+                editTransitionStarted=DateTime.UtcNow;
+            }
+            else if (!resetClothing)
             {
                 Function.Call(Hash.SWITCH_TO_MULTI_FIRSTPART, Game.Player.Character.Handle, 0, 1);
                 editTransition = 1;
@@ -419,6 +428,7 @@ namespace LumenSante.Characters
                     editTransition = 3;
                     return;
                 }
+                if (editTransition == 4 && Function.Call<bool>(Hash.IS_SCREEN_FADED_OUT)) editTransition=3;
                 if (editTransition == 3 && !Function.Call<bool>(Hash.IS_PLAYER_SWITCH_IN_PROGRESS))
                 {
                     scene = new CharacterEditorScene(log);
@@ -747,7 +757,7 @@ namespace LumenSante.Characters
                 if (keyboard) Function.Call(Hash.CANCEL_ONSCREEN_KEYBOARD);
                 if (editTransition != 0)
                 {
-                    Function.Call(Hash.STOP_PLAYER_SWITCH);
+                    if (editTransition==1 || editTransition==2) Function.Call(Hash.STOP_PLAYER_SWITCH);
                     Function.Call(Hash.DO_SCREEN_FADE_IN, 0);
                     editTransition = 0;
                 }
