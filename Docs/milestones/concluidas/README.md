@@ -17,3 +17,4 @@
 - [patients-diseases](patients-diseases.md) foi entregue por aceite do usuário em 28/12/2026.
 - [LS Real Estate — Wild Oats](ls-real-estate-wild-oats.md) — entregue em 30/12/2026.
 - [LS Real Estate — alto padrão](ls-real-estate-high-end.md) — entregue em 30/12/2026.
+- [LS Real Estate](ls-real-estate.md) — entregue em 30/12/2026.

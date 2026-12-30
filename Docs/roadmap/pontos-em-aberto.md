@@ -8,8 +8,8 @@
 
 ## Regras de carreira e mundo aberto
 
-- Definir compras/trocas de carros, garagens, compartilhamento de endereços e comportamento ao trocar de personagem durante a sessão. Compra, venda e portfólio de residências estão detalhados na [milestone LS Real Estate](../milestones/em-andamento/ls-real-estate.md). A implementação local da concessão do Blista inicial e recuperação pelo F6 está na [player-vehicle](../milestones/concluidas/player-vehicle.md); falta validação no Enhanced.
-- Qualificar no GTA V Enhanced os endereços e interiores candidatos descritos em [LS Real Estate](../milestones/em-andamento/ls-real-estate.md). A milestone [player-vehicle](../milestones/concluidas/player-vehicle.md) documenta separadamente a âncora de busca do ponto fixo e aguarda confirmar vaga/heading no jogo.
+- Definir compras/trocas de carros, garagens, compartilhamento de endereços e comportamento ao trocar de personagem durante a sessão. Compra, venda e portfólio de residências estão detalhados na [milestone LS Real Estate](../milestones/concluidas/ls-real-estate.md). A implementação local da concessão do Blista inicial e recuperação pelo F6 está na [player-vehicle](../milestones/concluidas/player-vehicle.md); falta validação no Enhanced.
+- Qualificar no GTA V Enhanced os endereços e interiores candidatos descritos em [LS Real Estate](../milestones/concluidas/ls-real-estate.md). A milestone [player-vehicle](../milestones/concluidas/player-vehicle.md) documenta separadamente a âncora de busca do ponto fixo e aguarda confirmar vaga/heading no jogo.
 - Definir seleção e troca entre médicos, limites de perfis, persistência por personagem e comportamento de plantões ou missões ativos durante a troca.
 - Definir atributos editáveis e regras de exclusão de médicos com carreira, agenda ou histórico existentes.
 - Definir estado inicial e aquisição/progressão das especializações de carreira, independente da matrícula acadêmica na ULSA.

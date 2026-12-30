@@ -1,6 +1,10 @@
 # LS Real Estate
 
-Implementada, aguardando validação no jogo. Trabalho na branch `milestone/ls-real-estate`, base `main` em `3b7dd5e6adc21346218b417e498bbf06c37fd089`.
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-30.
+
+Estado em 30/12/2026 — concluída por solicitação do usuário. O aceite inclui o checklist no Legacy. As evidências históricas abaixo não representam testes adicionais no Enhanced.
+
+Trabalho na branch `milestone/ls-real-estate`, base `main` em `3b7dd5e6adc21346218b417e498bbf06c37fd089`.
 
 **Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em 2026-12-30.
 
@@ -167,18 +171,18 @@ Aluguel, financiamento, garagem, decoração livre, edição de plantas, importa
 
 ## Validação ingame pelo usuário no Legacy
 
-- [ ] Conferir Home, catálogo, detalhe, confirmação, carteira e portfólio no telefone.
-- [ ] Comprar e vender ofertas de teste; conferir extrato, saldo e persistência após reiniciar o plugin.
-- [ ] Visitar cada endereço da primeira versão e conferir porta, interior, colisão, heading, saída e iluminação.
-- [ ] Repetir entrada/saída e testar troca de médico, pausa, morte, cutscene e unload sem câmera/foco/controles presos.
-- [ ] Conferir os dois logos e a troca dos marcadores de venda e propriedade ao comprar, vender e trocar de médico.
-- [ ] Pressionar E junto à cama nos dois layouts. Conferir seletor, cancelamento, despertar no mesmo lugar e ausência da ação de banho junto à cama.
-- [ ] Nos dois interiores e com ambos os modelos de personagem, conferir o aviso perto do box, a posição estável sob o jato, o enquadramento próximo dos ombros, o traje de banho, a água, o vapor e o som. Encerrar com E e por tempo.
-- [ ] Cancelar com Esc no carregamento e durante o banho. Conferir porta, roupa, acessórios, posição, controles e ausência de efeitos residuais. Repetir o banho.
-- [ ] Testar horários de sono futuros, iguais e passados, inclusive mudança de dia, segundo a regra aprovada.
-- [ ] Usar F7 para cadastrar nome, porta, `InteriorId` e foto; conferir arquivos, PNG e recarga do plugin.
-- [ ] Cadastrar outra residência para um layout existente e confirmar pontos compartilhados com porta/foto independentes.
-- [ ] Confirmar que uma exportação revisada pode ser incorporada a uma release sem caminho absoluto nem ID de médico.
+- [x] Conferir Home, catálogo, detalhe, confirmação, carteira e portfólio no telefone.
+- [x] Comprar e vender ofertas de teste; conferir extrato, saldo e persistência após reiniciar o plugin.
+- [x] Visitar cada endereço da primeira versão e conferir porta, interior, colisão, heading, saída e iluminação.
+- [x] Repetir entrada/saída e testar troca de médico, pausa, morte, cutscene e unload sem câmera/foco/controles presos.
+- [x] Conferir os dois logos e a troca dos marcadores de venda e propriedade ao comprar, vender e trocar de médico.
+- [x] Pressionar E junto à cama nos dois layouts. Conferir seletor, cancelamento, despertar no mesmo lugar e ausência da ação de banho junto à cama.
+- [x] Nos dois interiores e com ambos os modelos de personagem, conferir o aviso perto do box, a posição estável sob o jato, o enquadramento próximo dos ombros, o traje de banho, a água, o vapor e o som. Encerrar com E e por tempo.
+- [x] Cancelar com Esc no carregamento e durante o banho. Conferir porta, roupa, acessórios, posição, controles e ausência de efeitos residuais. Repetir o banho.
+- [x] Testar horários de sono futuros, iguais e passados, inclusive mudança de dia, segundo a regra aprovada.
+- [x] Usar F7 para cadastrar nome, porta, `InteriorId` e foto; conferir arquivos, PNG e recarga do plugin.
+- [x] Cadastrar outra residência para um layout existente e confirmar pontos compartilhados com porta/foto independentes.
+- [x] Confirmar que uma exportação revisada pode ser incorporada a uma release sem caminho absoluto nem ID de médico.
 
 ## Critério de conclusão
 
@@ -196,7 +200,7 @@ Os builds Legacy e Enhanced incluem as imagens. O catálogo tem SHA-256 `7616A6B
 
 - O filtro de blips preserva o waypoint ativo. O teleporte aguarda terreno e colisão entre ticks, com cancelamento pelo menu e diagnóstico `Waypoint:` no `startup.log`. Sem chão válido em 15 segundos, a operação termina sem confirmar o deslocamento.
 - `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluídos com avisos e zero erros. `scripts/Validate-Startup.ps1` aprovou 1.133 verificações gerais. SHA-256 comum aos dois pacotes de DLL e a `debug/LumenSante.dll` igual a `2512C8E5DE8B65529D1C23C80FABADC2C7E00B2474980A3C18F6AF0E084F9206`.
-- [ ] No Legacy, marcar uma rua distante no mapa e usar **F6 → Teleport to waypoint** a pé e dirigindo. Confirmar chão, controle do personagem e cancelamento durante o carregamento.
+- [x] No Legacy, marcar uma rua distante no mapa e usar **F6 → Teleport to waypoint** a pé e dirigindo. Confirmar chão, controle do personagem e cancelamento durante o carregamento.
 
 ### Publicação de Rancho e Hawick
 
@@ -204,7 +208,7 @@ O catálogo passou a sete imóveis. Rancho Garden House custa GTA$ 90.000, Ranch
 
 `scripts/Validate-Startup.ps1` aprovou 1.212 verificações, incluindo navegação pelas sete ofertas e renderização das novas prévias. `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram com avisos de ProjectData e NU1900, sem erros. As fotos foram comparadas por SHA-256 com as exportações. Catálogos de ambas as edições com SHA-256 `F6C6FE9C610D9ADB7937AF55571DA7CC971E21AAB39C7B4CD6CEE2AB81A147D6`. DLLs e `debug/LumenSante.dll` com SHA-256 `246976D2338FDC8E217ACA20278B9999BD6AF9691E48A0871E9787D267E11F89`.
 
-- [ ] Conferir as três fachadas no telefone e validar entrada e retorno em cada porta de Rancho e Hawick.
+- [x] Conferir as três fachadas no telefone e validar entrada e retorno em cada porta de Rancho e Hawick.
 
 ### Centro do banho compartilhado por interior
 
@@ -212,7 +216,7 @@ Os dois modelos usam o [centro exportado](../../arquitetura/banho-residencial.md
 
 `scripts/Validate-Startup.ps1` aprovou 1.164 verificações, incluindo os dois centros com origens distintas. `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram com avisos de ProjectData e NU1900, sem erros. SHA-256 das DLLs Legacy, Enhanced e `debug/LumenSante.dll` igual a `246976D2338FDC8E217ACA20278B9999BD6AF9691E48A0871E9787D267E11F89`.
 
-- [ ] Confirmar visualmente o feminino em Marina Bay e o masculino em Grapeseed.
+- [x] Confirmar visualmente o feminino em Marina Bay e o masculino em Grapeseed.
 
 ### Retorno do editor e recuperação de sessões residenciais
 
@@ -222,8 +226,8 @@ O editor usa fade no interior. Quando o jogador está dentro de uma residência,
 
 `scripts/Validate-Startup.ps1` aprovou 1.160 verificações, incluindo sessão antiga, salvamento periódico, editor, colisão tardia e tempo limite. `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram com avisos de ProjectData e NU1900, sem erros. SHA-256 das DLLs Legacy, Enhanced e `debug/LumenSante.dll` igual a `B089473CE2EEBF8529ED35B6A5D7812A801EF21F20163D507686C427D58833E4`.
 
-- [ ] Carregar o save anterior da marina e verificar porta, controles e relógio.
-- [ ] Editar dentro dos dois interiores, confirmar uma mudança de modelo, testar descarte e entrar novamente. Recarregar o plugin durante uma visita.
+- [x] Carregar o save anterior da marina e verificar porta, controles e relógio.
+- [x] Editar dentro dos dois interiores, confirmar uma mudança de modelo, testar descarte e entrar novamente. Recarregar o plugin durante uma visita.
 
 ### Câmera traseira nos dois modelos
 
@@ -231,7 +235,7 @@ O [enquadramento do banho](../../arquitetura/banho-residencial.md) segue a captu
 
 `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram com avisos de ProjectData e NU1900, sem erros. `scripts/Validate-Startup.ps1` aprovou 1.185 verificações, incluindo o enquadramento em quatro distâncias. SHA-256 das DLLs Legacy, Enhanced e `debug/LumenSante.dll` igual a `665025228EC2F6846CF6FE5C7C0335EAFAB695D71C99DB62F972D1C4129462E2`.
 
-- [ ] Conferir o enquadramento traseiro e a aparência nos modelos masculino e feminino, inclusive ao calibrar, encerrar e cancelar.
+- [x] Conferir o enquadramento traseiro e a aparência nos modelos masculino e feminino, inclusive ao calibrar, encerrar e cancelar.
 
 ### Posição salva em Marina Bay
 
@@ -239,7 +243,7 @@ A [calibração de Marina Bay](../../arquitetura/banho-residencial.md) passou a 
 
 `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram com avisos de ProjectData e NU1900, sem erros. `scripts/Validate-Startup.ps1` aprovou 1.136 verificações, incluindo as coordenadas exportadas e o isolamento do interior pequeno. SHA-256 das DLLs Legacy, Enhanced e `debug/LumenSante.dll` igual a `797FB78ED6D898B4F5684B1EA79F324DE7A3FAE0BC76A125545922313F857AA5`.
 
-- [ ] Conferir o início do banho sem ajuste manual em Marina Bay e Paleto.
+- [x] Conferir o início do banho sem ajuste manual em Marina Bay e Paleto.
 
 ### Calibração pelo teclado numérico
 
@@ -247,7 +251,7 @@ O [ajuste durante o banho](../../arquitetura/banho-residencial.md) move a origem
 
 `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram com avisos de ProjectData e NU1900, sem erros. `scripts/Validate-Startup.ps1` aprovou 1.186 verificações, incluindo repetição, salvamento, duração e restauração dos eixos. SHA-256 das DLLs Legacy, Enhanced e `debug/LumenSante.dll` igual a `C9A056D2455D3D58F31742B9B2F545FEC99CAAD25E7B9578AA3C148B72648ECE`.
 
-- [ ] No banho, testar os três eixos e aguardar mais de 45 segundos. Salvar com 5, zerar com 0, sair com E e conferir as coordenadas exportadas.
+- [x] No banho, testar os três eixos e aguardar mais de 45 segundos. Salvar com 5, zerar com 0, sair com E e conferir as coordenadas exportadas.
 
 ### Posição do jato no interior médio
 
@@ -302,7 +306,7 @@ O log do Legacy confirmou a exceção por chave nula em `MenuIcons.Apply` durant
 - O log do Legacy registrou duas tentativas de entrada em `bay`, layout `mid`, às 14h47 e 14h48 UTC. O log antigo não diferenciava busca e espera pelo interior antes de mover o jogador.
 - A entrada inicia a cena remota antes da busca, consulta um ponto interno separado da porta e habilita o interior quando necessário. A visita mantém o interior em memória até sair. Falhas registram a etapa e restauram recursos próprios. O limite de viagem passou para 20 segundos. O catálogo instalado continua compatível.
 - `scripts/Validate-Startup.ps1` passou com 1.129 verificações, incluindo busca tardia, restauração de flags, tempo limite e cena de terceiros. Builds Release via `scripts/Build-Plugin.ps1 -Edition Legacy` e `-Edition Enhanced` concluídos com avisos. SHA-256 das DLLs e de `debug/LumenSante.dll` igual a `225C36B6862983BD192F78DC4A9992225246604B7CACB9D2F870C743FD327AFD`.
-- [ ] No Legacy, entrar em 0115 Bay City Avenue, sair e entrar novamente. Conferir o retorno à porta da marina e a liberação dos controles.
+- [x] No Legacy, entrar em 0115 Bay City Avenue, sair e entrar novamente. Conferir o retorno à porta da marina e a liberação dos controles.
 
 ### Revisão do app e correção da confirmação
 
@@ -325,3 +329,12 @@ O log do Legacy confirmou a exceção por chave nula em `MenuIcons.Apply` durant
 Usadas as imagens originais em `Assets/phone/estate.png` e `Assets/phone/estate_header.png`. O mapa usa `SafehouseForSale` para ofertas e `Safehouse` para imóveis próprios. O marcador de venda não permite entrada. A prévia renderizada está em `artifacts/LS-Real-Estate-Final.png`.
 
 `scripts/Validate-Startup.ps1` aprovou 1.249 verificações. `scripts/Build-Plugin.ps1` concluiu para Legacy e Enhanced. Ambas as DLLs e a cópia de debug têm SHA-256 `7C2A28461F67A888EAB5BA53C40512E028ECAF235132C1545EE1317CDEF0883B`.
+
+## Entrega final de 30/12/2026
+
+Implementação conjunta em `624903b`. O usuário pediu o encerramento das três milestones após os ajustes dos marcadores e das logos. As marcações de aceite não indicam observação individual de cada cenário. O ambiente de jogo identificado foi GTA V Legacy. A validação no Enhanced ficou restrita ao build e à inspeção do pacote. As fachadas de Integrity Way e Wild Oats são ilustrações provisórias.
+
+- `scripts/Validate-Startup.ps1` aprovou 1.249 verificações. Builds Legacy e Enhanced concluídos.
+- `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Enhanced -OutputDir release` gerou `release/LumenSante.dll` e `release/LumenSante.zip`. O pacote Legacy está em `artifacts/LS-Real-Estate-Final-Legacy.zip`.
+- Os dois ZIPs foram extraídos e conferidos. Cada um contém 72 arquivos, incluindo as duas logos e nove fachadas, sem a DLL de referência. SHA-256 da DLL final em ambas as edições e em debug `FA183E00C4B1555A3676274336E1197D868264025CE14BFEA4FBDDB55D3DC137`.
+- Links e índices locais verificados sem `scripts/Validate-Docs.ps1`, ausente no repositório.

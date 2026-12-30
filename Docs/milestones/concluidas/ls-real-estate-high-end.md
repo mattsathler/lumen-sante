@@ -24,7 +24,7 @@ Começar por uma unidade para validar piso, iluminação, vista das janelas e co
 
 ## Dependências e limites
 
-- Seguir a [decisão imobiliária](../../decisoes/ls-real-estate.md), a [milestone base](../em-andamento/ls-real-estate.md) e a [calibração do banho](../../arquitetura/banho-residencial.md). Usar os recursos do jogo instalado via SHVDNE v3. O projeto antigo é apenas referência histórica.
+- Seguir a [decisão imobiliária](../../decisoes/ls-real-estate.md), a [milestone base](../concluidas/ls-real-estate.md) e a [calibração do banho](../../arquitetura/banho-residencial.md). Usar os recursos do jogo instalado via SHVDNE v3. O projeto antigo é apenas referência histórica.
 - O F7 já enumera `EstateCatalog.Layouts`. O carregamento usa `NativeInteriorStreaming` e `StreamedInterior`. A entrada, a área de visita e a recuperação de sessão dependem de `InteriorLayout`. O banho reconhece `low`, `mid`, `high` e `stilt`.
 - Fora do escopo ficam garagem, personalização, outros apartamentos de luxo, mudanças de preço dos imóveis atuais e distribuição de arquivos do GTA.
 
