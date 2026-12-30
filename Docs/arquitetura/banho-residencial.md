@@ -25,7 +25,7 @@ Cada interior usa o mesmo centro para os dois modelos. O deslocamento é calcula
 | Marina Bay e Paleto | Masculina de Marina Bay | `346.81280, -995.57480, -99.08958` |
 | Grapeseed e Sandy Shores | Feminina de Grapeseed | `254.54950, -1000.74000, -99.01000` |
 
-Na [prévia de alto padrão](../milestones/em-andamento/ls-real-estate-high-end.md), o box tem calibração independente. Sem ponto gravado, a porta do box e a altura atual do jogador orientam a cena. **F7 → Record shower and facing** grava o centro e a direção do personagem para as duas animações. A origem da cena compensa a posição e a rotação iniciais do clipe. A câmera recua 1,15 m e a água começa sobre o centro. A posição precisa de validação no jogo.
+Na [prévia de alto padrão](../milestones/concluidas/ls-real-estate-high-end.md), o box tem calibração independente. Sem ponto gravado, a porta do box e a altura atual do jogador orientam a cena. **F7 → Record shower and facing** grava o centro e a direção do personagem para as duas animações. A origem da cena compensa a posição e a rotação iniciais do clipe. A câmera recua 1,15 m e a água começa sobre o centro. A posição precisa de validação no jogo.
 
 Novos ajustes do teclado numérico partem desse padrão e o **0** volta a ele.
 

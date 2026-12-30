@@ -200,7 +200,7 @@ Os builds Legacy e Enhanced incluem as imagens. O catálogo tem SHA-256 `7616A6B
 
 ### Publicação de Rancho e Hawick
 
-O catálogo passou a sete imóveis. Rancho Garden House custa GTA$ 90.000, Rancho Corner House custa GTA$ 100.000 e 1143 Hawick Heights custa GTA$ 160.000. Os nomes e preços são escolhas editoriais. As três fichas mantêm IDs, imagens, portas, orientações e interior `low` do F7. O [interior de alto padrão](../em-andamento/ls-real-estate-high-end.md) está em desenvolvimento separado.
+O catálogo passou a sete imóveis. Rancho Garden House custa GTA$ 90.000, Rancho Corner House custa GTA$ 100.000 e 1143 Hawick Heights custa GTA$ 160.000. Os nomes e preços são escolhas editoriais. As três fichas mantêm IDs, imagens, portas, orientações e interior `low` do F7. O [interior de alto padrão](../concluidas/ls-real-estate-high-end.md) integra a entrega final.
 
 `scripts/Validate-Startup.ps1` aprovou 1.212 verificações, incluindo navegação pelas sete ofertas e renderização das novas prévias. `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram com avisos de ProjectData e NU1900, sem erros. As fotos foram comparadas por SHA-256 com as exportações. Catálogos de ambas as edições com SHA-256 `F6C6FE9C610D9ADB7937AF55571DA7CC971E21AAB39C7B4CD6CEE2AB81A147D6`. DLLs e `debug/LumenSante.dll` com SHA-256 `246976D2338FDC8E217ACA20278B9999BD6AF9691E48A0871E9787D267E11F89`.
 

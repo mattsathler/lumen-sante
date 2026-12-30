@@ -18,7 +18,7 @@ Para encerrar uma milestone aceita e gerar o pacote final, siga [close-milestone
 - [ULSA Events](concluidas/ulsa-events.md): eventos acadêmicos opcionais distribuídos pelo mapa e integrados ao rating e Maze Bank.
 - [Ride4U](concluidas/ride4u.md): app de compra/venda, gestão da frota e oficina; encerrada por solicitação do usuário em 19/12/2026, com cenários ingame mantidos sem confirmação.
 - [LS Real Estate](em-andamento/ls-real-estate.md): app imobiliário, imóveis acessíveis no jogo e sono com horário escolhido.
-- [LS Real Estate — alto padrão](em-andamento/ls-real-estate-high-end.md) — piloto do interior de luxo.
+- [LS Real Estate — alto padrão](concluidas/ls-real-estate-high-end.md) — piloto do interior de luxo.
 - [LS Real Estate — Wild Oats](concluidas/ls-real-estate-wild-oats.md) — casa de encosta em Vinewood Hills.
 - [Time Adjustments](concluidas/time-adjustments.md) foi encerrada em 18/12/2026 com o ajuste da duração dos dias e noites.
 - [phone-agenda](concluidas/phone-agenda.md): agenda pessoal do médico com eventos oficiais e plantões futuros.

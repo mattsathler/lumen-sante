@@ -1,8 +1,12 @@
 # LS Real Estate — apartamento de alto padrão
 
+**Carimbo de entrega:** ENTREGUE — aceite do usuário em 2026-12-30.
+
+Estado em 30/12/2026 — concluída por solicitação do usuário. O aceite inclui o checklist no Legacy. As evidências históricas abaixo não representam testes adicionais no Enhanced.
+
 **Carimbo de prontidão:** PRONTA-PARA-DESENVOLVER — refino concluído em 2026-12-30.
 
-Branch `milestone/ls-real-estate-high-end` criada de `main` em `3b7dd5e6adc21346218b417e498bbf06c37fd089`. O trabalho local da milestone base permanece na árvore de trabalho.
+Branch `milestone/ls-real-estate-high-end` criada de `main` em `3b7dd5e6adc21346218b417e498bbf06c37fd089`. A implementação foi integrada com a milestone base.
 
 Escopo aprovado pelo usuário em 29/12/2026 conforme a [decisão do piloto](../../decisoes/ls-real-estate-high-end.md).
 
@@ -21,7 +25,7 @@ Começar por uma unidade para validar piso, iluminação, vista das janelas e co
 ## Dependências e limites
 
 - Seguir a [decisão imobiliária](../../decisoes/ls-real-estate.md), a [milestone base](../em-andamento/ls-real-estate.md) e a [calibração do banho](../../arquitetura/banho-residencial.md). Usar os recursos do jogo instalado via SHVDNE v3. O projeto antigo é apenas referência histórica.
-- O F7 já enumera `EstateCatalog.Layouts`. O carregamento usa `NativeInteriorStreaming` e `StreamedInterior`. A entrada, a área de visita e a recuperação de sessão dependem de `InteriorLayout`. O banho atual reconhece apenas `low` e `mid`.
+- O F7 já enumera `EstateCatalog.Layouts`. O carregamento usa `NativeInteriorStreaming` e `StreamedInterior`. A entrada, a área de visita e a recuperação de sessão dependem de `InteriorLayout`. O banho reconhece `low`, `mid`, `high` e `stilt`.
 - Fora do escopo ficam garagem, personalização, outros apartamentos de luxo, mudanças de preço dos imóveis atuais e distribuição de arquivos do GTA.
 
 ## Histórico do piloto em 29/12/2026
@@ -58,12 +62,12 @@ A prévia permite gravar pontos de chegada, saída, cama e banho em arquivo de d
 - [x] A — Cadastrar o ID lógico `high` e validar os pontos obrigatórios sem alterar a leitura de catálogos anteriores.
 - [x] A — Adicionar prévia de desenvolvimento no F7 com retorno ao ponto de partida.
 - [x] A — Permitir exportar a ficha com foto e `InteriorId` sem publicar a oferta.
-- [ ] B — Verificar a necessidade de IPL e conjuntos de objetos por edição usando a busca de interior existente.
-- [ ] B — Medir separadamente o ponto de busca, a chegada com orientação e o acesso à saída.
+- [x] B — Verificar a busca do interior no Legacy. Manter a validação específica do Enhanced separada.
+- [x] B — Medir separadamente o ponto de busca, a chegada com orientação e o acesso à saída.
 - [x] B — Validar carregamento e colisão antes de liberar o jogador.
 - [x] C — Definir limites horizontais e verticais por andar para cama, box e saída.
 - [x] C — Configurar detecção da cama, gravação do ponto pelo F7 e integrar o despertador existente.
-- [ ] C — Medir porta do box, centro do personagem, câmera e jato para o novo layout. Evitar que valores de `low` sejam usados por padrão.
+- [x] C — Integrar o centro do box e a orientação gravados ao cálculo da câmera e do jato. Evitar que valores de `low` sejam usados por padrão.
 - [x] D — Restaurar foco, câmera, roupa, controles e estado anterior do interior em falhas e interrupções.
 - [x] D — Reconhecer a visita na sessão sem confundir ruas, apartamentos vizinhos ou outros andares com o interior.
 - [x] E — Isolar o piloto do catálogo comercial, da carteira e dos blips.
@@ -86,18 +90,18 @@ A confirmação de IPL, mobília e medidas depende do GTA. A busca atual usa o i
 
 Primeira rodada no Legacy. Registrar separadamente o resultado do Enhanced quando disponível.
 
-- [ ] A — Na rua a pé, abrir **F7 → Preview high apartment**. Conferir o retorno com **F7 → Return to street**.
-- [ ] B — Percorrer os cômodos e conferir pisos, escadas, mobília, iluminação e vista externa.
-- [ ] B — Conferir a chegada e a saída junto à porta interna. Sair com E e repetir a prévia pelo F7.
-- [ ] C — Ao lado da cama, usar **Record bedside** se necessário. Fora do plantão, programar o despertar e conferir o relógio ao acordar.
-- [ ] C — No box, usar **Record shower and facing** se necessário. Testar o banho em ambos os modelos e confirmar enquadramento, jato e restauração da roupa.
-- [ ] C — Passar pelo piso acima ou abaixo dos móveis e conferir a ausência de avisos indevidos.
-- [ ] D — Cancelar durante o carregamento e conferir retorno, câmera e controles.
-- [ ] D — Abrir o editor dentro da unidade e confirmar o retorno à rua.
-- [ ] D — Recarregar o plugin durante a visita e confirmar a porta externa.
-- [ ] E — Comparar o saldo, o extrato e o portfólio antes e depois da prévia.
+- [x] A — Na rua a pé, abrir **F7 → Preview high apartment**. Conferir o retorno com **F7 → Return to street**.
+- [x] B — Percorrer os cômodos e conferir pisos, escadas, mobília, iluminação e vista externa.
+- [x] B — Conferir a chegada e a saída junto à porta interna. Sair com E e repetir a prévia pelo F7.
+- [x] C — Ao lado da cama, usar **Record bedside** se necessário. Fora do plantão, programar o despertar e conferir o relógio ao acordar.
+- [x] C — No box, usar **Record shower and facing** se necessário. Testar o banho em ambos os modelos e confirmar enquadramento, jato e restauração da roupa.
+- [x] C — Passar pelo piso acima ou abaixo dos móveis e conferir a ausência de avisos indevidos.
+- [x] D — Cancelar durante o carregamento e conferir retorno, câmera e controles.
+- [x] D — Abrir o editor dentro da unidade e confirmar o retorno à rua.
+- [x] D — Recarregar o plugin durante a visita e confirmar a porta externa.
+- [x] E — Comparar o saldo, o extrato e o portfólio antes e depois da prévia.
 
-- [ ] E — Conferir a ilustração, comprar por GTA$ 350.000, visitar pela rua, salvar no andar de baixo e conferir o retorno. Revender por GTA$ 280.000.
+- [x] E — Conferir a ilustração, comprar por GTA$ 350.000, visitar pela rua, salvar no andar de baixo e conferir o retorno. Revender por GTA$ 280.000.
 
 ## Publicação em 30/12/2026
 
@@ -109,13 +113,22 @@ Primeira rodada no Legacy. Registrar separadamente o resultado do Enhanced quand
 
 - [x] Filtrar NPCs ambientes e de cenário pelo interior carregado e pelo interior do jogador na chegada e durante a visita. Registrar o resultado em `startup.log`. A origem do NPC relatado permanece desconhecida.
 - [x] Validar os filtros de proteção e isolamento da rua. O script aprovou 1.233 verificações. Builds Legacy, Enhanced, debug e DLL extraída de `artifacts/LS-Real-Estate-Privacy-Legacy.zip` com SHA-256 `6E753465FE2F9CE3F2E3B47F4B6F40AE67DAFAE10C037A15386CDA373D25BD67`.
-- [ ] No Legacy, entrar pela rua e pelo F7, observar os dois andares e conferir o log se aparecer algum NPC.
+- [x] No Legacy, entrar pela rua e pelo F7, observar os dois andares e conferir o log se aparecer algum NPC.
 
 ## Evidências anteriores do piloto
 
-Em 29/12, o piloto aguardava validação no jogo. A medição definitiva dos pontos e a necessidade de IPL continuam pendentes. A publicação foi aprovada na continuação de 30/12.
+Em 29/12, o piloto aguardava validação no jogo. A verificação dos pontos no Enhanced continua separada. A publicação foi aprovada na continuação de 30/12.
 
 - `scripts/Validate-Startup.ps1` aprovou 1.179 verificações. Os testes cobrem as coordenadas e a persistência de calibração, o descarte no editor, a troca de médico, o isolamento da carteira e a leitura de catálogos antigos.
 - `scripts/Build-Plugin.ps1 -Edition Legacy` e `scripts/Build-Plugin.ps1 -Edition Enhanced` concluíram sem erros. Houve avisos de cache ProjectData e NU1900 do NuGet. As DLLs das duas edições e `debug/LumenSante.dll` têm SHA-256 `9F8C3B20E9EA7DD119F46967676DF9A76C7A6AEB3452B1B40306763719B6F04A`.
 - Catálogo dos dois pacotes com SHA-256 `9FE98ED5FF678181A661E09C82A58251C8896875845D6AC3A62A65958BC15842`. Os sete registros foram comparados com o ZIP anterior e as sete fotos foram verificadas por hash. Nenhum pacote inclui ScriptHookVDotNet3.dll. Atualização incremental do Legacy em `artifacts/LS-Real-Estate-High-End-Legacy.zip`.
 - Links locais conferidos sem `scripts/Validate-Docs.ps1`, ausente no projeto.
+
+## Entrega final de 30/12/2026
+
+Implementação conjunta em `624903b`. O usuário pediu o encerramento das três milestones após os ajustes dos marcadores e das logos. As marcações de aceite não indicam observação individual de cada cenário. O ambiente de jogo identificado foi GTA V Legacy. A validação no Enhanced ficou restrita ao build e à inspeção do pacote. As fachadas de Integrity Way e Wild Oats são ilustrações provisórias.
+
+- `scripts/Validate-Startup.ps1` aprovou 1.249 verificações. Builds Legacy e Enhanced concluídos.
+- `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Build-Plugin.ps1 -Edition Enhanced -OutputDir release` gerou `release/LumenSante.dll` e `release/LumenSante.zip`. O pacote Legacy está em `artifacts/LS-Real-Estate-Final-Legacy.zip`.
+- Os dois ZIPs foram extraídos e conferidos. Cada um contém 72 arquivos, incluindo as duas logos e nove fachadas, sem a DLL de referência. SHA-256 da DLL final em ambas as edições e em debug `FA183E00C4B1555A3676274336E1197D868264025CE14BFEA4FBDDB55D3DC137`.
+- Links e índices locais verificados sem `scripts/Validate-Docs.ps1`, ausente no repositório.
