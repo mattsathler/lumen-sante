@@ -1,6 +1,6 @@
 # Pontos em aberto
 
-- Validar [3655 Wild Oats Drive](../milestones/em-andamento/ls-real-estate-wild-oats.md) pela porta externa após a compra e trocar a ilustração quando houver uma captura do jogo.
+- Substituir a ilustração de [3655 Wild Oats Drive](../milestones/concluidas/ls-real-estate-wild-oats.md) quando houver uma captura do jogo.
 
 - Validar o [piloto de alto padrão](../milestones/em-andamento/ls-real-estate-high-end.md) e a entrada comercial em Pillbox Hill. Substituir a ilustração provisória quando houver uma captura da fachada.
 
